@@ -129,9 +129,9 @@ You can create and preview charts without leaving the Unity editor:
 2. Choose **`Reflec Beat / Chart Preview`**.
 3. In the **New Chart** section, name the chart, browse to the audio file, and click **Create Chart**.
 4. Edit the generated `*.rbchart.json` under `Application.persistentDataPath/charts/<chartName>/`.
-5. Select the chart in the **Chart Preview** window, set **Start Time** and **Duration**, and click **Preview Section**.
-6. `GameplayScene` loads in Play mode with autoplay enabled so you can verify sync by ear and eye.
-7. When the section feels right, stop Play mode and play the full chart from `ChartSelectScene`.
+5. Select the chart in the **Chart Preview** window, set **Start Time** and **Duration**, leave **Autoplay** and **Sync Check** on, and click **Preview Section**.
+6. `GameplayScene` loads in Play mode. Accept the section when the results line says **WITHIN TARGET**.
+7. Stop Play mode and play the full chart from `ChartSelectScene` with **Sync Check** on.
 
 See [`docs/authoring.md`](./docs/authoring.md) for the full JSON reference, tick math, and troubleshooting.
 

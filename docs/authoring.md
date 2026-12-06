@@ -8,10 +8,10 @@ This guide describes how to create a `*.rbchart.json` chart from scratch and pre
 2. Choose **`Reflec Beat / Chart Preview`** from the menu.
 3. In the **New Chart** section, give the chart a name, browse to an audio file (`.wav`, `.mp3`, or `.ogg`), and click **Create Chart**.
 4. Edit the generated JSON file with your favorite text editor.
-5. Return to the **Chart Preview** window, select the chart, set a start time and duration, and click **Preview Section**.
-6. The editor opens `GameplayScene`, enters Play mode, and plays only the notes inside the selected range with autoplay enabled.
-7. Iterate on the JSON and repeat the preview until the chart feels right.
-8. Play the full chart from `ChartSelectScene` to verify the complete file.
+5. Return to the **Chart Preview** window, select the chart, set a start time and duration, and click **Preview Section**. Leave **Autoplay** and **Sync Check** on.
+6. The editor opens `GameplayScene`, enters Play mode, and plays the notes inside the selected range.
+7. Accept the section only when the results line says **WITHIN TARGET**. When it says **OUTSIDE TARGET**, change `audioOffsetMs` or the note ticks and preview the same section again.
+8. Play the full chart from `ChartSelectScene` with **Sync Check** on.
 
 ---
 
@@ -261,9 +261,24 @@ Every note after tick `7680` uses the new BPM. Notes before it keep the old BPM.
 2. Select the chart in the list.
 3. Set **Start Time** and **Duration** in seconds. A good first preview is `Start = 0`, `Duration = 10`.
 4. Leave **Autoplay** on.
-5. Click **Preview Section**.
+5. Leave **Sync Check** on.
+6. Click **Preview Section**.
 
-The editor opens `GameplayScene`, starts Play mode, and plays only the notes whose head time is inside `[start, start + duration)`. Autoplay will hit every note with **JUST**, so you can verify sync by ear and eye. The results panel appears when the section ends.
+The editor opens `GameplayScene` and plays notes whose head time is inside `[start, start + duration)`. Autoplay hits the player notes. When the section ends, the results panel shows a Sync Check line.
+
+Accept the section only when that line says **WITHIN TARGET**.
+
+**WITHIN TARGET** means all of these are true:
+
+- misses = 0
+- max timing delta is under 16 ms
+- clock drift is under 16 ms
+
+**OUTSIDE TARGET** means the section is not ready. Change `audioOffsetMs` or the note ticks. Preview the same section again before adding more notes.
+
+This check is the editor gate. It does not prove sync on a device. Device checks stay in [`device-verification.md`](./device-verification.md).
+
+Sync Check does not drive rival notes. Autoplay skips notes with `"rival": true`. Those notes do not add misses to this line. Play a duel chart from Chart Select and watch the rival notes separately.
 
 ### Preview boundaries
 
@@ -275,14 +290,15 @@ The editor opens `GameplayScene`, starts Play mode, and plays only the notes who
 
 ## Playing the full chart
 
-After editing, verify the complete chart the same way a player would:
+After the preview says **WITHIN TARGET**, play the complete chart:
 
 1. Stop Play mode.
 2. Open `Assets/Scenes/ChartSelectScene`.
 3. Press **Play**.
-4. Select your chart from the list.
+4. Turn **Sync Check** on.
+5. Select the chart from the list.
 
-The simulator loads the full chart and audio and plays from the beginning.
+The simulator loads the full chart and audio and plays from the beginning. Read the same Sync Check line on the results panel.
 
 ---
 
@@ -299,6 +315,7 @@ Only use audio, charts, and artwork you have the right to distribute. The bundle
 | Chart does not appear in the list | No `*.rbchart.json` in the folder, or folder is not under `persistentDataPath/charts/`. | Check the folder layout and click **Refresh**. |
 | Preview fails to load audio | Audio file is missing or `audioFile` name does not match. | Verify the audio file exists in the chart folder and the filename matches `meta.audioFile` exactly. |
 | Notes are off-sync | Wrong `audioOffsetMs`. | Place a tap at tick 0 and adjust `audioOffsetMs` in small steps. |
+| Results say **OUTSIDE TARGET** | Timing delta, clock drift, or a miss is outside the editor gate. | Keep **Sync Check** on. Fix `audioOffsetMs` or the note ticks. Preview the same section again. |
 | `ChartParser` throws an exception | JSON syntax error or missing required field. | Run the JSON through a validator and compare against the reference above. |
 | Long notes are not released correctly | Negative or zero `durationTicks`. | Use a positive integer. |
 | `top` note is not judged | `zone` outside `0–2`. | Use `0`, `1`, or `2`. |
