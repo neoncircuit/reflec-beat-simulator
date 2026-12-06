@@ -15,6 +15,8 @@ namespace ReflecBeatSimulator.EditorTools
     /// <summary>
     /// Editor window for authoring charts: create chart folders, list existing charts,
     /// and preview a time range of a chart in the gameplay scene.
+    /// Sync Check records the section in a <see cref="SyncReport"/> and shows
+    /// WITHIN TARGET or OUTSIDE TARGET on the results panel.
     /// </summary>
     public class ChartPreviewWindow : EditorWindow
     {
@@ -29,6 +31,7 @@ namespace ReflecBeatSimulator.EditorTools
         private float _startTime;
         private float _duration = 10f;
         private bool _autoplay = true;
+        private bool _syncCheck = true;
 
         private string _newChartName = "";
         private string _newAudioPath = "";
@@ -97,6 +100,7 @@ namespace ReflecBeatSimulator.EditorTools
             _startTime = EditorGUILayout.FloatField("Start Time (sec)", _startTime);
             _duration = EditorGUILayout.FloatField("Duration (sec)", _duration);
             _autoplay = EditorGUILayout.Toggle("Autoplay", _autoplay);
+            _syncCheck = EditorGUILayout.Toggle("Sync Check", _syncCheck);
 
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Refresh"))
@@ -183,6 +187,7 @@ namespace ReflecBeatSimulator.EditorTools
 
                 ChartSession.SetPreview(chart, audio, startSec, endSec);
                 ChartSession.Autoplay = _autoplay;
+                ChartSession.SyncCheck = _syncCheck;
 
                 SaveEnterPlayModeOptions();
                 OpenGameplayScene();
