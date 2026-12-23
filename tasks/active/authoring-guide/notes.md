@@ -15,7 +15,8 @@
   a warning. All its notes are lost. Fixed on 2026-12-23: it now refuses, and the
   window shows the reason.
 - The **Autoplay** toggle has no effect. `GameController` always uses autoplay in
-  a preview. Not fixed. It is in `todo.md`.
+  a preview. Fixed on 2026-12-23. **Sync Check** is off when **Autoplay** is off,
+  because it measures autoplay.
 
 ## Screenshots to take
 
