@@ -2,7 +2,7 @@
 
 - **Sprint:** sprint-004
 - **Milestone:** M8
-- **Status:** Not started
+- **Status:** In progress. The code is done. The owner must build the APK.
 
 ## Goal
 
@@ -13,20 +13,21 @@ change.
 
 ## Done when
 
-- [ ] A separate build entry point makes an APK with x86_64 and ARM64
-- [ ] After a dev build, the project settings are the same as before, also
+- [x] There is a separate build entry point for an APK with x86_64 and ARM64
+- [x] After a dev build, the project settings are the same as before, also
   when the build fails. `BuildConfig.AssertLocked()` still passes.
-- [ ] The dev APK has its own file name, so it cannot be used as the release
-- [ ] EditMode tests pass
+- [x] The dev APK has its own file name, so it cannot be used as the release
+- [x] EditMode tests pass (135 of 135, 2026-12-23)
 - [ ] The dev APK builds on the owner's PC and starts on the emulator
 
 ## Steps
 
-- [ ] Agent: add the entry point in `Assets/Editor/`, and a script or a
+- [x] Agent: add the entry point in `Assets/Editor/`, and a script or a
   script option for it
-- [ ] Agent: add EditMode tests for the settings that can be tested
-- [ ] Agent: describe the dev build in `docs/build-and-sign.md`
-- [ ] Owner: build the dev APK on the PC. The cloud container does not have
+- [x] Agent: add EditMode tests for the settings that can be tested
+- [x] Agent: describe the dev build in `docs/build-and-sign.md`
+- [ ] Owner: build the dev APK on the PC with
+  `./scripts/build-android.sh --emulator`. The cloud container does not have
   Android build support.
 
 ## Blockers

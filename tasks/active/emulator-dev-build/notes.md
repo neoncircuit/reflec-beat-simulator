@@ -13,3 +13,13 @@ Read in the code on 2026-12-23:
   package name. Uninstall the first one before you install the second one.
 - `M1SceneBuilder.Build()` makes the scenes again in each release build. The
   dev build must do the same, so that it tests the same scenes.
+
+Result (2026-12-23):
+
+- `AndroidBuild.BuildEmulator()` makes the dev APK. `EmulatorBuildSettings`
+  sets the temporary settings and restores them.
+- `scripts/build-android.sh --emulator` runs it without the signing variables.
+- Both builds now delete an old APK first, so an old file cannot pass the
+  "APK exists" check.
+- Not tested: a real Android build of either type. The cloud container has no
+  Android build support. The 6 new EditMode tests cover the settings only.

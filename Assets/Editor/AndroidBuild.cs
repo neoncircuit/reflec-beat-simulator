@@ -22,6 +22,9 @@ namespace ReflecBeatSimulator.EditorTools
         /// <summary>APK output path, relative to the project root (gitignored).</summary>
         public const string ApkPath = "Build/Android/reflec-beat-simulator.apk";
 
+        /// <summary>Emulator dev APK output path. Never ship this file.</summary>
+        public const string EmulatorApkPath = "Build/Android/reflec-beat-simulator-emulator-dev.apk";
+
         private const string KeystorePathVar = "RB_KEYSTORE_PATH";
         private const string KeystorePassVar = "RB_KEYSTORE_PASS";
         private const string KeyaliasNameVar = "RB_KEYALIAS_NAME";
@@ -36,6 +39,39 @@ namespace ReflecBeatSimulator.EditorTools
             BuildConfig.AssertLocked();
             ConfigureKeystore();
 
+            BuildApk(ApkPath, BuildOptions.None);
+        }
+
+        /// <summary>
+        /// Builds a debug-signed development APK (x86_64 and ARM64) for the Android
+        /// emulator. Needs no signing env vars. The locked release settings are
+        /// restored and asserted afterwards, also when the build fails.
+        /// Headless: <c>scripts/build-android.sh --emulator</c>.
+        /// </summary>
+        [MenuItem("Reflec Beat/Build Emulator Dev APK")]
+        public static void BuildEmulator()
+        {
+            M1SceneBuilder.Build();
+            BuildConfig.Apply();
+            BuildConfig.AssertLocked();
+
+            try
+            {
+                using (new EmulatorBuildSettings())
+                    BuildApk(EmulatorApkPath, BuildOptions.Development);
+            }
+            finally
+            {
+                BuildConfig.Apply();
+                BuildConfig.AssertLocked();
+            }
+        }
+
+        /// <summary>Builds the enabled scenes to an APK and fails if it cannot be verified.</summary>
+        /// <param name="apkPath">Output path, relative to the project root.</param>
+        /// <param name="options">Unity build options.</param>
+        private static void BuildApk(string apkPath, BuildOptions options)
+        {
             string[] scenes = EditorBuildSettings.scenes
                 .Where(s => s.enabled)
                 .Select(s => s.path)
@@ -44,20 +80,23 @@ namespace ReflecBeatSimulator.EditorTools
             if (scenes.Length == 0)
                 throw new BuildFailedException("AndroidBuild: no enabled scenes in Build Settings.");
 
-            string directory = Path.GetDirectoryName(ApkPath);
+            string directory = Path.GetDirectoryName(apkPath);
             if (!string.IsNullOrEmpty(directory))
                 Directory.CreateDirectory(directory);
 
-            BuildReport report = BuildPipeline.BuildPlayer(scenes, ApkPath, BuildTarget.Android, BuildOptions.None);
+            // A stale APK must not pass the exists check below.
+            File.Delete(apkPath);
+
+            BuildReport report = BuildPipeline.BuildPlayer(scenes, apkPath, BuildTarget.Android, options);
 
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"AndroidBuild: build failed with result {report.summary.result}.");
 
-            if (!File.Exists(ApkPath))
-                throw new BuildFailedException($"AndroidBuild: expected APK missing at {ApkPath}.");
+            if (!File.Exists(apkPath))
+                throw new BuildFailedException($"AndroidBuild: expected APK missing at {apkPath}.");
 
-            Debug.Log($"AndroidBuild: signed APK written to {ApkPath} " +
-                      $"({new FileInfo(ApkPath).Length / (1024 * 1024)} MB).");
+            Debug.Log($"AndroidBuild: APK written to {apkPath} " +
+                      $"({new FileInfo(apkPath).Length / (1024 * 1024)} MB).");
         }
 
         private static void ConfigureKeystore()
