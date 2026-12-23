@@ -17,11 +17,13 @@ Do the tasks in this order.
 - [ ] Checks on a Galaxy Tab in Samsung Remote Test Lab —
   `active/remote-test-lab-checks/`
 
-This task is from M9. The owner made an exception on 2026-12-23, because the
+These tasks are from M9. The owner made an exception on 2026-12-23, because the
 M8 tasks wait for the owner's PC:
 
 - [ ] Tutorial and demo charts — `active/bundled-charts/`. The owner must play
   them.
+- [ ] Improve the authoring guide — `active/authoring-guide/`. The text is done.
+  The screenshots need the owner.
 
 The owner accepted Editor playability on 2026-12-23. This opened the M8
 checks (see `docs/device-verification.md`).
