@@ -130,7 +130,7 @@ You can create and preview charts without leaving the Unity editor:
 3. In the **New Chart** section, name the chart, browse to the audio file, and click **Create Chart**.
 4. Edit the generated `*.rbchart.json` under `Application.persistentDataPath/charts/<chartName>/`.
 5. Select the chart in the **Chart Preview** window, set **Start Time** and **Duration**, leave **Autoplay** and **Sync Check** on, and click **Preview Section**.
-6. `GameplayScene` loads in Play mode with autoplay. Check by ear and eye that the notes are on the beat. The **Sync Check** line on the results panel shows only if the run was smooth. It cannot find a wrong offset or a wrong tick.
+6. `GameplayScene` loads in Play mode with autoplay. Check by ear and eye that the notes are on the beat. The **Sync Check** line on the results panel shows whether the run met the timing targets (**WITHIN TARGET** or **OUTSIDE TARGET**). It cannot find a wrong offset or a wrong tick.
 7. When the section feels right, stop Play mode and play the full chart from `ChartSelectScene` with **Sync Check** on.
 
 See [`docs/authoring.md`](./docs/authoring.md) for the full JSON reference, tick math, and troubleshooting.
