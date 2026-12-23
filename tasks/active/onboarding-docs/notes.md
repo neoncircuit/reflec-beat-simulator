@@ -23,8 +23,8 @@ Unity Hub, Windows, or an Android build.
 - **License:** the repository is public and has no license file. Without one, other
   people have no permission to use, change, or share the code. This is the owner's
   decision.
-- **Old logs:** `build-m1-log.txt` and `editmode-log.txt` are Unity logs from
-  2026-07-15 in the root folder. Nothing uses them. They can be deleted.
+- **Old logs:** `build-m1-log.txt` and `editmode-log.txt` (Unity logs from
+  2026-07-15) were deleted on 2026-12-23, at the owner's request.
 
 ## Calibration fix (2026-12-23)
 
