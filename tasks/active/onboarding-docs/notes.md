@@ -20,9 +20,8 @@ Unity Hub, Windows, or an Android build.
 
 ## For the owner
 
-- **License:** the repository is public and has no license file. Without one, other
-  people have no permission to use, change, or share the code. This is the owner's
-  decision.
+- **License:** on 2026-12-23 the owner selected MIT for the code, and CC BY 4.0
+  for the music and charts. The copyright holder is "neoncircuit".
 - **Old logs:** `build-m1-log.txt` and `editmode-log.txt` (Unity logs from
   2026-07-15) were deleted on 2026-12-23, at the owner's request.
 

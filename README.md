@@ -19,6 +19,18 @@ A fan-made, clean-room rhythm game for Android tablets inspired by Konami's *Ref
 
 This project reimplements the gameplay concept only. It does **not** include any Konami copyrighted music, charts, artwork, fonts, or code. Presentation assets (palette, hex notes, UI chrome) are original. The bundled charts and their audio are original generated content. Konami is credited as the original designers of Reflec Beat; credit is not a license. If you want to recreate official Reflec Beat patterns, you must obtain the rights or create original content.
 
+## License
+
+- **Code, and all other files:** [MIT](./LICENSE).
+- **Music and charts:** [CC BY 4.0](./LICENSE-CC-BY-4.0). This is
+  `Assets/StreamingAssets/charts/` and `Assets/Audio/PlaceholderBeat.wav`. If you
+  share them, give credit, for example: "Music and charts from Reflec Beat Simulator
+  by neoncircuit, CC BY 4.0". Also give a link to the license, and say if you
+  changed them.
+
+These licenses do not give rights to the names or trademarks of Konami, or to
+Unity and its packages. Charts that you make with the game are your own.
+
 ## Requirements
 
 - [Git](https://git-scm.com/)
