@@ -492,7 +492,7 @@ The simulator loads the full chart and audio and plays from the beginning. Check
 
 ## Content reminder
 
-Only use audio, charts, and artwork you have the right to distribute. The bundled charts and their audio are original generated content (`scripts/generate-bundled-charts.py` makes the tutorial and "Signal Drift"). Recreating official Reflec Beat patterns from memory or transcription is still someone else's intellectual property; do not commit it.
+Only use audio, charts, and artwork you have the right to distribute. The bundled charts and their audio are original generated content (`scripts/generate-bundled-charts.py` makes the tutorial and "Signal Drift"). They have the CC BY 4.0 license: see the root [`README.md`](../README.md#license). Recreating official Reflec Beat patterns from memory or transcription is still someone else's intellectual property; do not commit it.
 
 ---
 

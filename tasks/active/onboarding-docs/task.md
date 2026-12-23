@@ -17,13 +17,13 @@ the documents in this repository (`PRODUCT.md`, success criteria).
 - [x] An EditMode test checks the judgment windows in the README
 - [ ] A person who does not know the project follows the README, from the clone to
   a chart, and it works
-- [ ] The owner decides on a license (see `notes.md`)
+- [x] The owner decides on a license (see `notes.md`)
 
 ## Steps
 
 - [x] Agent: compare the documents with the project, and correct them
 - [ ] Owner: follow "Get started" on a new clone, or ask another person to do it
-- [ ] Owner: select a license, or decide not to have one
+- [x] Owner: select a license, or decide not to have one
 
 ## Blockers
 
