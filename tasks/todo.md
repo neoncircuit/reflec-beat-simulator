@@ -44,7 +44,6 @@ continue with M9.
   measures (frame and clock timing), and keeps the check by ear and eye.
 - [ ] Improve `docs/authoring.md` with screenshots and examples
 - [ ] Polish the in-editor `Chart Preview` workflow
-- [ ] Add demo and tutorial charts
 - [ ] Finalize onboarding docs for building and playing
 
 ## Maintenance

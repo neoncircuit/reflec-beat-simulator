@@ -17,6 +17,12 @@ Do the tasks in this order.
 - [ ] Checks on a Galaxy Tab in Samsung Remote Test Lab —
   `active/remote-test-lab-checks/`
 
+This task is from M9. The owner made an exception on 2026-12-23, because the
+M8 tasks wait for the owner's PC:
+
+- [ ] Tutorial and demo charts — `active/bundled-charts/`. The owner must play
+  them.
+
 The owner accepted Editor playability on 2026-12-23. This opened the M8
 checks (see `docs/device-verification.md`).
 
@@ -32,5 +38,6 @@ checks (see `docs/device-verification.md`).
 
 ## Blockers
 
-- `emulator-checks` needs the dev APK from `emulator-dev-build`. The owner must
+- `emulator-checks` needs Android Studio, which is not on the owner's PC yet.
+- `emulator-checks` also needs the dev APK from `emulator-dev-build`. The owner must
   build it on the PC.
