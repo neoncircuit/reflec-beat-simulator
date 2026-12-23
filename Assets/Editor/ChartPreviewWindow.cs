@@ -16,7 +16,8 @@ namespace ReflecBeatSimulator.EditorTools
     /// Editor window for authoring charts: create chart folders, list existing charts,
     /// and preview a time range of a chart in the gameplay scene.
     /// Sync Check records the section in a <see cref="SyncReport"/> and shows
-    /// WITHIN TARGET or OUTSIDE TARGET on the results panel.
+    /// WITHIN TARGET or OUTSIDE TARGET on the results panel. It measures frame and clock
+    /// timing only. It cannot detect a wrong chart offset or a wrong tick.
     /// </summary>
     public class ChartPreviewWindow : EditorWindow
     {

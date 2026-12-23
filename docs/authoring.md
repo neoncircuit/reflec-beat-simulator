@@ -10,7 +10,7 @@ This guide describes how to create a `*.rbchart.json` chart from scratch and pre
 4. Edit the generated JSON file with your favorite text editor.
 5. Return to the **Chart Preview** window, select the chart, set a start time and duration, and click **Preview Section**. Leave **Autoplay** and **Sync Check** on.
 6. The editor opens `GameplayScene`, enters Play mode, and plays the notes inside the selected range.
-7. Accept the section only when the results line says **WITHIN TARGET**. When it says **OUTSIDE TARGET**, change `audioOffsetMs` or the note ticks and preview the same section again.
+7. Check by ear and eye that each note is on the beat. If it is not, change `audioOffsetMs` or the note ticks and preview the same section again. If the results line says **OUTSIDE TARGET**, the run was not smooth: preview the section again before you judge the sync.
 8. Play the full chart from `ChartSelectScene` with **Sync Check** on.
 
 ---
@@ -264,9 +264,11 @@ Every note after tick `7680` uses the new BPM. Notes before it keep the old BPM.
 5. Leave **Sync Check** on.
 6. Click **Preview Section**.
 
-The editor opens `GameplayScene` and plays notes whose head time is inside `[start, start + duration)`. Autoplay hits the player notes. When the section ends, the results panel shows a Sync Check line.
+The editor opens `GameplayScene` and plays notes whose head time is inside `[start, start + duration)`. Autoplay hits every player note at the time that the chart gives, so you can verify sync by ear and eye: each hit must land on the beat of the music. If the hits are early or late, change `audioOffsetMs` or the note ticks. Preview the same section again before you add more notes.
 
-Accept the section only when that line says **WITHIN TARGET**.
+### What Sync Check shows
+
+When the section ends, the results panel shows a Sync Check line. It tells you if the run was smooth enough to judge. It does not tell you if the chart is correct.
 
 **WITHIN TARGET** means all of these are true:
 
@@ -274,9 +276,11 @@ Accept the section only when that line says **WITHIN TARGET**.
 - max timing delta is under 16 ms
 - clock drift is under 16 ms
 
-**OUTSIDE TARGET** means the section is not ready. Change `audioOffsetMs` or the note ticks. Preview the same section again before adding more notes.
+**OUTSIDE TARGET** means that the editor had slow frames, clock drift, or a missed note in that run. Close other programs and preview the section again. Do not change the chart because of this line. A frame at 60 fps is about 16.7 ms, so a run at 60 fps or less can say **OUTSIDE TARGET** with a correct chart.
 
-This check is the editor gate. It does not prove sync on a device. Device checks stay in [`device-verification.md`](./device-verification.md).
+Sync Check cannot find a wrong `audioOffsetMs` or a wrong tick. Autoplay uses the chart's own times, so a chart that is off the beat can still say **WITHIN TARGET**. Only your ear and eye can find that error.
+
+This check does not prove sync on a device. Device checks stay in [`device-verification.md`](./device-verification.md).
 
 Sync Check does not drive rival notes. Autoplay skips notes with `"rival": true`. Those notes do not add misses to this line. Play a duel chart from Chart Select and watch the rival notes separately.
 
@@ -290,7 +294,7 @@ Sync Check does not drive rival notes. Autoplay skips notes with `"rival": true`
 
 ## Playing the full chart
 
-After the preview says **WITHIN TARGET**, play the complete chart:
+When the previews sound and look on the beat, play the complete chart:
 
 1. Stop Play mode.
 2. Open `Assets/Scenes/ChartSelectScene`.
@@ -298,7 +302,7 @@ After the preview says **WITHIN TARGET**, play the complete chart:
 4. Turn **Sync Check** on.
 5. Select the chart from the list.
 
-The simulator loads the full chart and audio and plays from the beginning. Read the same Sync Check line on the results panel.
+The simulator loads the full chart and audio and plays from the beginning. Check the sync by ear and eye again. The Sync Check line on the results panel has the same meaning as in a preview.
 
 ---
 
@@ -315,7 +319,7 @@ Only use audio, charts, and artwork you have the right to distribute. The bundle
 | Chart does not appear in the list | No `*.rbchart.json` in the folder, or folder is not under `persistentDataPath/charts/`. | Check the folder layout and click **Refresh**. |
 | Preview fails to load audio | Audio file is missing or `audioFile` name does not match. | Verify the audio file exists in the chart folder and the filename matches `meta.audioFile` exactly. |
 | Notes are off-sync | Wrong `audioOffsetMs`. | Place a tap at tick 0 and adjust `audioOffsetMs` in small steps. |
-| Results say **OUTSIDE TARGET** | Timing delta, clock drift, or a miss is outside the editor gate. | Keep **Sync Check** on. Fix `audioOffsetMs` or the note ticks. Preview the same section again. |
+| Results say **OUTSIDE TARGET** | Slow frames, clock drift, or a missed note in that run. It is not a chart error. | Close other programs and preview the same section again. Do not change `audioOffsetMs` or the note ticks because of this line. |
 | `ChartParser` throws an exception | JSON syntax error or missing required field. | Run the JSON through a validator and compare against the reference above. |
 | Long notes are not released correctly | Negative or zero `durationTicks`. | Use a positive integer. |
 | `top` note is not judged | `zone` outside `0–2`. | Use `0`, `1`, or `2`. |
