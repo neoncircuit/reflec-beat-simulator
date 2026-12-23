@@ -43,7 +43,10 @@ continue with M9.
 - [x] Chart Preview **Sync Check** toggle. The authoring guide says what it
   measures (frame and clock timing), and keeps the check by ear and eye.
 - [ ] Polish the in-editor `Chart Preview` workflow
-- [ ] Finalize onboarding docs for building and playing
+- [ ] Calibration: a player who misses a click can get stuck. The metronome
+  stops after 16 clicks, but the game waits for 16 taps, and **Retry** does not
+  show before that. Play the metronome until there are 16 taps, or show **Retry**
+  from the start.
 
 ## Maintenance
 
