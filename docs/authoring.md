@@ -31,16 +31,18 @@ The **Chart Preview** window creates this folder layout for you. If you prefer t
 
 There is **no** Konami / Reflec Beat Plus chart or audio file you can legally ship or test with in this project. Use:
 
-- the bundled demo chart under `StreamingAssets/charts/` (copied on first launch), or
+- the bundled charts under `StreamingAssets/charts/` (copied on first launch), or
 - original / CC-licensed audio plus a hand-authored `*.rbchart.json` (this guide).
 
 A typical fan track pack looks like: chart JSON + audio (+ optional cover art later). **Thumbnails** are not wired into chart select yet; when added, expect something like `cover.png` beside the JSON without changing the timing format.
 
 ### Finding `persistentDataPath`
 
-- **Unity Editor on Windows:** `C:\Users\<you>\AppData\Local\Unity\DefaultCompany\ReflecBeatSimulator`
-- **Unity Editor on Linux/WSL:** `~/.config/unity3d/DefaultCompany/ReflecBeatSimulator`
-- **Android:** `/storage/emulated/0/Android/data/<your-package-name>/files/`
+- **Unity Editor on Windows:** `C:\Users\<you>\AppData\LocalLow\neoncircuit\Reflec Beat Simulator`
+- **Unity Editor on Linux:** `~/.config/unity3d/neoncircuit/Reflec Beat Simulator`
+- **Android:** `/storage/emulated/0/Android/data/com.neoncircuit.reflecbeat/files/`
+
+If you start Unity on Windows from WSL, use the Windows path.
 
 Use the **Refresh** button in the Chart Preview window after adding folders manually.
 
@@ -125,6 +127,77 @@ Both default to `false`. See [Duel charts](#duel-charts) below for a full exampl
 
 ---
 
+## Worked example: your first chart
+
+This example uses the music of the bundled tutorial. Its tempo is 110 BPM, and
+its first sound is at the start of the file, so the offset is `0`. You can use
+the same steps for your own music.
+
+1. Open **`Reflec Beat / Chart Preview`**.
+2. In **New Chart**, type the name `first_chart`. Browse to
+   `Assets/StreamingAssets/charts/tutorial/tutorial.wav`. Click **Create Chart**.
+   Use a new name: **Create Chart** replaces the JSON of a chart that has the
+   same name.
+3. Open the new `first_chart.rbchart.json`. Its path is in the status line of the
+   window. Replace all its text with this chart, and save it:
+
+   ```json
+   {
+     "version": 1,
+     "meta": {
+       "title": "First Chart",
+       "artist": "Original",
+       "charter": "Me",
+       "audioFile": "tutorial.wav",
+       "difficulty": "EASY",
+       "level": 1
+     },
+     "timing": {
+       "ppq": 480,
+       "audioOffsetMs": 0,
+       "bpmChanges": [
+         { "tick": 0, "bpm": 110 }
+       ]
+     },
+     "notes": [
+       { "tick": 3840, "type": "tap", "x": 0.25 },
+       { "tick": 4320, "type": "tap", "x": 0.75 },
+       { "tick": 4800, "type": "long", "x": 0.5, "durationTicks": 960 },
+       { "tick": 6240, "type": "vertical", "x": 0.25 },
+       { "tick": 6720, "type": "top", "zone": 2 },
+       { "tick": 7680, "type": "bigbang" }
+     ]
+   }
+   ```
+
+4. Select **First Chart** in the list. Set **Start Time** to `0` and **Duration**
+   to `12`. Click **Preview Section**.
+5. You hear eight clicks (two measures). Then the drums start, and the first note
+   is on the first drum beat.
+
+What each note does:
+
+| Tick | Place in the music | Note |
+| --- | --- | --- |
+| 3840 | Measure 3, beat 1 | Tap on the left |
+| 4320 | Measure 3, beat 2 | Tap on the right |
+| 4800 | Measure 3, beat 3 | Hold in the center for 960 ticks (two beats), to measure 4, beat 1 |
+| 6240 | Measure 4, beat 2 | Vertical note on the left |
+| 6720 | Measure 4, beat 3 | Top note in the right zone |
+| 7680 | Measure 5, beat 1 | Big bang |
+
+Now try to change it:
+
+- Move a note by one beat: add `480` to its `tick`.
+- Move a note by half a beat: add `240`.
+- Set `audioOffsetMs` to `200`, and preview again. All notes are now late. This is
+  how a wrong offset looks and sounds. Set it back to `0`.
+
+For a longer example, open the bundled tutorial chart. It has one section for
+each note type.
+
+---
+
 ## Tick math
 
 With `ppq = 480`:
@@ -134,15 +207,52 @@ With `ppq = 480`:
 - 1 sixteenth note = `120` ticks
 - 1 measure in 4/4 = `1920` ticks
 
+The tick of a note in 4/4 is:
+
+```text
+tick = (measure - 1) * 1920 + (beat - 1) * 480
+```
+
+Add `240` for the "and" between two beats.
+
 So a note on beat 2 of measure 5 is at tick `(4 measures * 1920) + (1 beat * 480) = 8160`.
 
 BPM changes are expressed in ticks too. A tempo change on beat 3 of measure 8 is at tick `(7 * 1920) + (2 * 480) = 14400`.
+
+The **Chart Preview** window uses seconds. With one tempo, and `audioOffsetMs` at
+`0`, convert like this:
+
+```text
+seconds = tick / 480 * 60 / BPM
+tick    = seconds * BPM / 60 * 480
+```
+
+For example, tick `3840` at 110 BPM is at `3840 / 480 * 60 / 110 = 4.36` seconds.
+If the chart has an offset, add it to the seconds.
 
 ---
 
 ## Audio offset
 
 `audioOffsetMs` is the single value that lines the chart up with the music.
+
+### Find the tempo and the offset of your own music
+
+1. Open the audio file in an audio editor that shows the time, for example
+   Audacity.
+2. Find the time of the first beat. This time in milliseconds is your first
+   `audioOffsetMs`. A first beat at 0.132 seconds gives `132`.
+3. Find a clear beat much later in the song, and count the beats between the two.
+4. Calculate the tempo: `BPM = beats * 60 / (later time - first time)`, with the
+   times in seconds. For example, 96 beats in 45 seconds is
+   `96 * 60 / 45 = 128` BPM.
+5. If the result is almost a whole number, try the whole number first.
+
+A wrong BPM and a wrong offset are different problems. If all notes are late by
+the same time, change the offset. If the notes start on the beat and then move
+away from it, change the BPM.
+
+### Adjust the offset
 
 - Set it to `0` first and place a `tap` note at tick `0`.
 - Preview the first few seconds. If the note appears **before** the beat, increase `audioOffsetMs` (move tick 0 later in the audio). If it appears **after** the beat, decrease it.
@@ -200,7 +310,7 @@ If you omit the top-level `rival` block, these defaults are used:
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `accuracy` | `0.95` | How likely the CPU is to earn a JUST on each rival note. |
+| `accuracy` | `0.95` | How likely the CPU is to earn a JUST on each rival note (`0.0` to `1.0`). It does not change the damage. |
 | `rivalHp` | `100` | Starting HP for the CPU rival. |
 | `playerHp` | `100` | Starting HP for the player. |
 
@@ -228,11 +338,45 @@ If you omit the top-level `rival` block, these defaults are used:
 ### How the duel plays
 
 - Player notes still move toward the judgment line and are tapped normally.
+- A preview does not run the duel. Play the full chart from `ChartSelectScene` to see the rival, the HP, and the gauge.
 - Rival notes move upward from the judgment line to the spawn edge and are judged by the CPU.
 - Every player hit builds a **Just Reflect gauge**; gold notes build it faster.
-- When the gauge is full, a **Just Reflect** button appears. Pressing it fires a reflect attack that damages the rival.
+- When the gauge is full, the **Just Reflect** button becomes active. Pressing it empties the gauge and damages the rival.
 - If the player misses a note, or the CPU lands a rival hit, the player loses HP.
 - The duel ends when the song finishes or one side's HP reaches zero. The result is shown on the results screen.
+
+### Choose the HP values
+
+These values are the same for all charts:
+
+| Event | Result |
+| --- | --- |
+| The CPU hits a rival note | The player loses 8 HP (12 for a gold note) |
+| The player misses a note | The player loses 5 HP |
+| The player hits a note | The gauge goes up: JUST 15, GREAT 10, GOOD 5 (and 10 more for a gold note) |
+| The player uses **Just Reflect** (needs a gauge of 100) | The rival loses 30 HP |
+
+The default of 100 HP is only for short charts. The CPU never misses, so 13 rival
+notes always empty a player HP of 100. About 28 JUST hits empty a rival HP of 100.
+
+Calculate the values for a full song. This is how the bundled chart "Signal
+Drift" got its values:
+
+1. **Damage from the rival.** It has 37 rival notes, and 2 of them are gold:
+   `37 * 8 + 2 * 4 = 304` HP.
+2. **`playerHp`.** Add HP for mistakes. `650` leaves 346 HP after the rival
+   damage. This is enough for 69 misses.
+3. **Damage to the rival.** It has 106 player notes, and 2 of them are gold. With
+   GREAT on each note, the gauge gets `106 * 10 + 2 * 10 = 1080` points. That is 10
+   reflects, or `10 * 30 = 300` HP.
+4. **`rivalHp`.** Use a value above step 3, so that the duel does not stop before the
+   song. With `480`, the rival has 180 HP left. The player has 346, so the player
+   wins.
+5. **Check the other side.** A player who hits all notes but never uses **Just
+   Reflect** has 346 HP, and the rival has 480. That player loses, so the button is
+   important.
+
+If the song ends first, the side with more HP wins.
 
 ### Authoring tips
 
@@ -253,14 +397,53 @@ If you omit the top-level `rival` block, these defaults are used:
 
 Every note after tick `7680` uses the new BPM. Notes before it keep the old BPM.
 
+### Example: the tempo change in "Signal Drift"
+
+The bundled chart "Signal Drift" goes from 128 BPM to 144 BPM at the start of
+measure 23:
+
+```jsonc
+"bpmChanges": [
+  { "tick": 0, "bpm": 128.0 },
+  { "tick": 42240, "bpm": 144.0 }
+]
+```
+
+- The tick is `(23 - 1) * 1920 = 42240`.
+- The time is `42240 / 480 * 60 / 128 = 41.25` seconds.
+- After the change, count the ticks in the same way. A measure is still 1920
+  ticks. Only its length in seconds changes.
+
+To check a tempo change, preview from a few seconds before it. For this chart, set
+**Start Time** to `38` and **Duration** to `10`. If the notes are on the beat before
+the change but not after it, the tick or the new BPM is wrong. Do not change
+`audioOffsetMs` for that.
+
+---
+
+## Notes that a player can hit
+
+The parser accepts any position and any tick. Follow these rules, so that the
+game can match each touch to the correct note:
+
+- Keep player notes at least 200 ms apart, unless they are at the same tick. The
+  time window of a note is 100 ms before and after it. At 144 BPM, eighth notes are
+  208 ms apart. Sixteenth notes are too close, unless their positions are different.
+- For two notes at the same tick, make the difference in `x` more than `0.15`. A tap
+  can hit a note up to `0.075` away.
+- Do not put a `top` or `bigbang` note at the same tick as another player note. One
+  touch can match both.
+- Keep `x` between about `0.1` and `0.9`, so that notes are not at the edge of the
+  screen.
+
 ---
 
 ## Previewing a section
 
 1. Open **`Reflec Beat / Chart Preview`**.
 2. Select the chart in the list.
-3. Set **Start Time** and **Duration** in seconds. A good first preview is `Start = 0`, `Duration = 10`.
-4. Leave **Autoplay** on.
+3. Set **Start Time** and **Duration** in seconds of the audio file. A good first preview is `Start = 0`, `Duration = 10`.
+4. Leave **Autoplay** on. A preview always uses autoplay, also when this is off.
 5. Leave **Sync Check** on.
 6. Click **Preview Section**.
 
@@ -320,9 +503,10 @@ Only use audio, charts, and artwork you have the right to distribute. The bundle
 | Preview fails to load audio | Audio file is missing or `audioFile` name does not match. | Verify the audio file exists in the chart folder and the filename matches `meta.audioFile` exactly. |
 | Notes are off-sync | Wrong `audioOffsetMs`. | Place a tap at tick 0 and adjust `audioOffsetMs` in small steps. |
 | Results say **OUTSIDE TARGET** | Slow frames, clock drift, or a missed note in that run. It is not a chart error. | Close other programs and preview the same section again. Do not change `audioOffsetMs` or the note ticks because of this line. |
-| `ChartParser` throws an exception | JSON syntax error or missing required field. | Run the JSON through a validator and compare against the reference above. |
-| Long notes are not released correctly | Negative or zero `durationTicks`. | Use a positive integer. |
-| `top` note is not judged | `zone` outside `0–2`. | Use `0`, `1`, or `2`. |
+| The list shows the folder name, not the title | The game cannot read the chart. | Read the message in the Unity **Console**. It gives the field or the note index. Compare the chart against the reference above. |
+| `ChartParser` throws an exception | JSON syntax error, a missing field, or a bad value: `x` not between `0.0` and `1.0`, `zone` not `0`, `1`, or `2`, or `durationTicks` not above `0`. Note indexes start at 0. | Fix the field in the message. Remove all comments (`//` and `/* ... */`). |
+| The notes start on the beat and then move away | Wrong BPM, or a tempo change at the wrong tick. | Calculate the BPM again. See [Audio offset](#audio-offset). |
+| A duel ends before the song | HP too low for the number of notes. | See [Choose the HP values](#choose-the-hp-values). |
 
 ---
 
@@ -336,7 +520,7 @@ persistentDataPath/charts/my_song/
 
 `my_song.rbchart.json`:
 
-```jsonc
+```json
 {
   "version": 1,
   "meta": {

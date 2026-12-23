@@ -42,8 +42,10 @@ continue with M9.
 
 - [x] Chart Preview **Sync Check** toggle. The authoring guide says what it
   measures (frame and clock timing), and keeps the check by ear and eye.
-- [ ] Improve `docs/authoring.md` with screenshots and examples
-- [ ] Polish the in-editor `Chart Preview` workflow
+- [ ] Polish the in-editor `Chart Preview` workflow. Known problems:
+  - **Create Chart** with an existing name replaces that chart without a
+    warning. All its notes are lost.
+  - The **Autoplay** toggle has no effect in a preview.
 - [ ] Finalize onboarding docs for building and playing
 
 ## Maintenance
