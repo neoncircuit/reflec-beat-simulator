@@ -4,6 +4,17 @@ How to produce a reproducible, signed APK of the Reflec Beat Simulator from a
 clean checkout. The whole pipeline is headless: WSL2 drives the Windows Unity
 editor in batch mode.
 
+## Before you start
+
+- Install **Android Build Support** for Unity 2022.3.62f3 in Unity Hub, with
+  **OpenJDK** and **Android SDK & NDK Tools**.
+- Close the Unity Editor before you use a script. Two editors cannot open the
+  same project.
+- The scripts run in WSL (with the Windows editor) or on Linux. On Windows without
+  WSL, use the **Reflec Beat** menu in the editor. For the signed build, set the
+  `RB_KEY*` variables before you start Unity Hub. If your editor is in a different
+  folder, set `UNITY_EXE` to its path.
+
 ## Locked build settings
 
 `Assets/Editor/BuildConfig.cs` owns these values. Every build calls

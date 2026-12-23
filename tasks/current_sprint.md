@@ -24,6 +24,8 @@ M8 tasks wait for the owner's PC:
   them.
 - [ ] Improve the authoring guide — `active/authoring-guide/`. The text is done.
   The screenshots need the owner.
+- [ ] Onboarding docs — `active/onboarding-docs/`. The text is done. A person who
+  does not know the project must try it.
 
 The owner accepted Editor playability on 2026-12-23. This opened the M8
 checks (see `docs/device-verification.md`).
