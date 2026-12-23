@@ -82,6 +82,32 @@ The script runs Unity batch mode with
 
 `UNITY_EXE` overrides the Unity editor path if the install moves.
 
+### Emulator dev build
+
+The release APK is ARM64 only. To test on the x86_64 Android emulator, build a
+separate dev APK:
+
+```sh
+./scripts/build-android.sh --emulator
+```
+
+Or use **Reflec Beat → Build Emulator Dev APK** in the editor. This build:
+
+- Makes `Build/Android/reflec-beat-simulator-emulator-dev.apk` with x86_64 and
+  ARM64, as a Unity development build.
+- Uses the Unity debug key. It does not need the `RB_KEY*` variables.
+- Puts the locked release settings back and checks them, also when the build
+  fails.
+
+Do not release this APK. It has the same package name as the release APK, but a
+different key. Uninstall one before you install the other:
+
+```sh
+adb uninstall com.neoncircuit.reflecbeat
+```
+
+This also deletes the app data on that device (charts, settings, and scores).
+
 ### Version bumps
 
 Before each release-worthy APK, bump **both** in `BuildConfig.cs`:

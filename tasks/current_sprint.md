@@ -10,7 +10,8 @@
 
 Do the tasks in this order.
 
-- [ ] Dev build for the Android emulator — `active/emulator-dev-build/`
+- [ ] Dev build for the Android emulator — `active/emulator-dev-build/`.
+  The code is done. The owner must build the APK.
 - [ ] Checks on the Android emulator — `active/emulator-checks/`. Needs the
   dev build.
 - [ ] Checks on a Galaxy Tab in Samsung Remote Test Lab —
@@ -31,4 +32,5 @@ checks (see `docs/device-verification.md`).
 
 ## Blockers
 
-None.
+- `emulator-checks` needs the dev APK from `emulator-dev-build`. The owner must
+  build it on the PC.
