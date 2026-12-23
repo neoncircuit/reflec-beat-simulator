@@ -101,7 +101,14 @@ namespace ReflecBeatSimulator.EditorTools
             _startTime = EditorGUILayout.FloatField("Start Time (sec)", _startTime);
             _duration = EditorGUILayout.FloatField("Duration (sec)", _duration);
             _autoplay = EditorGUILayout.Toggle("Autoplay", _autoplay);
-            _syncCheck = EditorGUILayout.Toggle("Sync Check", _syncCheck);
+
+            // Sync Check measures autoplay, so it is off when the user plays.
+            using (new EditorGUI.DisabledScope(!_autoplay))
+            {
+                bool syncCheck = EditorGUILayout.Toggle("Sync Check", _autoplay && _syncCheck);
+                if (_autoplay)
+                    _syncCheck = syncCheck;
+            }
 
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Refresh"))
@@ -193,7 +200,7 @@ namespace ReflecBeatSimulator.EditorTools
 
                 ChartSession.SetPreview(chart, audio, startSec, endSec);
                 ChartSession.Autoplay = _autoplay;
-                ChartSession.SyncCheck = _syncCheck;
+                ChartSession.SyncCheck = _autoplay && _syncCheck;
 
                 SaveEnterPlayModeOptions();
                 OpenGameplayScene();

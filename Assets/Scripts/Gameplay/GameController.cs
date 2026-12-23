@@ -87,11 +87,10 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
             }
 
-            _autoplay = ChartSession.Autoplay;
+            _autoplay = ChartSession.UsesAutoplay;
             _syncCheck = ChartSession.SyncCheck;
             if (_syncCheck)
             {
-                _autoplay = true;
                 _syncReport = new SyncReport();
             }
 
@@ -120,7 +119,6 @@ namespace ReflecBeatSimulator.Gameplay
                 }
 
                 _sessionNotes = ChartSection.GetNotesInRange(_chart.Notes, previewStartChart, previewEndChart);
-                _autoplay = true;
 
                 _audioOffsetSec = chartOffsetSec - previewStartAudio;
                 _startDspTime = AudioPlayback.Schedule(_audioSource, _audioClip, _scheduleDelay, previewStartAudio);

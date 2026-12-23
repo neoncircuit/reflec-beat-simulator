@@ -11,6 +11,10 @@ namespace ReflecBeatSimulator.Gameplay
         public static string ChartPath { get; set; }
         public static bool Autoplay { get; set; }
         public static bool SyncCheck { get; set; }
+
+        /// <summary>True if the game plays the notes. Sync Check measures autoplay, so it always needs it.</summary>
+        public static bool UsesAutoplay => Autoplay || SyncCheck;
+
         public static double ApproachTime { get; set; } = Constants.DefaultApproachTime;
         public static bool HideRivalVisuals { get; set; }
 
@@ -20,6 +24,10 @@ namespace ReflecBeatSimulator.Gameplay
 
         public static bool HasChart => Chart != null;
 
+        /// <summary>
+        /// Selects a section of a chart to preview. Turns autoplay on; set
+        /// <see cref="Autoplay"/> afterwards to let the user play the section.
+        /// </summary>
         public static void SetPreview(Chart chart, AudioClip clip, double startSec, double endSec)
         {
             Chart = chart;

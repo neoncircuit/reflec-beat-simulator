@@ -444,7 +444,7 @@ so that the game can match each touch to the correct note:
 1. Open **`Reflec Beat / Chart Preview`**.
 2. Select the chart in the list.
 3. Set **Start Time** and **Duration** in seconds of the audio file. A good first preview is `Start = 0`, `Duration = 10`.
-4. Leave **Autoplay** on. A preview always uses autoplay, also when this is off.
+4. Leave **Autoplay** on. To play the section yourself, turn it off. Then **Sync Check** is off too, because it measures autoplay. A preview does not save a high score.
 5. Leave **Sync Check** on.
 6. Click **Preview Section**.
 
