@@ -74,9 +74,8 @@ Do this if your hits feel early or late by the same time.
 2. Tap on each click of the metronome, until **Done** shows.
 3. The game saves the result. Click **Done** to go back to chart select.
 
-The metronome plays 16 clicks, and the game needs 16 taps. If you miss a click, the
-sound stops before you have 16 taps. Continue to tap at the same speed until
-**Done** shows, then click **Retry**.
+The game needs 16 taps. The metronome plays until you have them, so you can miss a
+click. If your taps were not even, click **Retry**.
 
 ### 5. Build for Android (optional)
 

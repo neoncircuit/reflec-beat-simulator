@@ -4,67 +4,69 @@ using UnityEngine;
 namespace ReflecBeatSimulator.Audio
 {
     /// <summary>
-    /// Schedules metronome clicks on the DSP clock. Each click is queued slightly
-    /// ahead of time so AudioSettings.dspTime jitter does not cause missed beats.
+    /// Plays a looped click track on the DSP clock until it is stopped. The track is
+    /// scheduled one time only: a second PlayScheduled on the same AudioSource would
+    /// cut the click that is playing.
     /// </summary>
     public sealed class Metronome
     {
         private readonly AudioSource _source;
-        private readonly AudioClip _tick;
+        private readonly Func<double> _getDspTime;
         private readonly double _secondsPerBeat;
         private readonly double _startDspTime;
-        private readonly int? _maxBeats;
-
-        private double _nextBeatDsp;
         private int _beatCount;
 
-        private const double Lookahead = 0.5;
-
-        /// <summary>
-        /// Creates a metronome.
-        /// </summary>
-        /// <param name="source">AudioSource used for scheduling clicks.</param>
-        /// <param name="tick">Click clip.</param>
-        /// <param name="bpm">Beats per minute.</param>
+        /// <summary>Creates a metronome and schedules its click track.</summary>
+        /// <param name="source">AudioSource that plays the track.</param>
+        /// <param name="clickTrack">Clip with a click on each beat. Its length must be a whole number of beats.</param>
+        /// <param name="bpm">Beats per minute of the track.</param>
         /// <param name="startDspTime">DSP time of the first click.</param>
-        /// <param name="maxBeats">Optional maximum number of clicks to schedule.</param>
-        public Metronome(AudioSource source, AudioClip tick, double bpm, double startDspTime, int? maxBeats = null)
+        /// <param name="getDspTime">DSP time provider for tests; null for <see cref="AudioSettings.dspTime"/>.</param>
+        public Metronome(AudioSource source, AudioClip clickTrack, double bpm, double startDspTime, Func<double> getDspTime = null)
         {
             if (bpm <= 0.0)
                 throw new ArgumentException("BPM must be positive", nameof(bpm));
+            if (source == null)
+                throw new ArgumentNullException(nameof(source));
+            if (clickTrack == null)
+                throw new ArgumentNullException(nameof(clickTrack));
 
-            _source = source ?? throw new ArgumentNullException(nameof(source));
-            _tick = tick ?? throw new ArgumentNullException(nameof(tick));
             _secondsPerBeat = 60.0 / bpm;
+            double samplesPerBeat = clickTrack.frequency * _secondsPerBeat;
+            // Within one sample, so that the loop stays on the beat.
+            double beats = Math.Round(clickTrack.samples / samplesPerBeat);
+            if (beats < 1.0 || Math.Abs(clickTrack.samples - beats * samplesPerBeat) > 1.0)
+                throw new ArgumentException("The click track must be a whole number of beats long.", nameof(clickTrack));
+
+            _source = source;
             _startDspTime = startDspTime;
-            _maxBeats = maxBeats;
-            _nextBeatDsp = startDspTime;
-            _beatCount = 0;
+            _getDspTime = getDspTime ?? (() => AudioSettings.dspTime);
+
+            _source.clip = clickTrack;
+            _source.loop = true;
+            _source.PlayScheduled(startDspTime);
         }
 
-        /// <summary>Raised each time a beat click is scheduled.</summary>
-        public event Action<int> BeatScheduled;
+        /// <summary>Raised once for each beat when its time comes. The first beat is 1.</summary>
+        public event Action<int> BeatStarted;
 
-        /// <summary>
-        /// Schedules upcoming clicks. Call from Update once per frame.
-        /// </summary>
+        /// <summary>Raises <see cref="BeatStarted"/> for new beats. Call from Update once per frame.</summary>
         public void Update()
         {
-            if (_maxBeats.HasValue && _beatCount >= _maxBeats.Value)
-                return;
-
-            double scheduleLimit = AudioSettings.dspTime + Lookahead;
-            while (_nextBeatDsp < scheduleLimit && (!_maxBeats.HasValue || _beatCount < _maxBeats.Value))
+            double elapsed = _getDspTime() - _startDspTime;
+            while (_beatCount * _secondsPerBeat <= elapsed)
             {
-                _source.clip = _tick;
-                _source.PlayScheduled(_nextBeatDsp);
                 _beatCount++;
-                BeatScheduled?.Invoke(_beatCount);
-                _nextBeatDsp += _secondsPerBeat;
+                BeatStarted?.Invoke(_beatCount);
             }
         }
 
-        /// <summary>True if all scheduled beats have finished (only when maxBeats was set).</summary>
-        public bool IsFinished => _maxBeats.HasValue && _beatCount >= _maxBeats.Value;
+        /// <summary>Stops the click track, also before it has started.</summary>
+        public void Stop()
+        {
+            // The source can be destroyed first when the scene closes.
+            if (_source != null)
+                _source.Stop();
+        }
     }
 }
