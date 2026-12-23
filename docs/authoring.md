@@ -136,8 +136,8 @@ the same steps for your own music.
 1. Open **`Reflec Beat / Chart Preview`**.
 2. In **New Chart**, type the name `first_chart`. Browse to
    `Assets/StreamingAssets/charts/tutorial/tutorial.wav`. Click **Create Chart**.
-   Use a new name: **Create Chart** replaces the JSON of a chart that has the
-   same name.
+   If a chart with that name exists, the window tells you to use a different name.
+   It does not change the existing chart.
 3. Open the new `first_chart.rbchart.json`. Its path is in the status line of the
    window. Replace all its text with this chart, and save it:
 
@@ -423,8 +423,9 @@ the change but not after it, the tick or the new BPM is wrong. Do not change
 
 ## Notes that a player can hit
 
-The parser accepts any position and any tick. Follow these rules, so that the
-game can match each touch to the correct note:
+The parser rejects values that are out of range, for example a negative `tick` or an
+`x` above `1.0`. It does not check if a player can hit the notes. Follow these rules,
+so that the game can match each touch to the correct note:
 
 - Keep player notes at least 200 ms apart, unless they are at the same tick. The
   time window of a note is 100 ms before and after it. At 144 BPM, eighth notes are

@@ -9,14 +9,13 @@
   The parser rejects the full chart.
 - `accuracy` changes only the grade of the CPU, not the damage.
 
-## Found in the code, not changed here
-
-These are in `todo.md`, in the **Chart Preview** item:
+## Found in the code
 
 - **Create Chart** with the name of an existing chart replaces its JSON without
-  a warning. All its notes are lost.
+  a warning. All its notes are lost. Fixed on 2026-12-23: it now refuses, and the
+  window shows the reason.
 - The **Autoplay** toggle has no effect. `GameController` always uses autoplay in
-  a preview.
+  a preview. Not fixed. It is in `todo.md`.
 
 ## Screenshots to take
 
