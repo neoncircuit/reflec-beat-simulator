@@ -16,34 +16,48 @@ namespace ReflecBeatSimulator.EditorTools
         /// <summary>
         /// Creates a chart folder under <see cref="Application.persistentDataPath"/>/charts/<paramref name="chartName"/>,
         /// copies <paramref name="sourceAudioPath"/> into it, and writes a starter <c>*.rbchart.json</c> file.
+        /// Never changes a folder that already has files in it.
         /// </summary>
+        /// <param name="chartName">Title of the chart. Also gives the folder and file name.</param>
+        /// <param name="sourceAudioPath">Audio file to copy into the chart folder.</param>
+        /// <param name="error">Reason for a failure, for the user; <c>null</c> on success.</param>
+        /// <param name="chartsRoot">Parent folder; <c>null</c> for the game's charts folder.</param>
         /// <returns>The full path to the new chart directory, or <c>null</c> if creation failed.</returns>
-        public static string CreateChartFolder(string chartName, string sourceAudioPath)
+        public static string CreateChartFolder(string chartName, string sourceAudioPath, out string error, string chartsRoot = null)
         {
+            error = null;
+
             if (string.IsNullOrWhiteSpace(chartName))
             {
-                Debug.LogError("ChartAuthoringTools: Chart name must not be empty.");
+                error = "Chart name must not be empty.";
                 return null;
             }
 
             if (string.IsNullOrWhiteSpace(sourceAudioPath) || !File.Exists(sourceAudioPath))
             {
-                Debug.LogError($"ChartAuthoringTools: Audio file not found: '{sourceAudioPath}'");
+                error = $"Audio file not found: '{sourceAudioPath}'";
                 return null;
             }
 
             string safeName = SanitizeDirectoryName(chartName);
             if (string.IsNullOrWhiteSpace(safeName))
             {
-                Debug.LogError("ChartAuthoringTools: Chart name contains only invalid characters.");
+                error = "Chart name contains only invalid characters.";
                 return null;
             }
 
-            string chartsRoot = Path.Combine(Application.persistentDataPath, "charts");
+            chartsRoot ??= Path.Combine(Application.persistentDataPath, "charts");
             string chartDirectory = Path.Combine(chartsRoot, safeName);
 
             try
             {
+                if (Directory.Exists(chartDirectory) && Directory.EnumerateFileSystemEntries(chartDirectory).Any())
+                {
+                    error = $"The folder '{safeName}' already exists and has files in it. " +
+                            "Nothing was changed. Use a different chart name.";
+                    return null;
+                }
+
                 Directory.CreateDirectory(chartDirectory);
 
                 string audioFileName = Path.GetFileName(sourceAudioPath);
@@ -58,7 +72,7 @@ namespace ReflecBeatSimulator.EditorTools
             }
             catch (Exception ex)
             {
-                Debug.LogError($"ChartAuthoringTools: Failed to create chart folder '{chartDirectory}': {ex.Message}");
+                error = $"Failed to create chart folder '{chartDirectory}': {ex.Message}";
                 return null;
             }
         }

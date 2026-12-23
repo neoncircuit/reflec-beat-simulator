@@ -131,13 +131,18 @@ namespace ReflecBeatSimulator.EditorTools
 
             if (GUILayout.Button("Create Chart"))
             {
-                string directory = ChartAuthoringTools.CreateChartFolder(_newChartName, _newAudioPath);
+                string directory = ChartAuthoringTools.CreateChartFolder(_newChartName, _newAudioPath, out string error);
                 if (!string.IsNullOrEmpty(directory))
                 {
                     _statusMessage = $"Created chart at {directory}";
                     _newChartName = "";
                     _newAudioPath = "";
                     Refresh();
+                }
+                else
+                {
+                    _statusMessage = $"Chart not created: {error}";
+                    Debug.LogError($"ChartPreviewWindow: {_statusMessage}");
                 }
             }
         }
