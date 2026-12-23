@@ -55,7 +55,8 @@ continue with M9.
 
 ## M9 — Documentation & authoring workflow
 
-- [x] Chart Preview **Sync Check** toggle; the authoring guide uses **WITHIN TARGET** as the section gate
+- [x] Chart Preview **Sync Check** toggle. The authoring guide says what it
+  measures (frame and clock timing), and keeps the check by ear and eye.
 - [ ] Improve `docs/authoring.md` with screenshots and examples
 - [ ] Polish the in-editor `Chart Preview` workflow
 - [ ] Add demo and tutorial charts

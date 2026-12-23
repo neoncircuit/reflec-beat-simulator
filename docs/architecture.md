@@ -207,7 +207,7 @@ See [`authoring.md`](./authoring.md) for the user-facing guide.
 3. `ChartSession.SetPreview(chart, clip, startSec, endSec)` stores chart, clip, range, and forces autoplay. The window then writes the **Autoplay** and **Sync Check** toggles onto `ChartSession`.
 4. `GameplayScene` enters Play mode; `GameController.Start()` detects `ChartSession.IsPreview`.
 5. `GameController` filters notes with `ChartSection.GetNotesInRange`, schedules audio from `PreviewStartSec`, and offsets `_audioOffsetSec` so the existing judgment formula stays correct.
-6. Autoplay hits player notes in the section. When **Sync Check** is on, `ResultsUI` shows the `SyncReport` line (`WITHIN TARGET` or `OUTSIDE TARGET`). Rival notes are not part of that line.
+6. Autoplay hits player notes in the section. When **Sync Check** is on, `ResultsUI` shows the `SyncReport` line (`WITHIN TARGET` or `OUTSIDE TARGET`). Rival notes are not part of that line. The line measures how late the game handled each autoplay hit against the note's own chart time, and the clock drift. The chart offset is in both sides of that comparison, so the line cannot find a wrong `audioOffsetMs` or a wrong tick.
 
 ## Data flow
 
