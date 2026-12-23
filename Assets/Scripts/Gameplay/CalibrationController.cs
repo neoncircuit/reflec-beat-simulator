@@ -61,12 +61,11 @@ namespace ReflecBeatSimulator.Gameplay
 
             _deltas.Clear();
             _running = true;
-            // The metronome schedules every click, so only compute the start time here
-            // to avoid double-scheduling the first beat.
+            // The metronome schedules the click track, so only compute the start time here.
             _startDspTime = AudioSettings.dspTime + 0.5;
             _songClock = new SongClock(_startDspTime, 0.0);
-            _metronome = new Metronome(_audioSource, _tickClip, _bpm, _startDspTime, Constants.CalibrationTapCount);
-            _metronome.BeatScheduled += OnBeatScheduled;
+            _metronome = new Metronome(_audioSource, _tickClip, _bpm, _startDspTime);
+            _metronome.BeatStarted += OnBeatStarted;
 
             _ui?.SetAverage(null);
             _ui?.SetLastDelta(null);
@@ -106,15 +105,9 @@ namespace ReflecBeatSimulator.Gameplay
 
             _songClock.Tick(Time.unscaledTimeAsDouble);
             _metronome.Update();
-
-            if (_metronome.IsFinished && _deltas.Count >= Constants.CalibrationTapCount)
-            {
-                _running = false;
-                FinishCalibration();
-            }
         }
 
-        private void OnBeatScheduled(int beat)
+        private void OnBeatStarted(int beat)
         {
             _beatMarker?.Pulse();
         }
@@ -166,11 +159,10 @@ namespace ReflecBeatSimulator.Gameplay
 
         private void StopCalibrationAudio()
         {
-            // Cancel any clicks that were scheduled but have not played yet.
-            _audioSource?.Stop();
             if (_metronome != null)
             {
-                _metronome.BeatScheduled -= OnBeatScheduled;
+                _metronome.Stop();
+                _metronome.BeatStarted -= OnBeatStarted;
                 _metronome = null;
             }
         }

@@ -25,3 +25,16 @@ Unity Hub, Windows, or an Android build.
   decision.
 - **Old logs:** `build-m1-log.txt` and `editmode-log.txt` are Unity logs from
   2026-07-15 in the root folder. Nothing uses them. They can be deleted.
+
+## Calibration fix (2026-12-23)
+
+- The calibration "click" is a 12 s track with 24 clicks. `Metronome` scheduled
+  this track again on one `AudioSource` for each beat, up to 16 times. A new
+  schedule stops the sound that plays, so it probably cut most clicks short. After
+  the last one, the track played to its end. Then the sound stopped, but the game
+  still waited for 16 taps.
+- Now the track is scheduled one time, on the DSP clock, and loops until there are
+  16 taps. The time of the first click and the calculation of the offset are the
+  same as before.
+- The owner must listen to it. The sound was not checked, and an old stored offset
+  can be different after a new calibration.
