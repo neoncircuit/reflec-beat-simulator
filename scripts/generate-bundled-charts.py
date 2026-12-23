@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Generate the bundled tutorial and demo charts with their original music.
+
+One list of musical events makes both the audio and the chart, so each note is
+on a sound. The output is deterministic. All music is original.
+
+Usage: python3 scripts/generate-bundled-charts.py   (requires numpy)
+"""
+from __future__ import annotations
+
+import json
+import wave
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+PPQ = 480
+EIGHTH = PPQ // 2
+MEASURE = PPQ * 4
+SAMPLE_RATE = 32000
+CHARTS_ROOT = Path(__file__).resolve().parent.parent / "Assets/StreamingAssets/charts"
+
+# A minor, F, C, G: root MIDI notes, one chord for each measure.
+CHORDS = [(45, (0, 3, 7)), (41, (0, 4, 7)), (48, (0, 4, 7)), (43, (0, 4, 7))]
+# A minor pentatonic, low to high. The index also gives the x position.
+SCALE = [69, 72, 74, 76, 79, 81, 84]
+
+
+@dataclass
+class Song:
+    """A tempo map and the chart notes and sounds that are placed on it."""
+
+    title: str
+    folder: str
+    difficulty: str
+    level: int
+    bpm_changes: list[tuple[int, float]]
+    measures: int
+    rival: dict[str, float] | None = None
+    notes: list[dict] = field(default_factory=list)
+    audio: np.ndarray = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Allocate the audio buffer, with one second of tail after the music."""
+        length = self.seconds(self.measures * MEASURE) + 1.0
+        self.audio = np.zeros(int(length * SAMPLE_RATE))
+
+    def seconds(self, tick: int) -> float:
+        """Convert a tick to seconds with the tempo map."""
+        total = 0.0
+        for i, (start, bpm) in enumerate(self.bpm_changes):
+            is_last = i + 1 == len(self.bpm_changes)
+            end = tick if is_last else min(tick, self.bpm_changes[i + 1][0])
+            if end > start:
+                total += (end - start) / PPQ * 60.0 / bpm
+        return total
+
+    def add(self, tick: int, sound: np.ndarray) -> None:
+        """Mix a sound into the audio at a tick."""
+        start = round(self.seconds(tick) * SAMPLE_RATE)
+        end = min(start + len(sound), len(self.audio))
+        self.audio[start:end] += sound[: end - start]
+
+
+def freq(midi: int) -> float:
+    """Return the frequency of a MIDI note in Hz."""
+    return 440.0 * 2.0 ** ((midi - 69) / 12.0)
+
+
+def tone(midi: int, length: float, volume: float, harmonics: tuple[float, ...], decay: float) -> np.ndarray:
+    """Make a decaying tone from harmonics, with a 2 ms attack and an 8 ms release."""
+    t = np.arange(int(length * SAMPLE_RATE)) / SAMPLE_RATE
+    wave_sum = sum(a * np.sin(2 * np.pi * freq(midi) * (i + 1) * t) for i, a in enumerate(harmonics))
+    envelope = np.exp(-t * decay) * np.minimum(1.0, t / 0.002) * np.minimum(1.0, (length - t) / 0.008)
+    return volume * wave_sum * envelope
+
+
+def lead(midi: int, length: float) -> np.ndarray:
+    """Return the player melody sound."""
+    return tone(midi, length, 0.30, (1.0, 0.5, 0.33, 0.2), 2.5 if length > 0.5 else 6.0)
+
+
+def answer(midi: int, length: float) -> np.ndarray:
+    """Return the rival melody sound. It is hollow, so that it is different from the lead."""
+    return tone(midi, length, 0.24, (1.0, 0.0, 0.5, 0.0, 0.3), 7.0)
+
+
+def kick() -> np.ndarray:
+    """Return a kick drum."""
+    t = np.arange(int(0.18 * SAMPLE_RATE)) / SAMPLE_RATE
+    phase = 2 * np.pi * (45 * t + 90 / 35 * (1 - np.exp(-35 * t)))
+    return 0.55 * np.sin(phase) * np.exp(-t * 18)
+
+
+def noise(length: float, volume: float, decay: float, seed: int) -> np.ndarray:
+    """Return a high-pass noise hit for the snare and the hi-hat."""
+    samples = np.random.default_rng(seed).uniform(-1, 1, int(length * SAMPLE_RATE))
+    t = np.arange(len(samples)) / SAMPLE_RATE
+    return volume * np.diff(samples, prepend=0.0) * np.exp(-t * decay)
+
+
+def backing(song: Song, first: int, last: int, drums: bool) -> None:
+    """Add bass, chords, and drums to the measures from first to last - 1."""
+    for measure in range(first, last):
+        start = measure * MEASURE
+        root, intervals = CHORDS[measure % 4]
+        beat = song.seconds(start + PPQ) - song.seconds(start)
+        for interval in intervals:
+            song.add(start, tone(root + 12 + interval, beat * 3.8, 0.05, (1.0, 0.4, 0.2), 0.8))
+        for i in range(4):
+            tick = start + i * PPQ
+            song.add(tick, tone(root - 12 if root > 44 else root, beat * 0.8, 0.22, (1.0, 0.5, 0.25), 4.0))
+            if drums:
+                song.add(tick, kick())
+                song.add(tick + EIGHTH, noise(0.05, 0.08, 70, 1))
+                if i % 2 == 1:
+                    song.add(tick, noise(0.14, 0.20, 24, 2))
+
+
+def count_in(song: Song) -> None:
+    """Add eight clicks to the first two measures."""
+    for i in range(8):
+        song.add(i * PPQ, tone(93 if i % 4 == 0 else 88, 0.06, 0.30, (1.0,), 40.0))
+
+
+def place(song: Song, tick: int, kind: str, degree: int, duration: int = 0,
+          rival: bool = False, gold: bool = False, x: float | None = None) -> None:
+    """Add one chart note and its sound."""
+    note: dict = {"tick": tick, "type": kind}
+    if kind == "top":
+        note["zone"] = min(2, degree * 3 // len(SCALE))
+    elif kind != "bigbang":
+        note["x"] = x if x is not None else round(0.14 + 0.12 * degree, 2)
+    if duration:
+        note["durationTicks"] = duration
+    if rival:
+        note["rival"] = True
+    if gold:
+        note["gold"] = True
+    song.notes.append(note)
+
+    length = song.seconds(tick + (duration or EIGHTH)) - song.seconds(tick)
+    voice = answer if rival else lead
+    song.add(tick, voice(SCALE[degree] - (12 if rival else 0), length))
+    if kind == "bigbang":
+        for extra in (-24, -12, -5):
+            song.add(tick, tone(SCALE[degree] + extra, 1.0, 0.16, (1.0, 0.5, 0.3), 3.0))
+        song.add(tick, noise(0.6, 0.18, 6, 3))
+
+
+def tutorial() -> Song:
+    """Make the tutorial: one section for each note type, then a review.
+
+    Each section has three measures with notes and one measure of rest.
+    """
+    song = Song("Tutorial - First Steps", "tutorial", "EASY", 1, [(0, 110.0)], 27)
+    count_in(song)
+    backing(song, 2, 26, drums=True)
+
+    # (note type, [(measure, beat, scale degree, length in beats)])
+    steps = [(0, 0, 1, 0), (0, 2, 3, 0), (1, 0, 5, 0), (1, 2, 3, 0),
+             (2, 0, 1, 0), (2, 1, 2, 0), (2, 2, 4, 0), (2, 3, 5, 0)]
+    zones = [(0, 0, 0, 0), (0, 2, 3, 0), (1, 0, 6, 0), (1, 2, 3, 0),
+             (2, 0, 0, 0), (2, 1, 3, 0), (2, 2, 6, 0), (2, 3, 3, 0)]
+    sections = [
+        ("tap", steps),
+        ("long", [(0, 0, 2, 2), (1, 0, 4, 2), (2, 0, 3, 3)]),
+        ("vertical", [(m, b, 6 - d, n) for m, b, d, n in steps]),
+        ("top", zones),
+        ("bigbang", [(0, 0, 3, 0), (1, 0, 4, 0), (2, 0, 5, 0), (2, 2, 3, 0)]),
+    ]
+    for i, (kind, items) in enumerate(sections):
+        start = (2 + 4 * i) * MEASURE
+        for measure, beat, degree, length in items:
+            place(song, start + measure * MEASURE + beat * PPQ, kind, degree, length * PPQ)
+
+    review = [(0, 0, "tap", 2, 0), (0, 1, "tap", 4, 0), (0, 2, "long", 3, 2),
+              (1, 1, "vertical", 1, 0), (1, 2, "top", 0, 0), (1, 3, "top", 6, 0),
+              (2, 0, "tap", 5, 0), (2, 1, "vertical", 3, 0), (2, 2, "tap", 1, 0), (3, 0, "bigbang", 5, 0)]
+    for measure, beat, kind, degree, length in review:
+        place(song, 22 * MEASURE + measure * MEASURE + beat * PPQ, kind, degree, length * PPQ)
+    return song
+
+
+# One line for each measure from measure 2: player notes, then rival notes.
+# Each character is an eighth note. Player: t tap, T gold tap, d two taps,
+# v vertical, l long (two beats), o top, B bigbang. Rival: r tap, R gold tap.
+DEMO_PATTERN = """
+t.t.t.tt ........
+t.t.l... ....r.r.
+t.tt..t. ........
+v.v..... ....r.rr
+t.t.tt.t ........
+l...t.t. r.r.....
+o.o.o.t. ........
+T....... ..r.r.R.
+tt.tt.t. ........
+tt.t.... ....rr.r
+v.tt.v.t ........
+l...l... .r.r.r.r
+tt.tt.tt ........
+o.o..... ....rrr.
+tt.tt.t. ........
+B....... ..r.r.R.
+l....... ....r...
+l....... ....r...
+t...t... ..r...r.
+t.t.tttt ........
+d.tttt.t ........
+ttt.tt.. ......rr
+v.v.tttt ........
+tt...... ..rr.rr.
+d.tttt.t ........
+o.oo.o.. ......rr
+ttttt.t. ........
+t.T..... ..r.r...
+B....... ........
+"""
+DEMO_MELODY = [3, 4, 2, 1, 3, 5, 4, 2, 0, 1, 3, 4, 6, 5, 3, 2]
+RIVAL_MELODY = [5, 3, 4, 2, 1, 3]
+DEMO_KINDS = {"t": "tap", "T": "tap", "v": "vertical", "l": "long", "o": "top", "B": "bigbang", "r": "tap", "R": "tap"}
+
+
+def demo() -> Song:
+    """Make the duel demo: call and response, with a tempo change to 144 BPM."""
+    rows = [line.split() for line in DEMO_PATTERN.split("\n") if line]
+    change = 2 + next(i for i, row in enumerate(rows) if row[0].startswith("d"))
+    song = Song("Signal Drift", "signal-drift", "MEDIUM", 5, [(0, 128.0), (change * MEASURE, 144.0)],
+                2 + len(rows), rival={"accuracy": 0.9, "rivalHp": 480, "playerHp": 650})
+    count_in(song)
+    backing(song, 2, 18, drums=True)
+    backing(song, 18, 21, drums=False)
+    backing(song, 21, song.measures - 1, drums=True)
+
+    step = {False: 0, True: 0}
+    for i, (player, rival) in enumerate(rows):
+        for pattern, is_rival, melody in ((player, False, DEMO_MELODY), (rival, True, RIVAL_MELODY)):
+            for slot, char in enumerate(pattern):
+                if char == ".":
+                    continue
+                tick = (2 + i) * MEASURE + slot * EIGHTH
+                degree = melody[step[is_rival] % len(melody)]
+                step[is_rival] += 1
+                if char == "d":
+                    place(song, tick, "tap", 2, x=0.26)
+                    place(song, tick, "tap", 5, x=0.74)
+                    continue
+                place(song, tick, DEMO_KINDS[char], degree, 2 * PPQ if char == "l" else 0,
+                      rival=is_rival, gold=char in "TR")
+    return song
+
+
+def write(song: Song) -> None:
+    """Write the WAV file and the chart file of a song."""
+    folder = CHARTS_ROOT / song.folder
+    folder.mkdir(parents=True, exist_ok=True)
+    samples = np.tanh(song.audio)
+    samples = np.round(samples / np.max(np.abs(samples)) * 0.89 * 32767).astype("<i2")
+    with wave.open(str(folder / f"{song.folder}.wav"), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(SAMPLE_RATE)
+        wav.writeframes(samples.tobytes())
+
+    notes = sorted(song.notes, key=lambda n: (n["tick"], n.get("rival", False), n.get("x", 0.0)))
+    parts = [
+        '  "version": 1',
+        '  "meta": ' + json.dumps({"title": song.title, "artist": "Original", "charter": "simulator",
+                                    "audioFile": f"{song.folder}.wav", "difficulty": song.difficulty,
+                                    "level": song.level}),
+        '  "timing": ' + json.dumps({"ppq": PPQ, "audioOffsetMs": 0,
+                                      "bpmChanges": [{"tick": t, "bpm": b} for t, b in song.bpm_changes]}),
+    ]
+    if song.rival:
+        parts.append('  "rival": ' + json.dumps(song.rival))
+    parts.append('  "notes": [\n' + ",\n".join("    " + json.dumps(n) for n in notes) + "\n  ]")
+    (folder / f"{song.folder}.rbchart.json").write_text("{\n" + ",\n".join(parts) + "\n}\n", encoding="utf-8")
+    print(f"{song.folder}: {len(notes)} notes, {len(samples) / SAMPLE_RATE:.1f} s")
+
+
+if __name__ == "__main__":
+    write(tutorial())
+    write(demo())

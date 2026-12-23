@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -20,11 +21,15 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>True once bootstrap has finished successfully or was skipped because the marker was up to date.</summary>
         public static bool IsComplete { get; private set; }
 
-        // Relative paths inside StreamingAssets/charts/ that must be copied.
-        private static readonly string[] DemoFiles =
+        /// <summary>Relative paths inside StreamingAssets/charts/ of every bundled chart file.</summary>
+        public static IReadOnlyList<string> BundledFiles { get; } = new[]
         {
             "demo/demo.rbchart.json",
-            "demo/PlaceholderBeat.wav"
+            "demo/PlaceholderBeat.wav",
+            "signal-drift/signal-drift.rbchart.json",
+            "signal-drift/signal-drift.wav",
+            "tutorial/tutorial.rbchart.json",
+            "tutorial/tutorial.wav"
         };
 
         private void Awake()
@@ -32,12 +37,12 @@ namespace ReflecBeatSimulator.Gameplay
             Debug.Log($"ContentBootstrapper: charts root = {ChartRepository.ChartsRoot}");
             if (NeedsBootstrap())
             {
-                Debug.Log("ContentBootstrapper: starting demo copy from StreamingAssets.");
+                Debug.Log("ContentBootstrapper: starting bundled chart copy from StreamingAssets.");
                 StartCoroutine(BootstrapCoroutine());
             }
             else
             {
-                Debug.Log("ContentBootstrapper: demo files already present; skipping copy.");
+                Debug.Log("ContentBootstrapper: bundled charts already present; skipping copy.");
                 IsComplete = true;
                 OnBootstrapComplete?.Invoke();
             }
@@ -48,9 +53,9 @@ namespace ReflecBeatSimulator.Gameplay
             if (PlayerPrefs.GetInt(VersionKey, 0) < CurrentVersion)
                 return true;
 
-            // Re-run if any bundled demo file is missing (e.g. user cleared persistent data).
+            // Re-run if any bundled file is missing (e.g. user cleared persistent data).
             string destRoot = ChartRepository.ChartsRoot;
-            foreach (string relativePath in DemoFiles)
+            foreach (string relativePath in BundledFiles)
             {
                 string destPath = Path.Combine(destRoot, relativePath);
                 if (!File.Exists(destPath))
@@ -65,11 +70,16 @@ namespace ReflecBeatSimulator.Gameplay
             string sourceRoot = Application.streamingAssetsPath;
             string destRoot = ChartRepository.ChartsRoot;
             bool success = true;
+            bool replaceExisting = PlayerPrefs.GetInt(VersionKey, 0) < CurrentVersion;
 
-            foreach (string relativePath in DemoFiles)
+            foreach (string relativePath in BundledFiles)
             {
                 string sourceUri = sourceRoot + "/charts/" + relativePath;
                 string destPath = Path.Combine(destRoot, relativePath);
+
+                // An update that adds charts must not overwrite edits to existing ones.
+                if (!replaceExisting && File.Exists(destPath))
+                    continue;
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath));
 
@@ -91,7 +101,7 @@ namespace ReflecBeatSimulator.Gameplay
 
             if (!success)
             {
-                Debug.LogError($"ContentBootstrapper: One or more demo files failed to copy to {destRoot}.");
+                Debug.LogError($"ContentBootstrapper: One or more bundled files failed to copy to {destRoot}.");
                 OnBootstrapFailed?.Invoke();
                 yield break;
             }
@@ -99,7 +109,7 @@ namespace ReflecBeatSimulator.Gameplay
             PlayerPrefs.SetInt(VersionKey, CurrentVersion);
             PlayerPrefs.Save();
 
-            Debug.Log($"ContentBootstrapper: demo copied to {destRoot}.");
+            Debug.Log($"ContentBootstrapper: bundled charts copied to {destRoot}.");
             IsComplete = true;
             OnBootstrapComplete?.Invoke();
         }

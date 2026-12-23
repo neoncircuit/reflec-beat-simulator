@@ -1,0 +1,135 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using ReflecBeatSimulator.Core;
+using ReflecBeatSimulator.Gameplay;
+using UnityEngine;
+
+namespace ReflecBeatSimulator.Tests.EditMode
+{
+    /// <summary>Checks the charts that ship with the game.</summary>
+    public class BundledChartTests
+    {
+        private static readonly string[] AllTypes =
+        {
+            NoteType.Tap, NoteType.Long, NoteType.Vertical, NoteType.Top, NoteType.BigBang
+        };
+
+        private static string Root => Path.Combine(Application.streamingAssetsPath, "charts");
+
+        private static Chart Load(string name)
+        {
+            return ChartParser.Parse(File.ReadAllText(Path.Combine(Root, name, name + ".rbchart.json")));
+        }
+
+        [Test]
+        public void BundledFileListMatchesStreamingAssets()
+        {
+            string[] onDisk = Directory.GetFiles(Root, "*", SearchOption.AllDirectories)
+                .Where(path => !path.EndsWith(".meta"))
+                .Select(path => path.Substring(Root.Length + 1).Replace('\\', '/'))
+                .ToArray();
+
+            Assert.That(ContentBootstrapper.BundledFiles, Is.EquivalentTo(onDisk));
+        }
+
+        [TestCase("demo", "PlaceholderBeat.wav")]
+        [TestCase("tutorial", "tutorial.wav")]
+        [TestCase("signal-drift", "signal-drift.wav")]
+        public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
+        {
+            Chart chart = Load(name);
+            Assert.That(chart.Meta.AudioFile, Is.EqualTo(audioFile));
+
+            double lastNote = chart.Notes.Max(n => n.Type == NoteType.Long ? n.EndTimeSec : n.TimeSec);
+            Assert.That(WavSeconds(Path.Combine(Root, name, audioFile)), Is.GreaterThan(lastNote));
+        }
+
+        [Test]
+        public void TutorialIntroducesOneNoteTypeAtATime()
+        {
+            Chart chart = Load("tutorial");
+            string[] order = chart.Notes.OrderBy(n => n.Tick).Select(n => n.Type).Distinct().ToArray();
+            Assert.That(order, Is.EqualTo(AllTypes));
+            Assert.That(chart.Notes.Any(n => n.IsRival), Is.False);
+
+            // Five sections of four measures start at measure 2.
+            for (int i = 0; i < AllTypes.Length; i++)
+            {
+                int start = (2 + 4 * i) * 4 * Constants.Ppq;
+                int end = start + 16 * Constants.Ppq;
+                IEnumerable<string> types = chart.Notes.Where(n => n.Tick >= start && n.Tick < end).Select(n => n.Type);
+                Assert.That(types, Is.Not.Empty.And.All.EqualTo(AllTypes[i]));
+            }
+        }
+
+        [Test]
+        public void SignalDriftHasATempoChangeRivalNotesAndAllNoteTypes()
+        {
+            Chart chart = Load("signal-drift");
+            Assert.That(chart.Timing.BpmChanges.Count, Is.EqualTo(2));
+            Assert.That(chart.Notes.Count(n => n.IsRival), Is.GreaterThan(0));
+            Assert.That(chart.Notes.Any(n => n.IsGold && n.IsRival), Is.True);
+            Assert.That(chart.Notes.Any(n => n.IsGold && !n.IsRival), Is.True);
+            Assert.That(chart.Notes.Where(n => !n.IsRival).Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
+        }
+
+        [TestCase("tutorial")]
+        [TestCase("signal-drift")]
+        public void PlayerNotesAreNotAmbiguous(string name)
+        {
+            Note[] notes = Load(name).Notes.Where(n => !n.IsRival).OrderBy(n => n.TimeSec).ToArray();
+            for (int i = 1; i < notes.Length; i++)
+            {
+                double gap = notes[i].TimeSec - notes[i - 1].TimeSec;
+                if (gap < 1e-9)
+                    Assert.That(System.Math.Abs(notes[i].X - notes[i - 1].X), Is.GreaterThan(2 * Constants.TapHitHalfWidth));
+                else
+                    Assert.That(gap, Is.GreaterThanOrEqualTo(2 * Constants.GoodWindow), $"tick {notes[i].Tick}");
+            }
+        }
+
+        [TestCase(Judgment.Just, true, DuelOutcome.Win)]
+        [TestCase(Judgment.Great, true, DuelOutcome.Win)]
+        [TestCase(Judgment.Great, false, DuelOutcome.Lose)]
+        [TestCase(Judgment.Miss, true, DuelOutcome.Lose)]
+        public void SignalDriftDuelIsBalanced(Judgment grade, bool useReflect, DuelOutcome expected)
+        {
+            Chart chart = Load("signal-drift");
+            var duel = new DuelState(chart.Rival);
+            Note[] notes = chart.Notes.OrderBy(n => n.TimeSec).ToArray();
+            double finish = notes.Last().TimeSec;
+
+            foreach (Note note in notes)
+            {
+                if (note.IsRival)
+                    duel.OnCpuJudgment(note, CpuRival.ComputeGrade(note.Tick, chart.Rival.Accuracy));
+                else
+                    duel.OnPlayerJudgment(note, grade);
+
+                if (useReflect)
+                    duel.ActivateJustReflect();
+
+                if (duel.IsFinished)
+                {
+                    finish = note.TimeSec;
+                    break;
+                }
+            }
+
+            Assert.That(duel.ResolveOutcome(), Is.EqualTo(expected), $"HP {duel.PlayerHp} / {duel.RivalHp}");
+            if (grade != Judgment.Miss)
+                Assert.That(finish, Is.GreaterThan(0.9 * notes.Last().TimeSec), "The duel must last for the song.");
+            TestContext.WriteLine($"{grade} reflect={useReflect}: HP {duel.PlayerHp} / {duel.RivalHp}, end {finish:F1} s");
+        }
+
+        /// <summary>Reads the length of a PCM WAV file from its header.</summary>
+        private static double WavSeconds(string path)
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            int byteRate = System.BitConverter.ToInt32(bytes, 28);
+            return (bytes.Length - 44) / (double)byteRate;
+        }
+    }
+}
