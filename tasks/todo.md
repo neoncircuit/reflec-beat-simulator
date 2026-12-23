@@ -12,28 +12,13 @@ you to. Items are in roadmap order. For finished work before sprint-001, see
 
 ## M8 — Device verification & build hardening
 
-These are late gates. Do them after the owner accepts Editor playability.
-The checklist is `docs/device-verification.md` (sections 1 to 5).
-
-On 2026-11-04 the owner did not have a test device. So the checks are in two
-parts: the checks that do not need a device in hand, and the checks that do.
+The checklist is `docs/device-verification.md` (sections 1 to 5). The owner
+accepted Editor playability on 2026-12-23, so these checks can start. The
+owner has no test device. The emulator and Remote Test Lab checks are in
+sprint-004.
 
 ### Android checks without a device
 
-These checks show that the app works on Android. They cannot show that taps
-are on the beat.
-
-- [ ] Make a dev build that has x86_64 and ARM64, for the Android emulator on
-  Windows. The release build is ARM64 only, and an ARM-only Unity build is
-  not reliable on an x86_64 emulator. Do not change the locked release
-  settings (`docs/build-and-sign.md`).
-- [ ] On the emulator, do the smoke checks (section 1) and the regression
-  checks (section 5).
-- [ ] In Samsung Remote Test Lab (free, real Galaxy devices in a browser),
-  install the signed release APK on a Galaxy Tab. Do sections 1 and 5, and
-  the single-tap checks of section 4. Remote touch is mouse input, so it
-  cannot test 4-finger chords or timing. ADB is available through Remote
-  Debug Bridge, for logcat and for the `CalibrationStore` file.
 - [ ] Optional: add a Firebase Test Lab Game Loop scenario. The app runs a
   chart on autoplay and writes the judgment counts to a log file. Test Lab
   runs it on a physical device and uploads the log. This is the autoplay

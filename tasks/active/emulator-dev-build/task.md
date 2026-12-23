@@ -1,0 +1,34 @@
+# Task: Dev build for the Android emulator
+
+- **Sprint:** sprint-004
+- **Milestone:** M8
+- **Status:** Not started
+
+## Goal
+
+Make an APK that runs on the x86_64 Android emulator on the owner's Windows
+PC. The release APK is ARM64 only, and an ARM-only Unity build is not
+reliable on that emulator. The release build and its locked settings do not
+change.
+
+## Done when
+
+- [ ] A separate build entry point makes an APK with x86_64 and ARM64
+- [ ] After a dev build, the project settings are the same as before, also
+  when the build fails. `BuildConfig.AssertLocked()` still passes.
+- [ ] The dev APK has its own file name, so it cannot be used as the release
+- [ ] EditMode tests pass
+- [ ] The dev APK builds on the owner's PC and starts on the emulator
+
+## Steps
+
+- [ ] Agent: add the entry point in `Assets/Editor/`, and a script or a
+  script option for it
+- [ ] Agent: add EditMode tests for the settings that can be tested
+- [ ] Agent: describe the dev build in `docs/build-and-sign.md`
+- [ ] Owner: build the dev APK on the PC. The cloud container does not have
+  Android build support.
+
+## Blockers
+
+None.
