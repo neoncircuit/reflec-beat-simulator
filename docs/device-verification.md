@@ -46,7 +46,9 @@ In **CalibrationScene**:
    - Expect a small positive value (tens of ms) on speakers, smaller on wired.
    - Re-run and confirm the value is **stable across runs** (±10 ms). Large
      drift means background load — close other apps and re-test.
-4. Play a chart immediately after calibrating and judge whether taps *feel*
+4. The offset moves the whole judgment window, also the time of a **MISS**. If
+   good taps are a **MISS** after calibration, record it as a bug.
+5. Play a chart immediately after calibrating and judge whether taps *feel*
    centered — this is the primary audio-sync acceptance test (task #8).
 
 ## 3. Autoplay sync-trust harness

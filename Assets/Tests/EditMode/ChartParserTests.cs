@@ -28,6 +28,21 @@ namespace ReflecBeatSimulator.Tests
 
         private static string MinimalChart(string notes) => Wrap(MinimalMeta, MinimalTiming, notes);
 
+        [TestCase(@"{ ""tick"": 3000000000, ""type"": ""tap"", ""x"": 0.5 }")]
+        [TestCase(@"{ ""tick"": 1e999, ""type"": ""tap"", ""x"": 0.5 }")]
+        [TestCase(@"{ ""tick"": 960, ""type"": ""long"", ""x"": 0.5, ""durationTicks"": 2147483647 }")]
+        public void Parse_NumberTooLarge_Throws(string note)
+        {
+            Assert.Throws<RbChartException>(() => ChartParser.Parse(MinimalChart(note)));
+        }
+
+        [Test]
+        public void Parse_VersionWithAFraction_Throws()
+        {
+            string json = MinimalChart(string.Empty).Replace("\"version\": 1", "\"version\": 1.5");
+            Assert.Throws<RbChartException>(() => ChartParser.Parse(json));
+        }
+
         [Test]
         public void Parse_ValidChart_LoadsMeta()
         {

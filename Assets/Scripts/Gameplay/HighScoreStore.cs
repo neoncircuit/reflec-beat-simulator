@@ -95,12 +95,7 @@ namespace ReflecBeatSimulator.Gameplay
 
         private static HighScoreData LoadData()
         {
-            if (!File.Exists(FilePath))
-                return new HighScoreData();
-
-            string json = File.ReadAllText(FilePath);
-            var data = JsonUtility.FromJson<HighScoreData>(json);
-            return data ?? new HighScoreData();
+            return SafeFile.LoadJson<HighScoreData>(FilePath) ?? new HighScoreData();
         }
 
         private static void SaveData(HighScoreData data)
@@ -108,7 +103,7 @@ namespace ReflecBeatSimulator.Gameplay
             if (data == null)
                 return;
 
-            File.WriteAllText(FilePath, JsonUtility.ToJson(data));
+            SafeFile.SaveJson(FilePath, data);
         }
 
         private static string NormalizePath(string path)

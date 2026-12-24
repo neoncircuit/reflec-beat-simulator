@@ -111,7 +111,9 @@ namespace ReflecBeatSimulator.Gameplay
         }
 
         /// <summary>Updates position based on the current song time. Call from GameController.Update.</summary>
-        public void UpdatePosition(double songTime)
+        /// <param name="songTime">Current song time, in seconds.</param>
+        /// <param name="inputOffsetSec">Calibrated input offset. The start of a long note can be hit later by this time.</param>
+        public void UpdatePosition(double songTime, double inputOffsetSec = 0.0)
         {
             if (IsJudged)
                 return;
@@ -120,14 +122,14 @@ namespace ReflecBeatSimulator.Gameplay
             {
                 transform.position = GetTargetPosition();
                 HideTrail();
-                UpdateTail(1f, songTime);
+                UpdateTail(1f, songTime, inputOffsetSec);
                 return;
             }
 
             float progress = ProgressOf(_note.TimeSec, songTime);
             transform.position = GetPositionAt(progress);
             if (_note.Type == NoteType.Long)
-                UpdateTail(progress, songTime);
+                UpdateTail(progress, songTime, inputOffsetSec);
             else
                 UpdateTrail(progress);
 
@@ -152,7 +154,7 @@ namespace ReflecBeatSimulator.Gameplay
         /// Draws the bar behind a long note. Its far end gets to the target at the release time,
         /// so the bar becomes shorter during the hold. Visual only: judgment does not use it.
         /// </summary>
-        private void UpdateTail(float headProgress, double songTime)
+        private void UpdateTail(float headProgress, double songTime, double inputOffsetSec)
         {
             if (_tail == null)
                 CreateTail();
@@ -168,7 +170,7 @@ namespace ReflecBeatSimulator.Gameplay
             for (int i = 0; i < points; i++)
                 _tail.SetPosition(i, GetPositionAt(Mathf.Lerp(headProgress, endProgress, i / (points - 1f))));
 
-            bool missedStart = !IsHeld && !_isRival && songTime > _note.TimeSec + Constants.GoodWindow;
+            bool missedStart = !IsHeld && !_isRival && Judge.IsTooLate(songTime - inputOffsetSec, _note.TimeSec);
             Color color = _ownerColor;
             color.a = IsHeld ? TailHeldAlpha : missedStart ? TailMissedAlpha : TailAlpha;
             _tail.startColor = color;

@@ -9,6 +9,14 @@ namespace ReflecBeatSimulator.Tests
         private static Note NoteAt(double time, double x, string type = NoteType.Tap) =>
             new Note { TimeSec = time, X = (float)x, Type = type };
 
+        [TestCase(2.099, false)]
+        [TestCase(2.101, true)]
+        [TestCase(1.5, false)]
+        public void IsTooLate_StartsAfterTheGoodWindow(double touchTime, bool expected)
+        {
+            Assert.That(Judge.IsTooLate(touchTime, 2.0), Is.EqualTo(expected));
+        }
+
         [Test]
         public void Grade_JustAtZero()
         {

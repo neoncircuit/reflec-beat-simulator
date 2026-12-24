@@ -20,18 +20,13 @@ namespace ReflecBeatSimulator.Gameplay
         public static void Save(double inputOffsetSec)
         {
             var data = new CalibrationData { inputOffsetSec = inputOffsetSec };
-            File.WriteAllText(FilePath, JsonUtility.ToJson(data));
+            SafeFile.SaveJson(FilePath, data);
         }
 
-        /// <summary>Loads the stored input offset, or 0 if no calibration exists.</summary>
+        /// <summary>Loads the stored input offset, or 0 if there is no calibration that the game can read.</summary>
         public static double Load()
         {
-            if (!File.Exists(FilePath))
-                return 0.0;
-
-            string json = File.ReadAllText(FilePath);
-            var data = JsonUtility.FromJson<CalibrationData>(json);
-            return data?.inputOffsetSec ?? 0.0;
+            return SafeFile.LoadJson<CalibrationData>(FilePath)?.inputOffsetSec ?? 0.0;
         }
     }
 }

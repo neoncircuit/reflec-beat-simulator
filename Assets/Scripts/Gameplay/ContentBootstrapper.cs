@@ -24,6 +24,9 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>True once bootstrap has finished successfully or was skipped because the marker was up to date.</summary>
         public static bool IsComplete { get; private set; }
 
+        /// <summary>True if the last bootstrap could not copy one or more files.</summary>
+        public static bool HasFailed { get; private set; }
+
         /// <summary>Relative paths inside StreamingAssets/charts/ of every bundled chart file.</summary>
         public static IReadOnlyList<string> BundledFiles { get; } = new[]
         {
@@ -57,11 +60,43 @@ namespace ReflecBeatSimulator.Gameplay
         private static bool NeedsCopy(string destPath)
         {
             return !File.Exists(destPath)
-                || (destPath.EndsWith(".json") && IsOldBundledChart(File.ReadAllText(destPath)));
+                || (destPath.EndsWith(".json") && IsOldBundledChart(ReadTextOrEmpty(destPath)));
+        }
+
+        private static string ReadTextOrEmpty(string path)
+        {
+            try
+            {
+                return File.ReadAllText(path);
+            }
+            catch (Exception ex) when (SafeFile.IsFileError(ex))
+            {
+                Debug.LogWarning($"ContentBootstrapper: cannot read '{path}': {ex.Message}");
+                return string.Empty;
+            }
+        }
+
+        /// <summary>Writes a chart file. Returns false if the disk is full or the file cannot be written.</summary>
+        private static bool TryInstall(string destPath, Action<string> write)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(destPath));
+                SafeFile.Replace(destPath, write);
+                return true;
+            }
+            catch (Exception ex) when (SafeFile.IsFileError(ex))
+            {
+                Debug.LogError($"ContentBootstrapper: cannot write '{destPath}': {ex.Message}");
+                return false;
+            }
         }
 
         private void Awake()
         {
+            // These are static, so they still have the result of the last visit to this scene.
+            IsComplete = false;
+            HasFailed = false;
             Debug.Log($"ContentBootstrapper: charts root = {ChartRepository.ChartsRoot}");
             if (NeedsBootstrap())
             {
@@ -109,8 +144,6 @@ namespace ReflecBeatSimulator.Gameplay
                 if (!replaceExisting && !NeedsCopy(destPath))
                     continue;
 
-                Directory.CreateDirectory(Path.GetDirectoryName(destPath));
-
                 if (Application.platform == RuntimePlatform.Android)
                 {
                     var operation = new AndroidCopyOperation(sourceUri, destPath);
@@ -130,6 +163,7 @@ namespace ReflecBeatSimulator.Gameplay
             if (!success)
             {
                 Debug.LogError($"ContentBootstrapper: One or more bundled files failed to copy to {destRoot}.");
+                HasFailed = true;
                 OnBootstrapFailed?.Invoke();
                 yield break;
             }
@@ -185,7 +219,8 @@ namespace ReflecBeatSimulator.Gameplay
                     yield break;
                 }
 
-                File.WriteAllBytes(_destPath, request.downloadHandler.data);
+                byte[] data = request.downloadHandler.data;
+                Success = TryInstall(_destPath, temp => File.WriteAllBytes(temp, data));
             }
         }
 
@@ -193,8 +228,7 @@ namespace ReflecBeatSimulator.Gameplay
         {
             if (File.Exists(sourcePath))
             {
-                File.Copy(sourcePath, destPath, overwrite: true);
-                return true;
+                return TryInstall(destPath, temp => File.Copy(sourcePath, temp, overwrite: true));
             }
 
             Debug.LogWarning($"Bootstrap: missing bundled file {sourcePath}");
