@@ -28,6 +28,8 @@ The owner described the original game on 2026-12-24: line notes are red or blue 
 the side, and circle notes are green with a red or blue triangle.
 
 - Color shows whose note it is. Shape shows its type. The player is always blue.
+- Rival circle notes go up from the circle, away from the player, as all rival notes
+  do. "Signal Drift" has six.
 - Long notes are square, and have a bar that shows how long to hold.
 - The shapes are our own drawings from `M1SceneBuilder`. Do not copy original art.
 - A tap hits only the notes on its layer. Before, only the horizontal position of a
@@ -36,6 +38,5 @@ the side, and circle notes are green with a red or blue triangle.
 ## Open
 
 - The border between the layers is halfway. A person must try it on a touch screen.
-- No bundled chart has a rival circle note yet, so the red triangle does not show.
 
 - The frame rate on a tablet is not known. Each note draws 9 more sprites.
