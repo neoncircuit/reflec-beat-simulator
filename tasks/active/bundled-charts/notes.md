@@ -16,7 +16,7 @@
 - `ContentBootstrapper` copied all bundled files again when one was missing. An
   update with new charts would overwrite edits to the old demo chart. Now it
   copies only the missing files, and old charts that nobody edited. When you change a
-  bundled chart, add the MD5 of the old file to `OldChartHashes`.
+  bundled chart, add the SHA-256 of the old file to `OldChartHashes`.
 - A check of the audio (outside the repository) found a sound at each note. The
   difference was constant within about 4 ms, before and after the tempo change.
   This does not replace a check by ear, and it says nothing about a device.
