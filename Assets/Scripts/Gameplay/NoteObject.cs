@@ -39,6 +39,13 @@ namespace ReflecBeatSimulator.Gameplay
         private const float TrailMaxAlpha = 0.34f;
         private const float TrailMinScale = 0.3f;
 
+        private const float TailWidth = 0.5f;
+        private const float TailAlpha = 0.5f;
+        private const float TailHeldAlpha = 0.95f;
+        private const float TailMissedAlpha = 0.18f;
+        private const int BouncingTailPoints = 33;
+
+        private LineRenderer _tail;
         private SpriteRenderer[] _trail;
         private Note _note;
         private PlayfieldRenderer _playfield;
@@ -113,12 +120,16 @@ namespace ReflecBeatSimulator.Gameplay
             {
                 transform.position = GetTargetPosition();
                 HideTrail();
+                UpdateTail(1f, songTime);
                 return;
             }
 
-            float progress = Mathf.Clamp01(1f - (float)((_note.TimeSec - songTime) / _approachTime));
+            float progress = ProgressOf(_note.TimeSec, songTime);
             transform.position = GetPositionAt(progress);
-            UpdateTrail(progress);
+            if (_note.Type == NoteType.Long)
+                UpdateTail(progress, songTime);
+            else
+                UpdateTrail(progress);
 
             if (ShouldBounce())
             {
@@ -129,6 +140,57 @@ namespace ReflecBeatSimulator.Gameplay
                     TriggerBounceGlow();
                 }
             }
+        }
+
+        /// <summary>Returns the progress, 0 to 1, of something that gets to the target at a given time.</summary>
+        private float ProgressOf(double hitTime, double songTime)
+        {
+            return Mathf.Clamp01(1f - (float)((hitTime - songTime) / _approachTime));
+        }
+
+        /// <summary>
+        /// Draws the bar behind a long note. Its far end gets to the target at the release time,
+        /// so the bar becomes shorter during the hold. Visual only: judgment does not use it.
+        /// </summary>
+        private void UpdateTail(float headProgress, double songTime)
+        {
+            if (_tail == null)
+                CreateTail();
+
+            float endProgress = ProgressOf(_note.EndTimeSec, songTime);
+            _tail.enabled = endProgress < headProgress;
+            if (!_tail.enabled)
+                return;
+
+            // A bar that bounces needs more points, to follow the path.
+            int points = ShouldBounce() ? BouncingTailPoints : 2;
+            _tail.positionCount = points;
+            for (int i = 0; i < points; i++)
+                _tail.SetPosition(i, GetPositionAt(Mathf.Lerp(headProgress, endProgress, i / (points - 1f))));
+
+            bool missedStart = !IsHeld && !_isRival && songTime > _note.TimeSec + Constants.GoodWindow;
+            Color color = _ownerColor;
+            color.a = IsHeld ? TailHeldAlpha : missedStart ? TailMissedAlpha : TailAlpha;
+            _tail.startColor = color;
+            _tail.endColor = color;
+        }
+
+        private void CreateTail()
+        {
+            var go = new GameObject("Tail");
+            go.transform.SetParent(transform, false);
+            _tail = go.AddComponent<LineRenderer>();
+            _tail.useWorldSpace = true;
+            _tail.sharedMaterial = _trailMaterial;
+            _tail.widthMultiplier = _playfield.NoteWorldWidth * TailWidth;
+            // Between the judgment line and the notes.
+            _tail.sortingOrder = 1;
+        }
+
+        private void HideTail()
+        {
+            if (_tail != null)
+                _tail.enabled = false;
         }
 
         /// <summary>Returns the world position at a point of the approach.</summary>
@@ -217,6 +279,7 @@ namespace ReflecBeatSimulator.Gameplay
 
             IsJudged = true;
             HideTrail();
+            HideTail();
             StartCoroutine(HitEffectCoroutine());
         }
 
@@ -239,6 +302,7 @@ namespace ReflecBeatSimulator.Gameplay
             _isPlayingEffect = false;
             _wallsHit = 0;
             HideTrail();
+            HideTail();
         }
 
         /// <summary>Locks the note at the judgment line while a long note is being held.</summary>
