@@ -75,7 +75,7 @@ Count the player notes and divide by the seconds from the first to the last note
 | The easiest dance game charts, on average ([research paper](https://arxiv.org/abs/1703.06891)) | Less than 1 |
 | Our "Tutorial" | 0.8 |
 | Our "Signal Drift", before the tempo change | 1.8 |
-| Our "Signal Drift", after the tempo change | 3.0 |
+| Our "Signal Drift", after the tempo change | 2.9 |
 | The limit of this game for one line of notes (200 ms apart) | 5 |
 | The hardest dance game charts, on average (same paper) | More than 7 |
 
@@ -110,19 +110,23 @@ This is measure 3, the first measure after the count-in. An `x` is a sound or a 
 - The last chart has notes where only the hi-hat plays. In the next measure the
   melody is the important part again, so the player does not know what to follow.
 
-## What we can improve in "Signal Drift"
+## How "Signal Drift" repeats
 
-The script made the chart first, and then made a melody sound for each note. A normal
-charter does the opposite. The result has good and bad sides:
+The first version had a melody that did not agree with its phrases, so the player could
+not learn it. The song now has these sections. Each phrase is four measures:
 
-- **Good:** each note is on a sound. About half of the eighth notes that have a sound
-  also have a player note, so there is space.
-- **Bad:** the melody is a list of 16 pitches that starts again after 16 notes, not
-  at the start of a phrase. Four rhythms occur in two measures each. In three of
-  the four, the positions are different the second time. The player cannot learn the
-  phrase.
-- **No holds with taps:** no other player note occurs while the player holds a long
-  note. This is safe, but a harder chart can use the free hand.
+| Measures | Section | What repeats |
+| --- | --- | --- |
+| 3 to 6, 7 to 10 | Verse | The same phrase two times, with a different last measure |
+| 11 to 14, 15 to 18 | Bridge | The same melody, but the second time the positions are in a mirror |
+| 19 to 22 | Break | Long notes, and then a rise to the tempo change |
+| 23 to 26, 27 to 30 | Chorus | The same phrase two times |
+| 31 | End | One `bigbang` |
+
+- The rival answers in the rests of the player, or while the player holds a long note.
+- The `gold` notes are at the ends of short phrases. The chorus has the most.
+- No other player note occurs while the player holds a long note. This is safe, but a
+  harder chart can use the free hand.
 
 ## Checklist
 
