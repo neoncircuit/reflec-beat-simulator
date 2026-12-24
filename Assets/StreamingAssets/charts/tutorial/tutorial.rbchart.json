@@ -40,9 +40,9 @@
     {"tick": 44640, "type": "vertical", "x": 0.26},
     {"tick": 45120, "type": "top", "zone": 0},
     {"tick": 45600, "type": "top", "zone": 2},
-    {"tick": 46080, "type": "tap", "x": 0.74},
+    {"tick": 46080, "type": "tap", "x": 0.74, "gold": true},
     {"tick": 46560, "type": "vertical", "x": 0.5},
-    {"tick": 47040, "type": "tap", "x": 0.26},
+    {"tick": 47040, "type": "tap", "x": 0.26, "gold": true},
     {"tick": 48000, "type": "bigbang"}
   ]
 }

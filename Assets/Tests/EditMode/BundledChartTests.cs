@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using ReflecBeatSimulator.Core;
 using ReflecBeatSimulator.Gameplay;
@@ -71,8 +72,26 @@ namespace ReflecBeatSimulator.Tests.EditMode
             Assert.That(chart.Timing.BpmChanges.Count, Is.EqualTo(2));
             Assert.That(chart.Notes.Count(n => n.IsRival), Is.GreaterThan(0));
             Assert.That(chart.Notes.Any(n => n.IsGold && n.IsRival), Is.True);
-            Assert.That(chart.Notes.Any(n => n.IsGold && !n.IsRival), Is.True);
+            // Gold notes show the wall bounce, so the player must see them in the full song.
+            Assert.That(chart.Notes.Count(n => n.IsGold && !n.IsRival), Is.GreaterThanOrEqualTo(10));
             Assert.That(chart.Notes.Where(n => !n.IsRival).Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
+        }
+
+        [TestCase("tutorial")]
+        [TestCase("signal-drift")]
+        public void OnlyUneditedOldChartsAreReplaced(string name)
+        {
+            string current = File.ReadAllText(Path.Combine(Root, name, name + ".rbchart.json")).Replace("\r\n", "\n");
+            Assert.That(ContentBootstrapper.IsOldBundledChart(current), Is.False);
+
+            // The gold flags that this version added, and the HP that it changed.
+            string old = name == "tutorial"
+                ? current.Replace(", \"gold\": true", string.Empty)
+                : Regex.Replace(current, "(\"tick\": (?!17280,|56160,)\\d+, \"type\": \"tap\", \"x\": [\\d.]+), \"gold\": true", "$1")
+                    .Replace("\"rivalHp\": 540", "\"rivalHp\": 480");
+            Assert.That(ContentBootstrapper.IsOldBundledChart(old), Is.True);
+            Assert.That(ContentBootstrapper.IsOldBundledChart(old.Replace("\n", "\r\n")), Is.True);
+            Assert.That(ContentBootstrapper.IsOldBundledChart(old + " "), Is.False, "An edited chart must stay.");
         }
 
         [TestCase("tutorial")]

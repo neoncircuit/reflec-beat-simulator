@@ -1,6 +1,9 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -32,6 +35,30 @@ namespace ReflecBeatSimulator.Gameplay
             "tutorial/tutorial.wav"
         };
 
+        /// <summary>MD5 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>
+        private static readonly HashSet<string> OldChartHashes = new HashSet<string>
+        {
+            "529622e29c3959cb4ff7730721c46460", // signal-drift, before more gold notes
+            "1c618670824172f1ba7c116cc368a915" // tutorial, before the gold notes
+        };
+
+        /// <summary>True if the text is an earlier version of a bundled chart that nobody edited.</summary>
+        /// <param name="chartJson">The full text of an installed chart file.</param>
+        public static bool IsOldBundledChart(string chartJson)
+        {
+            // Git on Windows can change the line ends.
+            byte[] bytes = Encoding.UTF8.GetBytes(chartJson.Replace("\r\n", "\n"));
+            using (MD5 md5 = MD5.Create())
+                return OldChartHashes.Contains(BitConverter.ToString(md5.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant());
+        }
+
+        /// <summary>True if a bundled file must be copied: it is missing, or it is an old chart that nobody edited.</summary>
+        private static bool NeedsCopy(string destPath)
+        {
+            return !File.Exists(destPath)
+                || (destPath.EndsWith(".json") && IsOldBundledChart(File.ReadAllText(destPath)));
+        }
+
         private void Awake()
         {
             Debug.Log($"ContentBootstrapper: charts root = {ChartRepository.ChartsRoot}");
@@ -53,12 +80,12 @@ namespace ReflecBeatSimulator.Gameplay
             if (PlayerPrefs.GetInt(VersionKey, 0) < CurrentVersion)
                 return true;
 
-            // Re-run if any bundled file is missing (e.g. user cleared persistent data).
+            // Re-run if a bundled file is missing (e.g. user cleared persistent data) or old.
             string destRoot = ChartRepository.ChartsRoot;
             foreach (string relativePath in BundledFiles)
             {
                 string destPath = Path.Combine(destRoot, relativePath);
-                if (!File.Exists(destPath))
+                if (NeedsCopy(destPath))
                     return true;
             }
 
@@ -77,8 +104,8 @@ namespace ReflecBeatSimulator.Gameplay
                 string sourceUri = sourceRoot + "/charts/" + relativePath;
                 string destPath = Path.Combine(destRoot, relativePath);
 
-                // An update that adds charts must not overwrite edits to existing ones.
-                if (!replaceExisting && File.Exists(destPath))
+                // An update must not overwrite edits to existing charts.
+                if (!replaceExisting && !NeedsCopy(destPath))
                     continue;
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath));
