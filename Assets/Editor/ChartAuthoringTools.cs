@@ -90,33 +90,6 @@ namespace ReflecBeatSimulator.EditorTools
                 .ToList();
         }
 
-        /// <summary>Reads a chart folder's JSON file and returns the parsed chart.</summary>
-        public static Chart LoadChart(string chartDirectory)
-        {
-            string chartPath = FindChartFile(chartDirectory);
-            if (chartPath == null)
-            {
-                Debug.LogError($"ChartAuthoringTools: No *.rbchart.json found in '{chartDirectory}'");
-                return null;
-            }
-
-            try
-            {
-                string json = File.ReadAllText(chartPath);
-                return ChartParser.Parse(json);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"ChartAuthoringTools: Failed to parse chart in '{chartDirectory}': {ex.Message}");
-                return null;
-            }
-        }
-
-        private static string FindChartFile(string directory)
-        {
-            return Directory.GetFiles(directory, "*.rbchart.json").FirstOrDefault();
-        }
-
         private static Chart BuildStarterChart(string title, string audioFileName)
         {
             return new Chart

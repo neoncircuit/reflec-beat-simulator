@@ -80,6 +80,23 @@ namespace ReflecBeatSimulator.Core
             return note.Type == NoteType.Long && IsOnLayer(note, layer) && IsInSpatialWindow(note, touchX);
         }
 
+        /// <summary>
+        /// True if there is a place where one touch can hit either note. A note in a circle and a note on the line do not
+        /// share a touch, because the game knows which part of the playfield the touch is on.
+        /// </summary>
+        public static bool CanOneTouchHitBoth(Note a, Note b)
+        {
+            if (a.Type == NoteType.BigBang || b.Type == NoteType.BigBang)
+                return true;
+
+            bool isTop = a.Type == NoteType.Top;
+            if (isTop != (b.Type == NoteType.Top))
+                return false;
+
+            // The two regions touch at exactly two half-widths. A float cannot show that limit exactly.
+            return isTop ? a.Zone == b.Zone : Math.Abs(a.X - b.X) < 2.0 * Constants.TapHitHalfWidth - 1e-6;
+        }
+
         private static bool CanMatchType(string type)
         {
             return type == NoteType.Tap ||

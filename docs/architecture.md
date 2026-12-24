@@ -212,13 +212,21 @@ Serializes a `Chart` back to `*.rbchart.json`. It validates required fields, sor
 
 Pure helper that returns the notes whose head time lies inside `[startSec, endSec)`. `GameController` uses this to limit preview playback to a section.
 
+### `ChartCheck.cs` and `ChartStats.cs`
+
+Pure helpers for authors. `ChartCheck.FindProblems` returns the places that two hands possibly cannot play, ticks that are not on the grid, and duels with bad HP values. It tries each choice of hands, so it reports a step only if no hand can make it. `ChartStats` counts the notes and finds the busiest 4 seconds. The game does not use them.
+
+### `ChartReport.cs`
+
+Reads one chart folder for the Chart Preview window: the chart, its check, or the reason that it cannot be read.
+
 ### `ChartAuthoringTools.cs`
 
 Static editor helpers that create a chart folder under `Application.persistentDataPath/charts/<name>/`, copy in an audio file, and write a starter JSON via `ChartWriter`.
 
 ### `ChartPreviewWindow.cs`
 
-`EditorWindow` at **`Reflec Beat / Chart Preview`**. It lists discovered chart folders, lets the author set a preview start time and duration, and launches `GameplayScene` in Play mode for that section. It temporarily disables domain reload so the static `ChartSession` survives entering Play mode.
+`EditorWindow` at **`Reflec Beat / Chart Preview`**. It lists discovered chart folders, shows the check of the selected chart, lets the author set a preview start time and duration, and launches `GameplayScene` in Play mode for that section. It temporarily disables domain reload so the static `ChartSession` survives entering Play mode.
 
 See [`authoring.md`](./authoring.md) for the user-facing guide.
 

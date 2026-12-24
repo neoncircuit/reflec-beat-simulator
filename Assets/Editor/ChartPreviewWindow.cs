@@ -1,7 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ReflecBeatSimulator.Core;
@@ -13,8 +13,8 @@ using UnityEngine;
 namespace ReflecBeatSimulator.EditorTools
 {
     /// <summary>
-    /// Editor window for authoring charts: create chart folders, list existing charts,
-    /// and preview a time range of a chart in the gameplay scene.
+    /// Editor window for authoring charts: create chart folders, list existing charts, show the
+    /// places that <see cref="ChartCheck"/> finds, and preview a time range of a chart in the gameplay scene.
     /// Sync Check records the section in a <see cref="SyncReport"/> and shows
     /// WITHIN TARGET or OUTSIDE TARGET on the results panel. It measures frame and clock
     /// timing only. It cannot detect a wrong chart offset or a wrong tick.
@@ -25,9 +25,13 @@ namespace ReflecBeatSimulator.EditorTools
         private const string NewChartNameKey = "ReflecBeatSimulator.NewChartName";
         private const string NewAudioPathKey = "ReflecBeatSimulator.NewAudioPath";
 
-        private List<string> _chartDirectories = new List<string>();
+        /// <summary>A preview of a problem starts this long before it, in seconds.</summary>
+        private const float ProblemLeadSec = 2f;
+
+        private List<ChartReport> _reports = new List<ChartReport>();
         private Vector2 _scrollPosition;
-        private int _selectedIndex = -1;
+        private Vector2 _problemScrollPosition;
+        private string _selectedDirectory;
 
         private float _startTime;
         private float _duration = 10f;
@@ -63,11 +67,18 @@ namespace ReflecBeatSimulator.EditorTools
             EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
         }
 
+        /// <summary>Reads the charts again when the author comes back from the text editor.</summary>
+        private void OnFocus()
+        {
+            Refresh();
+        }
+
         private void OnGUI()
         {
             GUILayout.Label("Chart Preview", EditorStyles.boldLabel);
 
             DrawChartList();
+            DrawCheck();
             DrawPreviewControls();
             DrawNewChartSection();
             DrawStatus();
@@ -77,20 +88,65 @@ namespace ReflecBeatSimulator.EditorTools
         {
             GUILayout.Label("Charts", EditorStyles.boldLabel);
 
-            if (_chartDirectories.Count == 0)
+            if (_reports.Count == 0)
             {
                 EditorGUILayout.HelpBox("No charts found. Create one below or add chart folders to your persistentDataPath/charts/ directory.", MessageType.Info);
                 return;
             }
 
             _scrollPosition = GUILayout.BeginScrollView(_scrollPosition, GUILayout.ExpandHeight(true));
-            for (int i = 0; i < _chartDirectories.Count; i++)
+            foreach (ChartReport report in _reports)
             {
-                string label = FormatLabel(_chartDirectories[i]);
-                bool selected = i == _selectedIndex;
-                bool newSelected = GUILayout.Toggle(selected, label, EditorStyles.radioButton);
+                bool selected = report.Directory == _selectedDirectory;
+                bool newSelected = GUILayout.Toggle(selected, report.Label, EditorStyles.radioButton);
                 if (newSelected && !selected)
-                    _selectedIndex = i;
+                    _selectedDirectory = report.Directory;
+            }
+            GUILayout.EndScrollView();
+        }
+
+        /// <summary>Shows how busy the selected chart is, and the places that need a look.</summary>
+        private void DrawCheck()
+        {
+            ChartReport report = Selected;
+            if (report == null)
+                return;
+
+            GUILayout.Label("Check", EditorStyles.boldLabel);
+            if (report.Error != null)
+            {
+                EditorGUILayout.HelpBox($"The game cannot read this chart. {report.Error}", MessageType.Error);
+                return;
+            }
+
+            ChartStats stats = report.Stats;
+            EditorGUILayout.LabelField(
+                $"{stats.PlayerNotes} player notes, {stats.RivalNotes} rival notes. " +
+                $"{stats.NotesPerSec:0.0} player notes a second, {stats.BusiestNotesPerSec:0.0} in the busiest {ChartStats.BusiestSectionSec:0} seconds.",
+                EditorStyles.wordWrappedLabel);
+
+            if (report.Problems.Count == 0)
+            {
+                EditorGUILayout.HelpBox("No problems found. This check cannot tell if the notes are on the beat, so preview the chart too.", MessageType.Info);
+                return;
+            }
+
+            string places = report.Problems.Count == 1 ? "1 place" : $"{report.Problems.Count} places";
+            EditorGUILayout.HelpBox($"Look at {places}. Click Go To, then Preview Section.", MessageType.Warning);
+            _problemScrollPosition = GUILayout.BeginScrollView(_problemScrollPosition, GUILayout.ExpandHeight(true));
+            foreach (ChartProblem problem in report.Problems)
+            {
+                EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button("Go To", GUILayout.Width(60f)))
+                {
+                    // A text field that has the focus keeps its old text.
+                    GUI.FocusControl(null);
+                    _startTime = Mathf.Max(0f, (float)problem.TimeSec - ProblemLeadSec);
+                    _duration = Mathf.Max(_duration, 2f * ProblemLeadSec);
+                }
+
+                EditorGUILayout.LabelField($"{problem.TimeSec:0.00} s, tick {problem.Tick}: {problem.Message}", EditorStyles.wordWrappedLabel);
+                EditorGUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
         }
@@ -114,10 +170,13 @@ namespace ReflecBeatSimulator.EditorTools
             if (GUILayout.Button("Refresh"))
                 Refresh();
 
-            GUI.enabled = _selectedIndex >= 0 && _duration > 0f;
-            if (GUILayout.Button("Preview Section"))
-                _ = PreviewSelectedAsync();
-            GUI.enabled = true;
+            // A scene cannot be opened while the game runs.
+            bool canPreview = Selected?.Chart != null && _duration > 0f && !EditorApplication.isPlayingOrWillChangePlaymode;
+            using (new EditorGUI.DisabledScope(!canPreview))
+            {
+                if (GUILayout.Button("Preview Section"))
+                    _ = PreviewSelectedAsync();
+            }
             EditorGUILayout.EndHorizontal();
         }
 
@@ -144,6 +203,7 @@ namespace ReflecBeatSimulator.EditorTools
                     _statusMessage = $"Created chart at {directory}";
                     _newChartName = "";
                     _newAudioPath = "";
+                    _selectedDirectory = directory;
                     Refresh();
                 }
                 else
@@ -162,28 +222,17 @@ namespace ReflecBeatSimulator.EditorTools
             EditorGUILayout.HelpBox(_statusMessage, MessageType.Info);
         }
 
+        /// <summary>The report of the selected chart, or <c>null</c> if no chart is selected.</summary>
+        private ChartReport Selected => _reports.Find(report => report.Directory == _selectedDirectory);
+
         private void Refresh()
         {
-            _chartDirectories = ChartAuthoringTools.DiscoverChartDirectories();
-            if (_selectedIndex >= _chartDirectories.Count)
-                _selectedIndex = _chartDirectories.Count - 1;
-        }
-
-        private static string FormatLabel(string directory)
-        {
-            Chart chart = ChartAuthoringTools.LoadChart(directory);
-            if (chart != null)
-                return $"{chart.Meta.Title} - {chart.Meta.Artist} [{chart.Meta.Difficulty} {chart.Meta.Level}]";
-
-            return Path.GetFileName(directory);
+            _reports = ChartAuthoringTools.DiscoverChartDirectories().Select(ChartReport.Read).ToList();
         }
 
         private async Task PreviewSelectedAsync()
         {
-            if (_selectedIndex < 0 || _selectedIndex >= _chartDirectories.Count)
-                return;
-
-            string directory = _chartDirectories[_selectedIndex];
+            string directory = _selectedDirectory;
             double startSec = Math.Max(0.0, _startTime);
             double endSec = startSec + Math.Max(0.1, _duration);
 
@@ -202,8 +251,13 @@ namespace ReflecBeatSimulator.EditorTools
                 ChartSession.Autoplay = _autoplay;
                 ChartSession.SyncCheck = _autoplay && _syncCheck;
 
+                if (!OpenGameplayScene())
+                {
+                    _statusMessage = "Preview canceled.";
+                    return;
+                }
+
                 SaveEnterPlayModeOptions();
-                OpenGameplayScene();
                 EnterPlayModeWithDomainReloadDisabled();
 
                 _statusMessage = "Entering preview...";
@@ -215,10 +269,14 @@ namespace ReflecBeatSimulator.EditorTools
             }
         }
 
-        private static void OpenGameplayScene()
+        /// <summary>Opens the gameplay scene. Returns false if the user cancels because a scene has changes.</summary>
+        private static bool OpenGameplayScene()
         {
-            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                EditorSceneManager.OpenScene(GameplayScenePath);
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return false;
+
+            EditorSceneManager.OpenScene(GameplayScenePath);
+            return true;
         }
 
         private static void SaveEnterPlayModeOptions()
