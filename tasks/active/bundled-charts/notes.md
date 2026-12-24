@@ -17,6 +17,9 @@
   notes. On 2026-12-24 the owner asked for phrases that repeat. The length, the
   tempo, the HP, and the number of notes did not change. Eighth notes between the
   beats went from 32% to 20% of the player rhythm, so it can be a little easier.
+- "Signal Drift (Easy)" keeps 59 of the 106 player notes, and all rival notes. HP is
+  550 (player) and 300 (rival). In a simulation, GOOD on each note wins with Just
+  Reflect. Its music is a copy, which adds 3.7 MB to the app.
 - When a bundled chart changes, its music changes too. `ContentBootstrapper` now
   copies the music and then the chart. Before, an old installation got the new
   chart with the old music.

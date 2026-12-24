@@ -74,6 +74,7 @@ Count the player notes and divide by the seconds from the first to the last note
 | --- | --- |
 | The easiest dance game charts, on average ([research paper](https://arxiv.org/abs/1703.06891)) | Less than 1 |
 | Our "Tutorial" | 0.8 |
+| Our "Signal Drift (Easy)" | 1.2 |
 | Our "Signal Drift", before the tempo change | 1.8 |
 | Our "Signal Drift", after the tempo change | 2.9 |
 | The limit of this game for one line of notes (200 ms apart) | 5 |
@@ -127,6 +128,22 @@ not learn it. The song now has these sections. Each phrase is four measures:
 - The `gold` notes are at the ends of short phrases. The chorus has the most.
 - No other player note occurs while the player holds a long note. This is safe, but a
   harder chart can use the free hand.
+
+## How the easy version was made
+
+"Signal Drift (Easy)" uses the same music and the same rival. It keeps 59 of the 106
+player notes. It adds no note, and moves no note:
+
+1. Keep beats 1 and 3 of each measure. Remove all the notes between the beats.
+2. Keep one more note where the music is stronger: at the end of the verse phrase, in the
+   rise before the tempo change, and in the chorus.
+3. Keep one of two notes together.
+4. Do the same each time that a phrase repeats.
+5. Calculate the HP again, because fewer notes fill the gauge more slowly. See
+   [Choose the HP values](./authoring.md#choose-the-hp-values).
+
+The songs in the game have one chart in each folder. An easy version is thus a different
+folder with a copy of the music.
 
 ## Checklist
 
