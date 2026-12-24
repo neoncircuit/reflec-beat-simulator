@@ -92,7 +92,8 @@ namespace ReflecBeatSimulator.Gameplay
             _syncCheck = ChartSession.SyncCheck;
             if (_syncCheck)
             {
-                _syncReport = new SyncReport();
+                AudioSettings.GetDSPBufferSize(out int bufferLength, out _);
+                _syncReport = new SyncReport(1000.0 * bufferLength / AudioSettings.outputSampleRate);
             }
 
             new TimingConverter(_chart.Timing).ApplyTimes(_chart.Notes);
@@ -203,7 +204,8 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
 
             double songTime = _songClock.Tick(Time.unscaledTimeAsDouble);
-            if (_syncReport != null)
+            // Slow frames while the scene loads are before the music, so they do not count.
+            if (_syncReport != null && AudioSettings.dspTime >= _startDspTime)
                 _syncReport.RecordClockDriftMs(Math.Abs(_songClock.LastDrift) * 1000.0);
 
             SpawnNotes(songTime);
@@ -438,12 +440,8 @@ namespace ReflecBeatSimulator.Gameplay
 
                 int syntheticTouchId = _nextSyntheticTouchId--;
                 double dsp = ToDspTime(note.TimeSec);
-                if (_syncReport != null)
-                {
-                    double noteAudioDsp = dsp - _inputOffsetSec;
-                    double deltaMs = Math.Abs(AudioSettings.dspTime - noteAudioDsp) * 1000.0;
-                    _syncReport.RecordTimingDeltaMs(deltaMs);
-                }
+                // The song time follows the audio clock without its steps. The clock drift shows the difference.
+                _syncReport?.RecordTimingDeltaMs((songTime - note.TimeSec) * 1000.0);
 
                 TouchLayer layer = note.Type == NoteType.Top ? TouchLayer.Circles : TouchLayer.Line;
                 HandleTouchBegan(new TouchData(syntheticTouchId, GetVisualX(note), dsp, layer));

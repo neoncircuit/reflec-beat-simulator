@@ -27,6 +27,16 @@ after the fix. It checked the others only after the fix.
 - **Very large numbers in a chart** became wrong times. Now the parser refuses
   the chart.
 
+## Sync Check gave a false OUTSIDE TARGET
+
+- It counted the slow frames while the scene loads. In one run this was 135 ms.
+- The limit for a late hit was 16 ms, but one frame at 60 fps is 16.7 ms. Now
+  it is 20 ms, and the lateness is on the smoothed song time.
+- The audio clock moves in steps (21.3 ms on this computer). The limit for the
+  drift is now 16 ms or one step, if that is longer.
+- After the fix, three good runs and a run with a pause were within the target.
+  A run with a stop of 80 ms before a note was outside the target.
+
 ## Open
 
 - The notes on the screen follow the raw song time. The input offset does not

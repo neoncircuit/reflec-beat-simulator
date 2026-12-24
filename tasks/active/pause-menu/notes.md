@@ -22,5 +22,3 @@
   `OnApplicationPause` when the player opens another app. Examine both on a device.
 - If the finger that holds a long note also presses the pause button, the note is
   released before the pause.
-- **Sync Check** records a clock drift of 100 ms or more while the scene loads,
-  also without a pause. The result can thus be **OUTSIDE TARGET** for a good run.

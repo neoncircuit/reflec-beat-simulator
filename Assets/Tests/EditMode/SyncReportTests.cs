@@ -56,6 +56,29 @@ namespace ReflecBeatSimulator.Tests.EditMode
             Assert.That(report.IsWithinTarget(), Is.False);
         }
 
+        [TestCase(16.7, true)]
+        [TestCase(19.9, true)]
+        [TestCase(20.1, false)]
+        public void OneFrameAt60FpsIsWithinTarget(double lateMs, bool expected)
+        {
+            var report = new SyncReport();
+            report.RecordTimingDeltaMs(lateMs);
+
+            Assert.That(report.IsWithinTarget(), Is.EqualTo(expected));
+        }
+
+        [TestCase(5.0, 15.9, true)]
+        [TestCase(5.0, 16.1, false)]
+        [TestCase(21.3, 21.0, true)]
+        [TestCase(21.3, 21.5, false)]
+        public void DriftLimitIsNotSmallerThanAStepOfTheAudioClock(double audioStepMs, double driftMs, bool expected)
+        {
+            var report = new SyncReport(audioStepMs);
+            report.RecordClockDriftMs(driftMs);
+
+            Assert.That(report.IsWithinTarget(), Is.EqualTo(expected));
+        }
+
         [Test]
         public void OutsideTarget_WhenAnyMissOccurs()
         {

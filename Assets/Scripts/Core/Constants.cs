@@ -20,6 +20,12 @@ namespace ReflecBeatSimulator.Core
         /// <summary>Length of the count-in after a pause, in seconds.</summary>
         public const double CountInSec = 3.0;
 
+        /// <summary>Sync Check: the latest that a hit can be handled. One frame at 60 fps is 16.7 ms.</summary>
+        public const double SyncMaxLateMs = 20.0;
+
+        /// <summary>Sync Check: the largest clock drift, if the audio clock does not move in larger steps than this.</summary>
+        public const double SyncMaxDriftMs = 16.0;
+
         /// <summary>Default note approach time in seconds.</summary>
         public const double DefaultApproachTime = 1.0;
 
