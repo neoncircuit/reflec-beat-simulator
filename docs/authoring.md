@@ -457,10 +457,10 @@ When the section ends, the results panel shows a Sync Check line. It tells you i
 **WITHIN TARGET** means all of these are true:
 
 - misses = 0
-- max timing delta is under 16 ms
-- clock drift is under 16 ms
+- max timing delta is under 20 ms. One frame at 60 fps is 16.7 ms.
+- clock drift is under 16 ms, or under one step of the audio clock if that is longer. The step is 21.3 ms on a computer with a buffer of 1024 samples at 48 kHz.
 
-**OUTSIDE TARGET** means that the editor had slow frames, clock drift, or a missed note in that run. Close other programs and preview the section again. Do not change the chart because of this line. A frame at 60 fps is about 16.7 ms, so a run at 60 fps or less can say **OUTSIDE TARGET** with a correct chart.
+**OUTSIDE TARGET** means that the editor had slow frames, clock drift, or a missed note in that run. Close other programs and preview the section again. Do not change the chart because of this line. A run at less than 50 fps can say **OUTSIDE TARGET** with a correct chart. The time before the music starts does not count.
 
 Sync Check cannot find a wrong `audioOffsetMs` or a wrong tick. Autoplay uses the chart's own times, so a chart that is off the beat can still say **WITHIN TARGET**. Only your ear and eye can find that error.
 

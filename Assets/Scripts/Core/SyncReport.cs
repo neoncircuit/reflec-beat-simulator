@@ -1,3 +1,5 @@
+using System;
+
 namespace ReflecBeatSimulator.Core
 {
     /// <summary>
@@ -6,6 +8,16 @@ namespace ReflecBeatSimulator.Core
     /// </summary>
     public sealed class SyncReport
     {
+        /// <summary>Largest clock drift that is within the target.</summary>
+        public double DriftLimitMs { get; }
+
+        /// <summary>Creates an empty report.</summary>
+        /// <param name="audioStepMs">Length of one step of the audio clock. A smaller drift than this cannot be measured.</param>
+        public SyncReport(double audioStepMs = 0.0)
+        {
+            DriftLimitMs = Math.Max(Constants.SyncMaxDriftMs, audioStepMs);
+        }
+
         public double MaxTimingDeltaMs { get; private set; }
         public double MaxClockDriftMs { get; private set; }
         public int MissedNotes { get; private set; }
@@ -35,13 +47,13 @@ namespace ReflecBeatSimulator.Core
 
         /// <summary>
         /// Returns true if the run is within the target tolerances: no misses,
-        /// timing delta under ~16 ms, and clock drift under ~16 ms.
+        /// each hit handled within about one frame, and a small clock drift.
         /// </summary>
         public bool IsWithinTarget()
         {
             return MissedNotes == 0 &&
-                   MaxTimingDeltaMs < 16.0 &&
-                   MaxClockDriftMs < 16.0;
+                   MaxTimingDeltaMs < Constants.SyncMaxLateMs &&
+                   MaxClockDriftMs < DriftLimitMs;
         }
     }
 }
