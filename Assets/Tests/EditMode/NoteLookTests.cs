@@ -58,6 +58,22 @@ namespace ReflecBeatSimulator.Tests
         }
 
         [Test]
+        public void ARivalTopNoteGoesUpFromItsCircle()
+        {
+            PlayfieldRenderer playfield = CreatePlayfield();
+            GameObject go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/TopNote.prefab"));
+            _created.Add(go);
+            var note = go.GetComponent<NoteObject>();
+
+            note.Initialize(new Note { Type = NoteType.Top, Zone = 2, IsRival = true }, playfield, 1.0, 0.5f);
+            Assert.That(note.GetPositionAt(0f), Is.EqualTo(playfield.GetTopWorldPosition(2)));
+            Assert.That(note.GetPositionAt(1f), Is.EqualTo(playfield.GetTopSpawnPosition(2)));
+
+            note.Initialize(new Note { Type = NoteType.Top, Zone = 2 }, playfield, 1.0, 0.5f);
+            Assert.That(note.GetPositionAt(1f), Is.EqualTo(playfield.GetTopWorldPosition(2)));
+        }
+
+        [Test]
         public void ATopNoteIsGreen()
         {
             Assert.That(DefaultVisualTheme.ColorForBody(new Note { Type = NoteType.Top }), Is.EqualTo(DefaultVisualTheme.NoteTop));

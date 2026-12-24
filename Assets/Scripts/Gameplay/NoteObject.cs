@@ -384,8 +384,9 @@ namespace ReflecBeatSimulator.Gameplay
 
         private Vector3 GetSpawnPosition()
         {
+            // Rival notes go away from the player: from the line or the circle, up to the rival.
             if (IsTopNote())
-                return _playfield.GetTopSpawnPosition(_note.Zone);
+                return _isRival ? _playfield.GetTopWorldPosition(_note.Zone) : _playfield.GetTopSpawnPosition(_note.Zone);
 
             if (_isRival)
                 return _playfield.GetRivalSpawnPosition(_visualX);
@@ -396,7 +397,7 @@ namespace ReflecBeatSimulator.Gameplay
         private Vector3 GetTargetPosition()
         {
             if (IsTopNote())
-                return _playfield.GetTopWorldPosition(_note.Zone);
+                return _isRival ? _playfield.GetTopSpawnPosition(_note.Zone) : _playfield.GetTopWorldPosition(_note.Zone);
 
             if (_isRival)
                 return _playfield.GetRivalTargetPosition(_visualX);

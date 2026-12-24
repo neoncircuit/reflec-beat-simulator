@@ -84,14 +84,47 @@ namespace ReflecBeatSimulator.Tests.EditMode
             string current = File.ReadAllText(Path.Combine(Root, name, name + ".rbchart.json")).Replace("\r\n", "\n");
             Assert.That(ContentBootstrapper.IsOldBundledChart(current), Is.False);
 
-            // The gold flags that this version added, and the HP that it changed.
-            string old = name == "tutorial"
-                ? current.Replace(", \"gold\": true", string.Empty)
-                : Regex.Replace(current, "(\"tick\": (?!17280,|56160,)\\d+, \"type\": \"tap\", \"x\": [\\d.]+), \"gold\": true", "$1")
-                    .Replace("\"rivalHp\": 540", "\"rivalHp\": 480");
-            Assert.That(ContentBootstrapper.IsOldBundledChart(old), Is.True);
-            Assert.That(ContentBootstrapper.IsOldBundledChart(old.Replace("\n", "\r\n")), Is.True);
-            Assert.That(ContentBootstrapper.IsOldBundledChart(old + " "), Is.False, "An edited chart must stay.");
+            foreach (string old in OldVersions(name, current))
+            {
+                Assert.That(ContentBootstrapper.IsOldBundledChart(old), Is.True);
+                Assert.That(ContentBootstrapper.IsOldBundledChart(old.Replace("\n", "\r\n")), Is.True);
+                Assert.That(ContentBootstrapper.IsOldBundledChart(old + " "), Is.False, "An edited chart must stay.");
+            }
+        }
+
+        /// <summary>Undoes each change to a bundled chart, newest first.</summary>
+        private static IEnumerable<string> OldVersions(string name, string json)
+        {
+            if (name == "tutorial")
+            {
+                yield return json.Replace(", \"gold\": true", string.Empty);
+                yield break;
+            }
+
+            // The six rival top notes were taps at these positions.
+            var positions = new Queue<string>(new[] { "0.5", "0.62", "0.62", "0.38", "0.5", "0.74" });
+            json = Regex.Replace(json, "\"type\": \"top\", \"zone\": \\d, \"rival\"",
+                match => $"\"type\": \"tap\", \"x\": {positions.Dequeue()}, \"rival\"");
+            yield return json;
+
+            yield return Regex.Replace(json, "(\"tick\": (?!17280,|56160,)\\d+, \"type\": \"tap\", \"x\": [\\d.]+), \"gold\": true", "$1")
+                .Replace("\"rivalHp\": 540", "\"rivalHp\": 480");
+        }
+
+        [Test]
+        public void RivalTopNotesDoNotStartWhileThePlayerUsesTheCircles()
+        {
+            Note[] tops = Load("signal-drift").Notes.Where(n => n.Type == NoteType.Top).ToArray();
+            Note[] rival = tops.Where(n => n.IsRival).ToArray();
+            Assert.That(rival, Is.Not.Empty);
+
+            foreach (double approach in Constants.ApproachTimeOptions)
+            foreach (Note note in rival)
+            foreach (Note player in tops.Where(n => !n.IsRival && n.Zone == note.Zone))
+            {
+                double gap = System.Math.Abs(note.TimeSec - approach - player.TimeSec);
+                Assert.That(gap, Is.GreaterThan(0.2), $"approach {approach}, tick {note.Tick}");
+            }
         }
 
         [TestCase("tutorial")]
