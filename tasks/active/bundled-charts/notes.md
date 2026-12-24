@@ -20,6 +20,13 @@
 - "Signal Drift (Easy)" keeps 59 of the 106 player notes, and all rival notes. HP is
   550 (player) and 300 (rival). In a simulation, GOOD on each note wins with Just
   Reflect. Its music is a copy, which adds 3.7 MB to the app.
+- "Signal Drift (Hard)" adds 45 `vertical` notes to the 106 player notes, all on a
+  beat. The owner asked for it on 2026-12-25. HP is 650 (player) and 740 (rival). In a
+  simulation, GREAT on each note wins with Just Reflect, and GOOD does not.
+- A script calculated the speed of the hands, if they do not cross: 0.75 screen
+  widths in a second for the easy and the medium chart, and 1.25 for the hard chart.
+- The three charts have three copies of the same music (11 MB in the app). If more
+  songs get more than one level, let the charts of a folder share the music.
 - When a bundled chart changes, its music changes too. `ContentBootstrapper` now
   copies the music and then the chart. Before, an old installation got the new
   chart with the old music.

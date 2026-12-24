@@ -39,6 +39,8 @@ namespace ReflecBeatSimulator.Gameplay
             "signal-drift/signal-drift.rbchart.json",
             "signal-drift-easy/signal-drift-easy.wav",
             "signal-drift-easy/signal-drift-easy.rbchart.json",
+            "signal-drift-hard/signal-drift-hard.wav",
+            "signal-drift-hard/signal-drift-hard.rbchart.json",
             "tutorial/tutorial.wav",
             "tutorial/tutorial.rbchart.json"
         };
