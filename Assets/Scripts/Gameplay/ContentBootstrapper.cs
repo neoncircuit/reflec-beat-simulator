@@ -35,11 +35,11 @@ namespace ReflecBeatSimulator.Gameplay
             "tutorial/tutorial.wav"
         };
 
-        /// <summary>MD5 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>
+        /// <summary>SHA-256 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>
         private static readonly HashSet<string> OldChartHashes = new HashSet<string>
         {
-            "529622e29c3959cb4ff7730721c46460", // signal-drift, before more gold notes
-            "1c618670824172f1ba7c116cc368a915" // tutorial, before the gold notes
+            "d606e633ff8fef5fee6155609c7f10c02117b595b5d7d1200e799909d3880898", // signal-drift, before more gold notes
+            "58642976dce81c8e577cb666a526915dad4e9aad68feeb60772008ab8a142dbe" // tutorial, before the gold notes
         };
 
         /// <summary>True if the text is an earlier version of a bundled chart that nobody edited.</summary>
@@ -48,8 +48,8 @@ namespace ReflecBeatSimulator.Gameplay
         {
             // Git on Windows can change the line ends.
             byte[] bytes = Encoding.UTF8.GetBytes(chartJson.Replace("\r\n", "\n"));
-            using (MD5 md5 = MD5.Create())
-                return OldChartHashes.Contains(BitConverter.ToString(md5.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant());
+            using (SHA256 sha = SHA256.Create())
+                return OldChartHashes.Contains(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant());
         }
 
         /// <summary>True if a bundled file must be copied: it is missing, or it is an old chart that nobody edited.</summary>
