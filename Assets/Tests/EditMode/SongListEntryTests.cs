@@ -74,7 +74,8 @@ namespace ReflecBeatSimulator.Tests.EditMode
         {
             string root = Path.Combine(Application.streamingAssetsPath, "charts");
 
-            List<SongListEntry> songs = SongListEntry.ReadSorted(Directory.GetDirectories(root));
+            List<SongListEntry> songs = SongListEntry.ReadSorted(
+                Directory.GetDirectories(root).Where(folder => Directory.GetFiles(folder, "*.rbchart.json").Length > 0));
 
             Assert.That(songs.Select(s => Path.GetFileName(s.Directory)),
                 Is.EqualTo(new[] { "tutorial", "signal-drift-easy", "signal-drift", "signal-drift-hard" }));

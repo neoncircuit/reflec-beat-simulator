@@ -100,6 +100,10 @@ Trajectory (spawn point, travel path, approach speed) is derived by the engine f
 }
 ```
 
+`audioFile` is a path from the folder of the chart file. The file is in that folder, or in
+a folder next to it (`"../song-music/song.ogg"`), so that charts can share music. It
+must be in the `charts` folder.
+
 Optional fields:
 
 - `rival` (note-level `bool`): `true` means the CPU rival owns the note. Defaults to `false`.

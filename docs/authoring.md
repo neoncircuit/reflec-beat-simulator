@@ -29,6 +29,21 @@ Application.persistentDataPath/charts/<chart-folder>/
 
 The **Chart Preview** window creates this folder layout for you. If you prefer to do it by hand, create the folder and place both files there.
 
+### Share music between charts
+
+If a song has more than one level, make one folder for each chart, and one folder for
+the music. Then give the path of the music in each chart:
+
+```text
+charts/my-song-music/my-song.ogg
+charts/my-song-easy/my-song-easy.rbchart.json
+charts/my-song-hard/my-song-hard.rbchart.json
+```
+
+In both charts, `audioFile` is `"../my-song-music/my-song.ogg"`. Use `/`, not `\`. The
+three "Signal Drift" charts do this. The music must be in the `charts` folder. When
+you give the charts to another person, include the music folder.
+
 ### What about official Reflec Beat charts?
 
 There is **no** Konami / Reflec Beat Plus chart or audio file you can legally ship or test with in this project. Use:
@@ -94,7 +109,7 @@ The top-level `rival` block is optional and only needed for duel charts.
 | `title` | string | Song title shown in the chart list. |
 | `artist` | string | Song artist. |
 | `charter` | string | Person who wrote the chart. |
-| `audioFile` | string | Filename of the audio file inside the chart folder. |
+| `audioFile` | string | Filename of the audio file inside the chart folder. It can also be in a folder next to it: see [Share music between charts](#share-music-between-charts). |
 | `difficulty` | string | Difficulty label, e.g. `EASY`, `MEDIUM`, `HARD`. |
 | `level` | integer | Numeric level. |
 

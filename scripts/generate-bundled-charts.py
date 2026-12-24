@@ -38,6 +38,9 @@ class Song:
     bpm_changes: list[tuple[int, float]]
     measures: int
     rival: dict[str, float] | None = None
+    # Path of the WAV file from the chart folder. None gives a file in the chart folder. An installed game
+    # does not replace a shared file, so give the file a new name when the music changes.
+    music: str | None = None
     notes: list[dict] = field(default_factory=list)
     audio: np.ndarray = field(init=False)
 
@@ -237,7 +240,8 @@ def demo() -> Song:
     rows = [line.split() for line in DEMO_PATTERN.split("\n") if line]
     change = 2 + next(i for i, row in enumerate(rows) if row[0].startswith("d"))
     song = Song("Signal Drift", "signal-drift", "MEDIUM", 5, [(0, 128.0), (change * MEASURE, 144.0)],
-                2 + len(rows), rival={"accuracy": 0.9, "rivalHp": 540, "playerHp": 650})
+                2 + len(rows), rival={"accuracy": 0.9, "rivalHp": 540, "playerHp": 650},
+                music="../signal-drift-music/signal-drift.wav")
     count_in(song)
     backing(song, 2, 18, drums=True)
     backing(song, 18, 21, drums=False)
@@ -317,12 +321,15 @@ def hard_demo() -> Song:
 
 
 def write(song: Song) -> None:
-    """Write the WAV file and the chart file of a song."""
+    """Write the WAV file and the chart file of a song. Songs that share music write the same WAV file."""
     folder = CHARTS_ROOT / song.folder
     folder.mkdir(parents=True, exist_ok=True)
     samples = np.tanh(song.audio)
     samples = np.round(samples / np.max(np.abs(samples)) * 0.89 * 32767).astype("<i2")
-    with wave.open(str(folder / f"{song.folder}.wav"), "wb") as wav:
+    music = song.music or f"{song.folder}.wav"
+    music_path = (folder / music).resolve()
+    music_path.parent.mkdir(exist_ok=True)
+    with wave.open(str(music_path), "wb") as wav:
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(SAMPLE_RATE)
@@ -332,7 +339,7 @@ def write(song: Song) -> None:
     parts = [
         '  "version": 1',
         '  "meta": ' + json.dumps({"title": song.title, "artist": "Original", "charter": "simulator",
-                                    "audioFile": f"{song.folder}.wav", "difficulty": song.difficulty,
+                                    "audioFile": music, "difficulty": song.difficulty,
                                     "level": song.level}),
         '  "timing": ' + json.dumps({"ppq": PPQ, "audioOffsetMs": 0,
                                       "bpmChanges": [{"tick": t, "bpm": b} for t, b in song.bpm_changes]}),

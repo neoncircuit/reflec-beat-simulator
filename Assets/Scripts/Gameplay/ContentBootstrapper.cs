@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using ReflecBeatSimulator.Core;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -28,29 +29,98 @@ namespace ReflecBeatSimulator.Gameplay
         public static bool HasFailed { get; private set; }
 
         /// <summary>
+        /// The music that all "Signal Drift" charts share. It has its own folder, because the folder of a chart that
+        /// the player edited can have older music. If the music changes, give the file a new name.
+        /// </summary>
+        private const string SharedMusicFile = "signal-drift-music/signal-drift.wav";
+
+        /// <summary>
         /// Relative paths inside StreamingAssets/charts/ of every bundled chart file. The music comes before its
         /// chart. If an update stops between the two, the old chart is still there, and the next start does it again.
         /// </summary>
         public static IReadOnlyList<string> BundledFiles { get; } = new[]
         {
-            "signal-drift/signal-drift.wav",
-            "signal-drift/signal-drift.rbchart.json",
-            "signal-drift-easy/signal-drift-easy.wav",
-            "signal-drift-easy/signal-drift-easy.rbchart.json",
-            "signal-drift-hard/signal-drift-hard.wav",
-            "signal-drift-hard/signal-drift-hard.rbchart.json",
             "tutorial/tutorial.wav",
-            "tutorial/tutorial.rbchart.json"
+            "tutorial/tutorial.rbchart.json",
+            SharedMusicFile,
+            "signal-drift/signal-drift.rbchart.json",
+            "signal-drift-easy/signal-drift-easy.rbchart.json",
+            "signal-drift-hard/signal-drift-hard.rbchart.json"
         };
 
         /// <summary>SHA-256 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>
         private static readonly HashSet<string> OldChartHashes = new HashSet<string>
         {
+            "258637d011a412e73c990e5bfe37cceb0a09d737293dcbe9765d4834780a3f99", // DevSkim: ignore DS173237 - not a secret: signal-drift, before the shared music
+            "04fa42492339040260bcd67d962386ef8bb84df7c0fdf144b0c5c3d9a66c0333", // DevSkim: ignore DS173237 - not a secret: signal-drift-easy, before the shared music
+            "6591dd86d06c13b5e57c903e66ba617dc12d68839c4bba796922cdff93a5c77c", // DevSkim: ignore DS173237 - not a secret: signal-drift-hard, before the shared music
             "6f820ebd6e382af7a558778dcc55ee1ab50b020ffe5df37f899c7185b67b77bf", // DevSkim: ignore DS173237 - not a secret: signal-drift, before the phrases that repeat
             "d606e633ff8fef5fee6155609c7f10c02117b595b5d7d1200e799909d3880898", // DevSkim: ignore DS173237 - not a secret: signal-drift, before more gold notes
             "8bf004bc068383155790cea7c72aee190d53c7cc015837d6640a97ee82ab34a7", // DevSkim: ignore DS173237 - not a secret: signal-drift, before the rival top notes
             "58642976dce81c8e577cb666a526915dad4e9aad68feeb60772008ab8a142dbe" // DevSkim: ignore DS173237 - not a secret: tutorial, before the gold notes
         };
+
+        /// <summary>The music files that each "Signal Drift" chart had before the charts shared one file.</summary>
+        private static readonly string[] OldMusicFiles =
+        {
+            "signal-drift/signal-drift.wav",
+            "signal-drift-easy/signal-drift-easy.wav",
+            "signal-drift-hard/signal-drift-hard.wav"
+        };
+
+        /// <summary>SHA-256 of each version of the old music files.</summary>
+        private static readonly HashSet<string> OldMusicHashes = new HashSet<string>
+        {
+            "142038485fb396188c955ef3fe77d5675bbeda8aa8833b1afd56b669a678ae2b", // DevSkim: ignore DS173237 - not a secret: signal-drift music
+            "bfebb075bf908e0ddf000d1c375ff6bf014f5453befdad1b30d0b02b0aac3e9a" // DevSkim: ignore DS173237 - not a secret: signal-drift music, before the phrases that repeat
+        };
+
+        /// <summary>
+        /// Deletes the old music files that no chart uses now. A file stays if a chart in its folder uses it, if a chart
+        /// in its folder cannot be read, or if the player changed the file.
+        /// </summary>
+        /// <param name="destRoot">The folder of the installed charts.</param>
+        public static void RemoveUnusedMusic(string destRoot)
+        {
+            foreach (string relativePath in OldMusicFiles)
+            {
+                string path = Path.Combine(destRoot, relativePath);
+                try
+                {
+                    if (!File.Exists(path) || !ChartsUseOtherMusic(path) || !OldMusicHashes.Contains(Sha256(File.ReadAllBytes(path))))
+                        continue;
+
+                    File.Delete(path);
+                    Debug.Log($"ContentBootstrapper: removed the unused music '{path}'.");
+                }
+                catch (Exception ex) when (SafeFile.IsFileError(ex))
+                {
+                    Debug.LogWarning($"ContentBootstrapper: cannot remove the unused music '{path}': {ex.Message}");
+                }
+            }
+        }
+
+        /// <summary>True if there are charts in the folder of the music file, and each one uses a different file.</summary>
+        private static bool ChartsUseOtherMusic(string musicPath)
+        {
+            string folder = Path.GetDirectoryName(musicPath);
+            string[] charts = Directory.GetFiles(folder, "*.rbchart.json");
+            foreach (string chart in charts)
+            {
+                try
+                {
+                    string audioFile = ChartParser.Parse(File.ReadAllText(chart)).Meta.AudioFile;
+                    if (Path.GetFullPath(Path.Combine(folder, audioFile)) == Path.GetFullPath(musicPath))
+                        return false;
+                }
+                catch (RbChartException)
+                {
+                    return false;
+                }
+            }
+
+            return charts.Length > 0;
+        }
 
         /// <summary>The folder of the "M2 Demo" song, which was bundled before.</summary>
         private const string RetiredFolder = "demo";
@@ -188,6 +258,7 @@ namespace ReflecBeatSimulator.Gameplay
             else
             {
                 Debug.Log("ContentBootstrapper: bundled charts already present; skipping copy.");
+                RemoveUnusedMusic(ChartRepository.ChartsRoot);
                 IsComplete = true;
                 OnBootstrapComplete?.Invoke();
             }
@@ -209,19 +280,12 @@ namespace ReflecBeatSimulator.Gameplay
             bool success = true;
             bool replaceExisting = PlayerPrefs.GetInt(VersionKey, 0) < CurrentVersion;
 
-            var failedFolders = new HashSet<string>();
-
             // An update must not overwrite edits to existing charts.
             IReadOnlyList<string> files = replaceExisting ? BundledFiles : FilesToCopy(destRoot);
             foreach (string relativePath in files)
             {
-                string folder = Path.GetDirectoryName(relativePath);
                 string sourceUri = sourceRoot + "/charts/" + relativePath;
                 string destPath = Path.Combine(destRoot, relativePath);
-
-                // Without its new music, a new chart would play with the old music.
-                if (failedFolders.Contains(folder))
-                    continue;
 
                 bool copied;
 
@@ -238,10 +302,11 @@ namespace ReflecBeatSimulator.Gameplay
                     copied = CopyFromStreamingAssetsLocal(sourceUri, destPath);
                 }
 
+                // Without its new music, a new chart would play with the old music. The next start tries again.
                 if (!copied)
                 {
                     success = false;
-                    failedFolders.Add(folder);
+                    break;
                 }
             }
 
@@ -253,6 +318,7 @@ namespace ReflecBeatSimulator.Gameplay
                 yield break;
             }
 
+            RemoveUnusedMusic(destRoot);
             PlayerPrefs.SetInt(VersionKey, CurrentVersion);
             PlayerPrefs.Save();
 

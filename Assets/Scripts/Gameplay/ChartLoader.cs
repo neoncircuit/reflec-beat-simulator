@@ -23,17 +23,19 @@ namespace ReflecBeatSimulator.Gameplay
             return (chart, audio);
         }
 
-        private static string ResolveAudioPath(string chartDirectory, string audioFile)
+        /// <summary>
+        /// Returns the full path of the music of a chart. The music can be in a folder next to the chart folder, so that
+        /// several charts can share it. It cannot be outside the folder that contains the chart folders.
+        /// </summary>
+        /// <param name="chartDirectory">Full path of the chart folder.</param>
+        /// <param name="audioFile">The <c>meta.audioFile</c> value: a path from the chart folder.</param>
+        public static string ResolveAudioPath(string chartDirectory, string audioFile)
         {
             string audioPath = Path.GetFullPath(Path.Combine(chartDirectory, audioFile));
-            string root = Path.GetFullPath(chartDirectory);
-            char separator = Path.DirectorySeparatorChar;
+            string root = Path.GetFullPath(Path.Combine(chartDirectory, ".."));
 
-            if (!audioPath.StartsWith(root + separator, StringComparison.Ordinal) &&
-                !audioPath.Equals(root, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"Audio file path must be inside the chart directory: '{audioFile}'");
-            }
+            if (!audioPath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                throw new InvalidOperationException($"The audio file must be in the chart folder, or in a folder next to it: '{audioFile}'");
 
             return audioPath;
         }
