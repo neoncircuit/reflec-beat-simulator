@@ -27,6 +27,8 @@
   widths in a second for the easy and the medium chart, and 1.25 for the hard chart.
 - The three charts have three copies of the same music (11 MB in the app). If more
   songs get more than one level, let the charts of a folder share the music.
+- The song list was in the order of the folder names, so the tutorial was last. Now the
+  easiest song is first. M2 Demo and the tutorial are both level 1.
 - When a bundled chart changes, its music changes too. `ContentBootstrapper` now
   copies the music and then the chart. Before, an old installation got the new
   chart with the old music.
