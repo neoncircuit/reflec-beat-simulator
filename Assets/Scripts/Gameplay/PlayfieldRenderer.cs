@@ -21,16 +21,8 @@ namespace ReflecBeatSimulator.Gameplay
         [SerializeField] private float _topCircleRadius = 0.6f;
 
         [Header("Visuals")]
-        [SerializeField] private float _lineWidth = 0.12f;
-        [SerializeField] private float _frameWidth = 0.10f;
-        [SerializeField] private float _outerFrameWidth = 0.05f;
-        [SerializeField] private Color _lineColor = new Color(1f, 0.40f, 0.58f, 1f);
-        [SerializeField] private Color _lineGlowColor = new Color(1f, 0.35f, 0.55f, 0.45f);
-        [SerializeField] private Color _backgroundColor = new Color(0.03f, 0.08f, 0.14f, 0.96f);
-        [SerializeField] private Color _frameColor = new Color(0.70f, 0.88f, 1f, 0.75f);
-        [SerializeField] private Color _outerFrameColor = new Color(0.40f, 0.60f, 0.85f, 0.40f);
-        [SerializeField] private Color _topCircleColor = new Color(0.40f, 0.95f, 0.75f, 0.88f);
-        [SerializeField] private Color _topCircleActiveColor = new Color(0.65f, 1f, 0.85f, 0.98f);
+        [SerializeField] private float _lineWidth = 0.07f;
+        [SerializeField] private float _frameWidth = 0.05f;
 
         public float JudgmentLineY => _judgmentLineY;
         public float TopJudgmentLineY => _topJudgmentLineY;
@@ -45,7 +37,6 @@ namespace ReflecBeatSimulator.Gameplay
         private void Awake()
         {
             CreateBackground();
-            CreateSubtleGrid();
             CreateFrame();
             CreateJudgmentLine();
             CreateTopCircles();
@@ -120,9 +111,9 @@ namespace ReflecBeatSimulator.Gameplay
         {
             Color flash = DefaultVisualTheme.ColorForGrade(grade);
             if (_judgmentLineRenderer != null)
-                FlashRenderer(_judgmentLineRenderer, _lineColor, flash, 0.1f);
+                FlashRenderer(_judgmentLineRenderer, DefaultVisualTheme.JudgmentLine, flash, 0.1f);
             if (_judgmentGlowRenderer != null)
-                FlashRenderer(_judgmentGlowRenderer, _lineGlowColor, new Color(flash.r, flash.g, flash.b, 0.5f), 0.1f);
+                FlashRenderer(_judgmentGlowRenderer, DefaultVisualTheme.JudgmentLineGlow, new Color(flash.r, flash.g, flash.b, 0.5f), 0.1f);
         }
 
         /// <summary>Briefly flashes the top target circle for the given zone with the judgment color.</summary>
@@ -133,7 +124,7 @@ namespace ReflecBeatSimulator.Gameplay
 
             LineRenderer circle = _topCircleRenderers[zone];
             if (circle != null)
-                FlashRenderer(circle, _topCircleColor, DefaultVisualTheme.ColorForGrade(grade), 0.1f);
+                FlashRenderer(circle, DefaultVisualTheme.TopCircle, DefaultVisualTheme.ColorForGrade(grade), 0.1f);
         }
 
         private Coroutine FlashRenderer(LineRenderer renderer, Color baseColor, Color flashColor, float duration)
@@ -151,6 +142,9 @@ namespace ReflecBeatSimulator.Gameplay
         {
             renderer.startColor = flashColor;
             renderer.endColor = flashColor;
+
+            // Show the full color for one frame, so that a slow frame cannot hide the flash.
+            yield return null;
 
             float elapsed = 0f;
             while (elapsed < duration)
@@ -173,7 +167,7 @@ namespace ReflecBeatSimulator.Gameplay
             panel.name = "PlayfieldBackground";
             panel.transform.SetParent(transform, false);
             panel.transform.localPosition = new Vector3(0f, (_spawnY + _judgmentLineY) * 0.5f, 1f);
-            panel.transform.localScale = new Vector3(_width + 0.5f, _spawnY - _judgmentLineY + 1f, 1f);
+            panel.transform.localScale = new Vector3(_width, _spawnY - _judgmentLineY + 2.4f, 1f);
 
             if (Application.isPlaying)
                 Destroy(panel.GetComponent<Collider>());
@@ -184,121 +178,20 @@ namespace ReflecBeatSimulator.Gameplay
             if (material == null)
                 return;
 
-            material.color = _backgroundColor;
-            panel.GetComponent<Renderer>().material = material;
-
-            var band = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            band.name = "PlayfieldAccentBand";
-            band.transform.SetParent(transform, false);
-            band.transform.localPosition = new Vector3(0f, _judgmentLineY + 0.8f, 0.9f);
-            band.transform.localScale = new Vector3(_width + 0.3f, 2.2f, 1f);
-
-            if (Application.isPlaying)
-                Destroy(band.GetComponent<Collider>());
-            else
-                DestroyImmediate(band.GetComponent<Collider>());
-
-            Material bandMaterial = CreateSpriteMaterial();
-            if (bandMaterial == null)
-                return;
-
-            bandMaterial.color = new Color(
-                DefaultVisualTheme.JudgmentLineGlow.r,
-                DefaultVisualTheme.JudgmentLineGlow.g,
-                DefaultVisualTheme.JudgmentLineGlow.b,
-                0.16f);
-            band.GetComponent<Renderer>().material = bandMaterial;
-
-            // Secondary cool wash near top targets for cinematic depth.
-            var topWash = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            topWash.name = "PlayfieldTopWash";
-            topWash.transform.SetParent(transform, false);
-            topWash.transform.localPosition = new Vector3(0f, _topJudgmentLineY + 0.4f, 0.95f);
-            topWash.transform.localScale = new Vector3(_width + 0.3f, 1.6f, 1f);
-
-            if (Application.isPlaying)
-                Destroy(topWash.GetComponent<Collider>());
-            else
-                DestroyImmediate(topWash.GetComponent<Collider>());
-
-            Material topWashMat = CreateSpriteMaterial();
-            if (topWashMat != null)
-            {
-                topWashMat.color = new Color(
-                    DefaultVisualTheme.TopJudgmentLineGlow.r,
-                    DefaultVisualTheme.TopJudgmentLineGlow.g,
-                    DefaultVisualTheme.TopJudgmentLineGlow.b,
-                    0.10f);
-                topWash.GetComponent<Renderer>().material = topWashMat;
-            }
+            material.color = DefaultVisualTheme.PlayfieldBackground;
+            var panelRenderer = panel.GetComponent<Renderer>();
+            panelRenderer.material = material;
+            // Behind the note trails, which use sorting order -1.
+            panelRenderer.sortingOrder = -10;
         }
 
+        /// <summary>The two walls that notes bounce off. They stop at the judgment line.</summary>
         private void CreateFrame()
         {
-            float left = -_width * 0.5f;
-            float right = _width * 0.5f;
-            float bottom = _judgmentLineY - 0.45f;
-            float top = _spawnY + 0.35f;
-            float inset = 0.12f;
-
-            // Outer muted frame
-            CreateFrameSegment("OuterFrameLeft", new Vector3(left - inset, bottom - inset, 0.25f), new Vector3(left - inset, top + inset, 0.25f), _outerFrameWidth, _outerFrameColor);
-            CreateFrameSegment("OuterFrameRight", new Vector3(right + inset, bottom - inset, 0.25f), new Vector3(right + inset, top + inset, 0.25f), _outerFrameWidth, _outerFrameColor);
-            CreateFrameSegment("OuterFrameTop", new Vector3(left - inset, top + inset, 0.25f), new Vector3(right + inset, top + inset, 0.25f), _outerFrameWidth, _outerFrameColor);
-            CreateFrameSegment("OuterFrameBottom", new Vector3(left - inset, bottom - inset, 0.25f), new Vector3(right + inset, bottom - inset, 0.25f), _outerFrameWidth, _outerFrameColor);
-
-            // Inner accent frame
-            CreateFrameSegment("FrameLeft", new Vector3(left, bottom, 0.2f), new Vector3(left, top, 0.2f), _frameWidth, _frameColor);
-            CreateFrameSegment("FrameRight", new Vector3(right, bottom, 0.2f), new Vector3(right, top, 0.2f), _frameWidth, _frameColor);
-            CreateFrameSegment("FrameTop", new Vector3(left, top, 0.2f), new Vector3(right, top, 0.2f), _frameWidth, _frameColor);
-            CreateFrameSegment("FrameBottom", new Vector3(left, bottom, 0.2f), new Vector3(right, bottom, 0.2f), _frameWidth, _frameColor);
-
-            CreateCornerAccent("CornerBL", new Vector3(left, bottom, 0.15f));
-            CreateCornerAccent("CornerBR", new Vector3(right, bottom, 0.15f));
-            CreateCornerAccent("CornerTL", new Vector3(left, top, 0.15f));
-            CreateCornerAccent("CornerTR", new Vector3(right, top, 0.15f));
-        }
-
-        private void CreateSubtleGrid()
-        {
-            for (int i = 1; i < 6; i++)
-            {
-                float x = (i / 6f - 0.5f) * _width;
-                CreateFrameSegment(
-                    $"GridV{i}",
-                    new Vector3(x, _judgmentLineY, 0.8f),
-                    new Vector3(x, _spawnY, 0.8f),
-                    0.03f,
-                    DefaultVisualTheme.GridLine);
-            }
-        }
-
-        private void CreateCornerAccent(string name, Vector3 center)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
-
-            var renderer = go.AddComponent<LineRenderer>();
-            renderer.positionCount = 12;
-            renderer.startWidth = _frameWidth * 1.2f;
-            renderer.endWidth = _frameWidth * 1.2f;
-            renderer.useWorldSpace = true;
-            renderer.loop = true;
-            renderer.material = CreateSpriteMaterial();
-            renderer.startColor = DefaultVisualTheme.CornerAccent;
-            renderer.endColor = DefaultVisualTheme.CornerAccent;
-
-            const float radius = 0.14f;
-            for (int i = 0; i < renderer.positionCount; i++)
-            {
-                float angle = i * Mathf.PI * 2f / renderer.positionCount;
-                renderer.SetPosition(i, center + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * radius);
-            }
-        }
-
-        private void CreateFrameSegment(string name, Vector3 start, Vector3 end)
-        {
-            CreateFrameSegment(name, start, end, _frameWidth, _frameColor);
+            float half = _width * 0.5f;
+            float top = _spawnY + 0.5f;
+            CreateFrameSegment("WallLeft", new Vector3(-half, _judgmentLineY, 0.2f), new Vector3(-half, top, 0.2f), _frameWidth, DefaultVisualTheme.Wall);
+            CreateFrameSegment("WallRight", new Vector3(half, _judgmentLineY, 0.2f), new Vector3(half, top, 0.2f), _frameWidth, DefaultVisualTheme.Wall);
         }
 
         private void CreateFrameSegment(string name, Vector3 start, Vector3 end, float width, Color color)
@@ -328,8 +221,8 @@ namespace ReflecBeatSimulator.Gameplay
             _judgmentGlowRenderer.endWidth = _lineWidth * 4f;
             _judgmentGlowRenderer.useWorldSpace = true;
             _judgmentGlowRenderer.material = CreateSpriteMaterial();
-            _judgmentGlowRenderer.startColor = _lineGlowColor;
-            _judgmentGlowRenderer.endColor = _lineGlowColor;
+            _judgmentGlowRenderer.startColor = DefaultVisualTheme.JudgmentLineGlow;
+            _judgmentGlowRenderer.endColor = DefaultVisualTheme.JudgmentLineGlow;
             _judgmentGlowRenderer.SetPosition(0, new Vector3(-_width * 0.5f, _judgmentLineY, 0.05f));
             _judgmentGlowRenderer.SetPosition(1, new Vector3(_width * 0.5f, _judgmentLineY, 0.05f));
 
@@ -341,28 +234,10 @@ namespace ReflecBeatSimulator.Gameplay
             _judgmentLineRenderer.endWidth = _lineWidth;
             _judgmentLineRenderer.useWorldSpace = true;
             _judgmentLineRenderer.material = CreateSpriteMaterial();
-            _judgmentLineRenderer.startColor = _lineColor;
-            _judgmentLineRenderer.endColor = _lineColor;
+            _judgmentLineRenderer.startColor = DefaultVisualTheme.JudgmentLine;
+            _judgmentLineRenderer.endColor = DefaultVisualTheme.JudgmentLine;
             _judgmentLineRenderer.SetPosition(0, new Vector3(-_width * 0.5f, _judgmentLineY, 0f));
             _judgmentLineRenderer.SetPosition(1, new Vector3(_width * 0.5f, _judgmentLineY, 0f));
-
-            for (int i = 0; i <= 6; i++)
-            {
-                float x = (i / 6f - 0.5f) * _width;
-                var tickGo = new GameObject($"JudgmentTick{i}");
-                tickGo.transform.SetParent(transform, false);
-
-                var tickRenderer = tickGo.AddComponent<LineRenderer>();
-                tickRenderer.positionCount = 2;
-                tickRenderer.startWidth = _lineWidth * 0.8f;
-                tickRenderer.endWidth = _lineWidth * 0.8f;
-                tickRenderer.useWorldSpace = true;
-                tickRenderer.material = CreateSpriteMaterial();
-                tickRenderer.startColor = _lineColor;
-                tickRenderer.endColor = _lineColor;
-                tickRenderer.SetPosition(0, new Vector3(x, _judgmentLineY - 0.15f, 0f));
-                tickRenderer.SetPosition(1, new Vector3(x, _judgmentLineY + 0.15f, 0f));
-            }
         }
 
         private void CreateTopCircles()
@@ -374,14 +249,14 @@ namespace ReflecBeatSimulator.Gameplay
                 circleGo.transform.SetParent(transform, false);
 
                 var lineRenderer = circleGo.AddComponent<LineRenderer>();
-                lineRenderer.positionCount = 32;
-                lineRenderer.startWidth = _lineWidth;
-                lineRenderer.endWidth = _lineWidth;
+                lineRenderer.positionCount = 64;
+                lineRenderer.startWidth = _frameWidth;
+                lineRenderer.endWidth = _frameWidth;
                 lineRenderer.useWorldSpace = true;
                 lineRenderer.loop = true;
                 lineRenderer.material = CreateSpriteMaterial();
-                lineRenderer.startColor = _topCircleColor;
-                lineRenderer.endColor = _topCircleColor;
+                lineRenderer.startColor = DefaultVisualTheme.TopCircle;
+                lineRenderer.endColor = DefaultVisualTheme.TopCircle;
 
                 for (int i = 0; i < lineRenderer.positionCount; i++)
                 {

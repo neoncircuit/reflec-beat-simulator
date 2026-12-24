@@ -5,15 +5,17 @@ using UnityEngine.UI;
 
 namespace ReflecBeatSimulator.UI
 {
-    /// <summary>HUD for the single-player duel layer: HP bars, gauge, and Just Reflect button.</summary>
+    /// <summary>HUD for the single-player duel layer: HP bars and the Just Reflect button with its gauge ring.</summary>
     public sealed class DuelUI : MonoBehaviour
     {
         [SerializeField] private Slider _playerHpBar;
         [SerializeField] private Slider _rivalHpBar;
-        [SerializeField] private Slider _gaugeBar;
+        [SerializeField] private Image _gaugeRing;
+        [SerializeField] private Image _reflectFace;
         [SerializeField] private Button _reflectButton;
         [SerializeField] private Text _playerHpText;
         [SerializeField] private Text _rivalHpText;
+        [SerializeField] private Text _reflectText;
         [SerializeField] private Text _gaugeText;
 
         /// <summary>Fired when the player presses the Just Reflect button.</summary>
@@ -23,8 +25,6 @@ namespace ReflecBeatSimulator.UI
         {
             if (_reflectButton != null)
                 _reflectButton.onClick.AddListener(() => OnReflectRequested?.Invoke());
-
-            ApplyTheme();
         }
 
         /// <summary>Sets up the HUD with the duel starting values.</summary>
@@ -35,80 +35,47 @@ namespace ReflecBeatSimulator.UI
             SetGauge(0, Constants.MaxGauge);
         }
 
-        public void SetPlayerHp(int hp, int max)
-        {
-            if (_playerHpBar != null)
-            {
-                _playerHpBar.maxValue = max;
-                _playerHpBar.value = hp;
-            }
+        /// <summary>Shows the HP of the player.</summary>
+        public void SetPlayerHp(int hp, int max) => SetHp(_playerHpBar, _playerHpText, hp, max);
 
-            if (_playerHpText != null)
-                _playerHpText.text = $"Player HP: {hp}/{max}";
-        }
+        /// <summary>Shows the HP of the rival.</summary>
+        public void SetRivalHp(int hp, int max) => SetHp(_rivalHpBar, _rivalHpText, hp, max);
 
-        public void SetRivalHp(int hp, int max)
-        {
-            if (_rivalHpBar != null)
-            {
-                _rivalHpBar.maxValue = max;
-                _rivalHpBar.value = hp;
-            }
-
-            if (_rivalHpText != null)
-                _rivalHpText.text = $"Rival HP: {hp}/{max}";
-        }
-
+        /// <summary>Fills the ring around the button. The button lights up when the gauge is full.</summary>
         public void SetGauge(int gauge, int max)
         {
-            if (_gaugeBar != null)
-            {
-                _gaugeBar.maxValue = max;
-                _gaugeBar.value = gauge;
-            }
+            bool ready = max > 0 && gauge >= max;
+            float fraction = max > 0 ? Mathf.Clamp01((float)gauge / max) : 0f;
+
+            if (_gaugeRing != null)
+                _gaugeRing.fillAmount = fraction;
+
+            if (_reflectFace != null)
+                _reflectFace.color = ready ? DefaultVisualTheme.Accent : DefaultVisualTheme.Surface;
+
+            if (_reflectText != null)
+                _reflectText.color = ready ? DefaultVisualTheme.TextOnAccent : DefaultVisualTheme.TextMuted;
 
             if (_gaugeText != null)
-                _gaugeText.text = $"Gauge: {gauge}/{max}";
+            {
+                _gaugeText.text = ready ? "Ready" : $"{Mathf.FloorToInt(fraction * 100f)}%";
+                _gaugeText.color = ready ? DefaultVisualTheme.TextOnAccent : DefaultVisualTheme.TextMuted;
+            }
 
             if (_reflectButton != null)
-                _reflectButton.interactable = gauge >= max;
+                _reflectButton.interactable = ready;
         }
 
-        private void ApplyTheme()
+        private static void SetHp(Slider bar, Text text, int hp, int max)
         {
-            UiChrome.StylePanel(gameObject, DefaultVisualTheme.PanelSurface, 2f);
-
-            StyleText(_playerHpText);
-            StyleText(_rivalHpText);
-            StyleText(_gaugeText);
-            StyleSlider(_playerHpBar, DefaultVisualTheme.PlayerHpFill);
-            StyleSlider(_rivalHpBar, DefaultVisualTheme.RivalHpFill);
-            StyleSlider(_gaugeBar, DefaultVisualTheme.GaugeFill);
-
-            UiChrome.StyleButton(_reflectButton, accent: true);
-        }
-
-        private static void StyleText(Text text)
-        {
-            if (text != null)
-                text.color = DefaultVisualTheme.TextPrimary;
-        }
-
-        private static void StyleSlider(Slider slider, Color fillColor)
-        {
-            if (slider == null)
-                return;
-
-            var background = slider.GetComponent<Image>();
-            if (background != null)
-                background.color = DefaultVisualTheme.SliderTrack;
-
-            if (slider.fillRect != null)
+            if (bar != null)
             {
-                var fill = slider.fillRect.GetComponent<Image>();
-                if (fill != null)
-                    fill.color = fillColor;
+                bar.maxValue = max;
+                bar.value = hp;
             }
+
+            if (text != null)
+                text.text = hp.ToString();
         }
     }
 }

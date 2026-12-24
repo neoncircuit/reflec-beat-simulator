@@ -28,7 +28,6 @@ namespace ReflecBeatSimulator.Gameplay
                 _donePanelFade = _doneGroup.GetComponent<PanelFadeSlide>();
 
             _donePanelFade?.Configure(DefaultVisualTheme.PanelShowDuration, DefaultVisualTheme.PanelHiddenOffset);
-            ApplyTheme();
         }
 
         private void Start()
@@ -73,24 +72,24 @@ namespace ReflecBeatSimulator.Gameplay
         {
             if (_lastDeltaText != null)
                 _lastDeltaText.text = delta.HasValue
-                    ? $"Last: {delta.Value * 1000.0:F1} ms"
-                    : "Last: --";
+                    ? $"{delta.Value * 1000.0:F1} ms"
+                    : "--";
         }
 
         public void SetAverage(double? average)
         {
             if (_averageText != null)
                 _averageText.text = average.HasValue
-                    ? $"Average: {average.Value * 1000.0:F1} ms"
-                    : "Average: --";
+                    ? $"{average.Value * 1000.0:F1} ms"
+                    : "--";
         }
 
         public void SetStoredOffset(double? offsetSec)
         {
             if (_storedOffsetText != null)
                 _storedOffsetText.text = offsetSec.HasValue
-                    ? $"Stored offset: {offsetSec.Value * 1000.0:F1} ms"
-                    : "Stored offset: --";
+                    ? $"{offsetSec.Value * 1000.0:F1} ms"
+                    : "--";
         }
 
         public void SetDoneVisible(bool visible)
@@ -106,34 +105,6 @@ namespace ReflecBeatSimulator.Gameplay
 
             if (_doneGroup != null)
                 _doneGroup.SetActive(visible);
-        }
-
-        private void ApplyTheme()
-        {
-            Canvas canvas = GetComponentInParent<Canvas>();
-            UiChrome.EnsureMenuBackdrop(canvas);
-
-            Camera cam = Camera.main;
-            if (cam != null)
-                cam.backgroundColor = DefaultVisualTheme.MenuBackgroundDeep;
-
-            StyleMenuText(_instructionText);
-            StyleMenuText(_lastDeltaText);
-            StyleMenuText(_averageText);
-            StyleMenuText(_storedOffsetText);
-            UiChrome.StyleMenuButton(_retryButton);
-            UiChrome.StyleMenuButton(_doneButton, accent: true);
-            UiChrome.StyleMenuButton(_nudgeUpButton);
-            UiChrome.StyleMenuButton(_nudgeDownButton);
-
-            if (_doneGroup != null)
-                UiChrome.StyleSoftCard(_doneGroup, 3f);
-        }
-
-        private static void StyleMenuText(Text text)
-        {
-            if (text != null)
-                text.color = DefaultVisualTheme.MenuText;
         }
 
         private void OnRetry() => _controller?.Retry();

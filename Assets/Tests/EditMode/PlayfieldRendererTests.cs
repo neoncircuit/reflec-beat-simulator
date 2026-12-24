@@ -111,17 +111,16 @@ namespace ReflecBeatSimulator.Tests
         }
 
         [Test]
-        public void Awake_CreatesPlayfieldFrameSegments()
+        public void Awake_CreatesTheWallsAtTheEdgesOfThePlayfield()
         {
             PlayfieldRenderer playfield = CreatePlayfield(width: 10f, judgmentLineY: -4f);
 
-            Assert.That(playfield.transform.Find("FrameLeft"), Is.Not.Null);
-            Assert.That(playfield.transform.Find("FrameRight"), Is.Not.Null);
-            Assert.That(playfield.transform.Find("FrameTop"), Is.Not.Null);
-            Assert.That(playfield.transform.Find("FrameBottom"), Is.Not.Null);
-            Assert.That(playfield.transform.Find("OuterFrameLeft"), Is.Not.Null);
-            Assert.That(playfield.transform.Find("PlayfieldTopWash"), Is.Not.Null);
-            Assert.That(playfield.transform.Find("CornerBL"), Is.Not.Null);
+            Transform left = playfield.transform.Find("WallLeft");
+            Transform right = playfield.transform.Find("WallRight");
+            Assert.That(left, Is.Not.Null);
+            Assert.That(right, Is.Not.Null);
+            Assert.That(left.GetComponent<LineRenderer>().GetPosition(0).x, Is.EqualTo(-5f).Within(1e-4f));
+            Assert.That(right.GetComponent<LineRenderer>().GetPosition(0).x, Is.EqualTo(5f).Within(1e-4f));
 
             Object.DestroyImmediate(playfield.gameObject);
         }

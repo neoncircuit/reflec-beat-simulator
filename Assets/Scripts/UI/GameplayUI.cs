@@ -18,22 +18,18 @@ namespace ReflecBeatSimulator.UI
         private const float JudgmentPopScale = 1.3f;
         private const float JudgmentPopDuration = 0.12f;
 
+        [SerializeField] private CanvasGroup _hudGroup;
+
         private RectTransform _judgmentRect;
         private Coroutine _judgmentPop;
         private Coroutine _hudFade;
         private Camera _worldCamera;
-        private CanvasGroup _scoreGroup;
-        private CanvasGroup _comboGroup;
-        private Image _scoreChrome;
-        private Image _comboChrome;
 
         private void Awake()
         {
             if (_judgmentText != null)
                 _judgmentRect = _judgmentText.GetComponent<RectTransform>();
             _worldCamera = Camera.main;
-            EnsureHudChrome();
-            ApplyTheme();
         }
 
         private void OnEnable()
@@ -72,10 +68,10 @@ namespace ReflecBeatSimulator.UI
         public void SetScore(Score score)
         {
             if (_scoreText != null)
-                _scoreText.text = $"Rate: {score.AchievementRate:F2}%";
+                _scoreText.text = $"{score.AchievementRate:F1}%";
 
             if (_comboText != null)
-                _comboText.text = $"Combo: {score.Combo}";
+                _comboText.text = score.Combo.ToString();
         }
 
         /// <summary>Shows the judgment text at the default HUD position.</summary>
@@ -94,7 +90,6 @@ namespace ReflecBeatSimulator.UI
             _judgmentText.text = grade.ToString().ToUpperInvariant();
             _judgmentText.color = DefaultVisualTheme.ColorForGrade(grade);
             _judgmentText.fontSize = JudgmentFontSize;
-            _judgmentText.fontStyle = FontStyle.Bold;
             _judgmentTimer = JudgmentDisplayDuration;
 
             if (worldPosition.HasValue)
@@ -180,79 +175,6 @@ namespace ReflecBeatSimulator.UI
                 _judgmentRect.localScale = Vector3.one;
         }
 
-        private void EnsureHudChrome()
-        {
-            if (_scoreText != null)
-            {
-                _scoreGroup = EnsureCanvasGroup(_scoreText.gameObject);
-                _scoreChrome = EnsureTextChrome(_scoreText);
-            }
-
-            if (_comboText != null)
-            {
-                _comboGroup = EnsureCanvasGroup(_comboText.gameObject);
-                _comboChrome = EnsureTextChrome(_comboText);
-            }
-        }
-
-        private static CanvasGroup EnsureCanvasGroup(GameObject go)
-        {
-            var group = go.GetComponent<CanvasGroup>();
-            if (group == null)
-                group = go.AddComponent<CanvasGroup>();
-            return group;
-        }
-
-        private static Image EnsureTextChrome(Text text)
-        {
-            Transform parent = text.transform.parent;
-            if (parent == null)
-                return null;
-
-            Transform existing = parent.Find(text.name + "Chrome");
-            if (existing != null)
-                return existing.GetComponent<Image>();
-
-            var chromeGo = new GameObject(text.name + "Chrome");
-            chromeGo.transform.SetParent(parent, false);
-            chromeGo.transform.SetSiblingIndex(text.transform.GetSiblingIndex());
-
-            var rect = chromeGo.AddComponent<RectTransform>();
-            var textRect = text.rectTransform;
-            rect.anchorMin = textRect.anchorMin;
-            rect.anchorMax = textRect.anchorMax;
-            rect.pivot = textRect.pivot;
-            rect.anchoredPosition = textRect.anchoredPosition;
-            rect.sizeDelta = textRect.sizeDelta + new Vector2(24f, 12f);
-
-            var image = chromeGo.AddComponent<Image>();
-            image.color = DefaultVisualTheme.HudChrome;
-            image.raycastTarget = false;
-            UiChrome.ApplyPanelBorder(chromeGo, DefaultVisualTheme.PanelBorderSoft, 1.5f);
-            return image;
-        }
-
-        private void ApplyTheme()
-        {
-            if (_scoreText != null)
-                _scoreText.color = DefaultVisualTheme.TextPrimary;
-
-            if (_comboText != null)
-                _comboText.color = DefaultVisualTheme.TextPrimary;
-
-            if (_scoreChrome != null)
-            {
-                _scoreChrome.color = DefaultVisualTheme.HudChrome;
-                UiChrome.ApplyPanelBorder(_scoreChrome.gameObject, DefaultVisualTheme.JudgmentLine, 1.5f);
-            }
-
-            if (_comboChrome != null)
-            {
-                _comboChrome.color = DefaultVisualTheme.HudChrome;
-                UiChrome.ApplyPanelBorder(_comboChrome.gameObject, DefaultVisualTheme.TopJudgmentLine, 1.5f);
-            }
-        }
-
         private void PlayHudFadeIn()
         {
             if (_hudFade != null)
@@ -280,25 +202,8 @@ namespace ReflecBeatSimulator.UI
 
         private void SetHudAlpha(float alpha)
         {
-            if (_scoreGroup != null)
-                _scoreGroup.alpha = alpha;
-
-            if (_comboGroup != null)
-                _comboGroup.alpha = alpha;
-
-            if (_scoreChrome != null)
-            {
-                Color c = _scoreChrome.color;
-                c.a = DefaultVisualTheme.HudChrome.a * alpha;
-                _scoreChrome.color = c;
-            }
-
-            if (_comboChrome != null)
-            {
-                Color c = _comboChrome.color;
-                c.a = DefaultVisualTheme.HudChrome.a * alpha;
-                _comboChrome.color = c;
-            }
+            if (_hudGroup != null)
+                _hudGroup.alpha = alpha;
         }
     }
 }

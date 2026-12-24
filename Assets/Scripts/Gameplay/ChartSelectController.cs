@@ -76,7 +76,7 @@ namespace ReflecBeatSimulator.Gameplay
             for (int i = 0; i < _chartDirectories.Count; i++)
                 Debug.Log($"  [{i}] {_chartDirectories[i]}");
 
-            _ui?.SetTitle("Select Chart");
+            _ui?.SetTitle("Choose a song");
             _ui?.ClearButtons();
 
             for (int i = 0; i < _chartDirectories.Count; i++)
@@ -103,12 +103,12 @@ namespace ReflecBeatSimulator.Gameplay
                 Chart chart = ChartParser.Parse(json);
                 string title = chart.Meta.Title;
                 string artist = chart.Meta.Artist;
-                string difficulty = $"[{chart.Meta.Difficulty} {chart.Meta.Level}]";
+                string difficulty = $"Level {chart.Meta.Level}";
 
                 var best = HighScoreStore.LoadBest(directory);
                 string bestText = best != null
-                    ? $"Best: {best.grade} {best.achievementRate:F2}%"
-                    : string.Empty;
+                    ? $"{best.grade}  {best.achievementRate:F1}%"
+                    : "Not played";
 
                 return (title, artist, difficulty, bestText);
             }

@@ -14,12 +14,24 @@ namespace ReflecBeatSimulator.Gameplay
         [SerializeField] private bool _enableBounce = true;
         [SerializeField] private int _wallHits = 2;
         [SerializeField] private float _spriteWidth = DefaultSpriteWidth;
-        [SerializeField] private Transform _directionIndicator;
 
         [Header("Bounce Glow")]
-        [SerializeField] private Color _goldGlowColor = new Color(1f, 0.82f, 0.40f, 1f);
-        [SerializeField] private float _goldGlowDuration = 0.18f;
+        [SerializeField] private float _bounceGlowDuration = 0.18f;
 
+        [Header("Afterimage trail (visual-only)")]
+        [SerializeField] private Sprite _trailSprite;
+        [SerializeField] private Material _trailMaterial;
+
+        /// <summary>Number of light dots behind a moving note.</summary>
+        public const int TrailLength = 9;
+
+        /// <summary>Distance between two dots, as a fraction of the approach.</summary>
+        public const float TrailStep = 0.03f;
+
+        private const float TrailMaxAlpha = 0.34f;
+        private const float TrailMinScale = 0.3f;
+
+        private SpriteRenderer[] _trail;
         private Note _note;
         private PlayfieldRenderer _playfield;
         private NoteObjectPool _pool;
@@ -59,15 +71,16 @@ namespace ReflecBeatSimulator.Gameplay
             _lastBounceSegment = -1;
             transform.localScale = Vector3.one * (_playfield.NoteWorldWidth / _spriteWidth);
 
-            SpriteRenderer renderer = GetComponentInChildren<SpriteRenderer>();
+            SpriteRenderer renderer = GetComponent<SpriteRenderer>();
             if (renderer != null)
                 renderer.color = ColorForType(note);
 
             ApplyTint(note);
-            ApplyDirectionVisuals();
 
             if (renderer != null)
                 _baseColor = renderer.color;
+
+            TintTrail();
         }
 
         private static Color ColorForType(Note note)
@@ -99,22 +112,16 @@ namespace ReflecBeatSimulator.Gameplay
             if (IsHeld)
             {
                 transform.position = GetTargetPosition();
+                HideTrail();
                 return;
             }
-            double t = (_note.TimeSec - songTime) / _approachTime;
-            if (t < 0.0) t = 0.0;
-            if (t > 1.0) t = 1.0;
 
-            Vector3 spawn = GetSpawnPosition();
-            Vector3 target = GetTargetPosition();
-            Vector3 position = Vector3.Lerp(target, spawn, (float)t);
+            float progress = Mathf.Clamp01(1f - (float)((_note.TimeSec - songTime) / _approachTime));
+            transform.position = GetPositionAt(progress);
+            UpdateTrail(progress);
 
             if (ShouldBounce())
             {
-                float progress = 1f - (float)t;
-                float bouncedX = BounceMath.BounceX(_visualX, progress, _wallHits, _bounceDirection);
-                position.x = _playfield.GetWorldPosition(bouncedX).x;
-
                 int segment = Mathf.FloorToInt(progress * _wallHits);
                 if (segment > _lastBounceSegment)
                 {
@@ -122,8 +129,84 @@ namespace ReflecBeatSimulator.Gameplay
                     TriggerBounceGlow();
                 }
             }
+        }
 
-            transform.position = position;
+        /// <summary>Returns the world position at a point of the approach.</summary>
+        /// <param name="progress">0 at the spawn position, 1 at the target.</param>
+        public Vector3 GetPositionAt(float progress)
+        {
+            Vector3 position = Vector3.Lerp(GetSpawnPosition(), GetTargetPosition(), progress);
+            if (ShouldBounce())
+                position.x = _playfield.GetWorldPosition(
+                    BounceMath.BounceX(_visualX, progress, _wallHits, _bounceDirection)).x;
+
+            return position;
+        }
+
+        /// <summary>Puts the dots where the note was a short time ago. They show the bounce path.</summary>
+        private void UpdateTrail(float progress)
+        {
+            if (_trailSprite == null)
+                return;
+
+            if (_trail == null)
+                CreateTrail();
+
+            for (int i = 0; i < _trail.Length; i++)
+            {
+                float past = progress - (i + 1) * TrailStep;
+                bool visible = past > 0f;
+                if (_trail[i].enabled != visible)
+                    _trail[i].enabled = visible;
+
+                if (visible)
+                    _trail[i].transform.position = GetPositionAt(past);
+            }
+        }
+
+        private void CreateTrail()
+        {
+            _trail = new SpriteRenderer[TrailLength];
+            // The dots start as wide as the note, whatever the size of the image.
+            float fullSize = _spriteWidth / _trailSprite.bounds.size.x;
+            for (int i = 0; i < TrailLength; i++)
+            {
+                var go = new GameObject($"Trail{i}");
+                go.transform.SetParent(transform, false);
+                go.transform.localScale = Vector3.one * fullSize * Mathf.Lerp(1f, TrailMinScale, (i + 1f) / TrailLength);
+
+                var dot = go.AddComponent<SpriteRenderer>();
+                dot.sprite = _trailSprite;
+                dot.sharedMaterial = _trailMaterial;
+                dot.sortingOrder = -1;
+                dot.enabled = false;
+                _trail[i] = dot;
+            }
+
+            TintTrail();
+        }
+
+        private void TintTrail()
+        {
+            if (_trail == null)
+                return;
+
+            for (int i = 0; i < _trail.Length; i++)
+            {
+                float fade = 1f - (float)i / _trail.Length;
+                Color color = _baseColor;
+                color.a = TrailMaxAlpha * fade * fade;
+                _trail[i].color = color;
+            }
+        }
+
+        private void HideTrail()
+        {
+            if (_trail == null)
+                return;
+
+            foreach (SpriteRenderer dot in _trail)
+                dot.enabled = false;
         }
 
         /// <summary>Marks the note as judged and plays a brief pop effect before returning it to the pool.</summary>
@@ -133,6 +216,7 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
 
             IsJudged = true;
+            HideTrail();
             StartCoroutine(HitEffectCoroutine());
         }
 
@@ -154,6 +238,7 @@ namespace ReflecBeatSimulator.Gameplay
             IsHeld = false;
             _isPlayingEffect = false;
             _lastBounceSegment = -1;
+            HideTrail();
         }
 
         /// <summary>Locks the note at the judgment line while a long note is being held.</summary>
@@ -184,7 +269,7 @@ namespace ReflecBeatSimulator.Gameplay
 
         private void TriggerBounceGlow()
         {
-            SpriteRenderer renderer = GetComponentInChildren<SpriteRenderer>();
+            SpriteRenderer renderer = GetComponent<SpriteRenderer>();
             if (renderer == null)
                 return;
 
@@ -194,7 +279,7 @@ namespace ReflecBeatSimulator.Gameplay
                 _activeGlow = null;
             }
 
-            _activeGlow = StartCoroutine(GlowCoroutine(renderer, _goldGlowColor, _goldGlowDuration));
+            _activeGlow = StartCoroutine(GlowCoroutine(renderer, DefaultVisualTheme.BounceFlash, _bounceGlowDuration));
         }
 
         private IEnumerator GlowCoroutine(SpriteRenderer renderer, Color glowColor, float duration)
@@ -224,7 +309,7 @@ namespace ReflecBeatSimulator.Gameplay
             if (note == null)
                 return;
 
-            SpriteRenderer renderer = GetComponentInChildren<SpriteRenderer>();
+            SpriteRenderer renderer = GetComponent<SpriteRenderer>();
             if (renderer == null)
                 return;
 
@@ -232,26 +317,6 @@ namespace ReflecBeatSimulator.Gameplay
                 renderer.color = DefaultVisualTheme.NoteGold;
             else if (note.IsRival)
                 renderer.color = DefaultVisualTheme.NoteRival;
-        }
-
-        private void ApplyDirectionVisuals()
-        {
-            if (!ShouldBounce())
-                return;
-
-            if (_directionIndicator != null)
-                _directionIndicator.localScale = new Vector3(_bounceDirection, 1f, 1f);
-
-            if (_note == null || _note.IsGold || _note.IsRival)
-                return;
-
-            SpriteRenderer renderer = GetComponentInChildren<SpriteRenderer>();
-            if (renderer == null)
-                return;
-
-            renderer.color = _bounceDirection > 0f
-                ? DefaultVisualTheme.NoteBounceLeft
-                : DefaultVisualTheme.NoteBounceRight;
         }
 
         private bool ShouldBounce()

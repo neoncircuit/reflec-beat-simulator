@@ -73,9 +73,9 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 2
   m_Sprite: {fileID: 21300000, guid: 795cdf3a6b57c16468691a97003eff6a, type: 3}
-  m_Color: {r: 0.4, g: 0.85, b: 0.95, a: 1}
+  m_Color: {r: 0.7176471, g: 0.6117647, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -100,6 +100,6 @@ MonoBehaviour:
   _enableBounce: 1
   _wallHits: 2
   _spriteWidth: 1.28
-  _directionIndicator: {fileID: 0}
-  _goldGlowColor: {r: 1, g: 0.82, b: 0.4, a: 1}
-  _goldGlowDuration: 0.18
+  _bounceGlowDuration: 0.18
+  _trailSprite: {fileID: 21300000, guid: b596cc5d0bc4b7904804137f6882669e, type: 3}
+  _trailMaterial: {fileID: 2100000, guid: e0359e489dd7c1e4385a33e88dd8775b, type: 2}

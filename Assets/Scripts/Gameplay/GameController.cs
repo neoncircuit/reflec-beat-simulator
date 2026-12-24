@@ -152,6 +152,10 @@ namespace ReflecBeatSimulator.Gameplay
                 if (_duelUI != null)
                     _duelUI.OnReflectRequested += ActivateJustReflect;
             }
+            else
+            {
+                _duelUI?.gameObject.SetActive(false);
+            }
 
             _inputOffsetSec = CalibrationStore.Load();
 

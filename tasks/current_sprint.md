@@ -26,6 +26,8 @@ M8 tasks wait for the owner's PC:
   The screenshots need the owner.
 - [ ] Onboarding docs — `active/onboarding-docs/`. The text is done. A person who
   does not know the project must try it.
+- [ ] "Afterimage" look — `active/afterimage-look/`. The owner selected it on
+  2026-12-24. The code is done. The owner must play it.
 
 The owner accepted Editor playability on 2026-12-23. This opened the M8
 checks (see `docs/device-verification.md`).
