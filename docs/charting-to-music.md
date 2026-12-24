@@ -49,10 +49,10 @@ These two words are from the Beat Saber community
 | --- | --- | --- |
 | A short sound | `tap` | The usual note. |
 | A sound that continues for 2 beats or more | `long` | The hold ends when the sound ends. |
-| Two sounds together, or a strong accent | Two `tap` notes at the same tick | Two hands feel stronger. Use them only for accents. |
+| Two sounds together, or a strong accent | Two `tap` notes at the same tick | Two hands feel stronger. Use them only for accents, and put them more than `0.15` apart in `x`. |
 | A different instrument, or a high sound | `top` | The hand moves to a different layer. |
-| A slide or a sweep in the music | `vertical` | The movement agrees with the sound. |
-| The largest hit of a section | `bigbang` | Use one or two in a song. |
+| A second instrument, or a phrase that must feel different | `vertical` | It falls straight down, so it is easy to read. The hand does not slide. |
+| The largest hit of a section | `bigbang` | Use it rarely. A tutorial can use more. |
 | The last or strongest note of a phrase | `gold` on a tap | The bounce agrees with the end of the phrase. |
 
 ## Where to put the notes
