@@ -38,8 +38,8 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>SHA-256 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>
         private static readonly HashSet<string> OldChartHashes = new HashSet<string>
         {
-            "d606e633ff8fef5fee6155609c7f10c02117b595b5d7d1200e799909d3880898", // signal-drift, before more gold notes
-            "58642976dce81c8e577cb666a526915dad4e9aad68feeb60772008ab8a142dbe" // tutorial, before the gold notes
+            "d606e633ff8fef5fee6155609c7f10c02117b595b5d7d1200e799909d3880898", // DevSkim: ignore DS173237 - not a secret: signal-drift, before more gold notes
+            "58642976dce81c8e577cb666a526915dad4e9aad68feeb60772008ab8a142dbe" // DevSkim: ignore DS173237 - not a secret: tutorial, before the gold notes
         };
 
         /// <summary>True if the text is an earlier version of a bundled chart that nobody edited.</summary>
