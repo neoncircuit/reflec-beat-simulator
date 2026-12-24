@@ -43,6 +43,23 @@ namespace ReflecBeatSimulator.Core
             return PingPong(position, 1f);
         }
 
+        /// <summary>Counts the walls that the note has hit so far, on the path of <see cref="BounceX(float, float, int, float)"/>.</summary>
+        /// <param name="startX">Starting normalized X in [0, 1].</param>
+        /// <param name="progress">Normalized travel progress from spawn (0) to judgment line (1).</param>
+        /// <param name="wallHits">Number of wall collisions during the travel.</param>
+        /// <param name="direction">Direction multiplier: 1f moves right first, -1f moves left first.</param>
+        /// <returns>Number of walls hit, from 0 to <paramref name="wallHits"/>.</returns>
+        public static int CountWallHits(float startX, float progress, int wallHits, float direction = 1f)
+        {
+            if (wallHits <= 0)
+                return 0;
+
+            // The first wall is this far away. Each next wall is one full width further.
+            float toFirstWall = direction > 0f ? 1f - startX : startX;
+            float travelled = wallHits * Clamp01(progress);
+            return travelled < toFirstWall ? 0 : System.Math.Min(wallHits, 1 + (int)(travelled - toFirstWall));
+        }
+
         /// <summary>Ping-pongs a value between 0 and length, reflecting at each boundary.</summary>
         public static float PingPong(float value, float length)
         {

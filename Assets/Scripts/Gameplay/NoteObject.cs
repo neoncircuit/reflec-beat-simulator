@@ -41,7 +41,7 @@ namespace ReflecBeatSimulator.Gameplay
         private bool _isRival;
         private bool _baseEnableBounce;
         private bool _isPlayingEffect;
-        private int _lastBounceSegment;
+        private int _wallsHit;
         private Color _baseColor;
         private Coroutine _activeGlow;
 
@@ -68,7 +68,7 @@ namespace ReflecBeatSimulator.Gameplay
             _visualX = visualX;
             _bounceDirection = visualX < 0.5f ? 1f : -1f;
             _enableBounce = _baseEnableBounce && !_isRival;
-            _lastBounceSegment = -1;
+            _wallsHit = 0;
             transform.localScale = Vector3.one * (_playfield.NoteWorldWidth / _spriteWidth);
 
             SpriteRenderer renderer = GetComponent<SpriteRenderer>();
@@ -122,10 +122,10 @@ namespace ReflecBeatSimulator.Gameplay
 
             if (ShouldBounce())
             {
-                int segment = Mathf.FloorToInt(progress * _wallHits);
-                if (segment > _lastBounceSegment)
+                int wallsHit = BounceMath.CountWallHits(_visualX, progress, _wallHits, _bounceDirection);
+                if (wallsHit > _wallsHit)
                 {
-                    _lastBounceSegment = segment;
+                    _wallsHit = wallsHit;
                     TriggerBounceGlow();
                 }
             }
@@ -237,7 +237,7 @@ namespace ReflecBeatSimulator.Gameplay
             IsJudged = false;
             IsHeld = false;
             _isPlayingEffect = false;
-            _lastBounceSegment = -1;
+            _wallsHit = 0;
             HideTrail();
         }
 
