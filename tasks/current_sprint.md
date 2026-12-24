@@ -31,6 +31,8 @@ M8 tasks wait for the owner's PC:
 
 - [ ] Pause menu — `active/pause-menu/`. The owner approved the design on
   2026-12-24. The code is done. The owner must try it.
+- [ ] Guide to chart a song — `active/charting-guide/`. The text is done. The
+  owner must read it.
 - [x] Bug sweep — `active/bug-sweep/`. The owner asked for it on 2026-12-24.
 
 The owner accepted Editor playability on 2026-12-23. This opened the M8
