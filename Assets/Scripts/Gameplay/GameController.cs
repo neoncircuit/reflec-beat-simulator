@@ -9,7 +9,7 @@ using UnityEngine;
 namespace ReflecBeatSimulator.Gameplay
 {
     /// <summary>Drives the gameplay loop: spawn notes, judge touches, track score, finish.</summary>
-    public sealed class GameController : MonoBehaviour
+    public sealed partial class GameController : MonoBehaviour
     {
         [Header("Audio")]
         [SerializeField] private AudioSource _audioSource;
@@ -122,6 +122,7 @@ namespace ReflecBeatSimulator.Gameplay
                 _sessionNotes = ChartSection.GetNotesInRange(_chart.Notes, previewStartChart, previewEndChart);
 
                 _audioOffsetSec = chartOffsetSec - previewStartAudio;
+                _clipStartSec = previewStartAudio;
                 _startDspTime = AudioPlayback.Schedule(_audioSource, _audioClip, _scheduleDelay, previewStartAudio);
             }
             else
@@ -160,6 +161,12 @@ namespace ReflecBeatSimulator.Gameplay
                 _duelUI?.gameObject.SetActive(false);
             }
 
+            if (_pauseUI != null)
+            {
+                _pauseUI.OnPauseRequested += Pause;
+                _pauseUI.OnResumeRequested += Resume;
+            }
+
             _inputOffsetSec = CalibrationStore.Load();
 
             var prefabsByType = new Dictionary<string, GameObject>
@@ -190,6 +197,9 @@ namespace ReflecBeatSimulator.Gameplay
         private void Update()
         {
             if (!_started || _finished)
+                return;
+
+            if (UpdateCountIn())
                 return;
 
             double songTime = _songClock.Tick(Time.unscaledTimeAsDouble);
@@ -297,8 +307,12 @@ namespace ReflecBeatSimulator.Gameplay
 
             double adjustedTouchTime = ToSongTime(touch.DspTime);
             float playfieldX = ResolvePlayfieldX(touch);
+            TouchLayer layer = ResolveLayer(touch);
+            if (TakeTouchDuringPause(touch, playfieldX, layer))
+                return;
+
             var candidates = CollectUnjudgedCandidates();
-            var result = Judge.JudgeTouch(adjustedTouchTime, playfieldX, candidates, ResolveLayer(touch));
+            var result = Judge.JudgeTouch(adjustedTouchTime, playfieldX, candidates, layer);
 
             if (!result.HasValue)
                 return;
@@ -324,6 +338,12 @@ namespace ReflecBeatSimulator.Gameplay
         {
             if (!_started || _finished)
                 return;
+
+            if (_playState != PlayState.Playing)
+            {
+                ReleaseDuringPause(touch);
+                return;
+            }
 
             if (!_heldLongNotes.TryGetValue(touch.TouchId, out var held))
                 return;
@@ -568,6 +588,7 @@ namespace ReflecBeatSimulator.Gameplay
                     return;
 
                 _finished = true;
+                _pauseUI?.gameObject.SetActive(false);
                 DuelOutcome outcome = _duelState.ResolveOutcome();
 
                 if (_audioSource != null)
@@ -595,6 +616,7 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
 
             _finished = true;
+            _pauseUI?.gameObject.SetActive(false);
             if (_audioSource != null)
                 _audioSource.Stop();
 
@@ -661,7 +683,7 @@ namespace ReflecBeatSimulator.Gameplay
 
         private void ActivateJustReflect()
         {
-            if (!_isDuel || _duelState == null)
+            if (!_isDuel || _duelState == null || _playState != PlayState.Playing)
                 return;
 
             if (_duelState.ActivateJustReflect())

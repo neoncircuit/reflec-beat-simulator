@@ -74,6 +74,12 @@ namespace ReflecBeatSimulator.Core
             return touchTime > targetTime + Constants.GoodWindow;
         }
 
+        /// <summary>True if a touch at this position can hold the long note.</summary>
+        public static bool CanHold(Note note, double touchX, TouchLayer layer)
+        {
+            return note.Type == NoteType.Long && IsOnLayer(note, layer) && IsInSpatialWindow(note, touchX);
+        }
+
         private static bool CanMatchType(string type)
         {
             return type == NoteType.Tap ||

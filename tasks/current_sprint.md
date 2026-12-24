@@ -29,6 +29,8 @@ M8 tasks wait for the owner's PC:
 - [ ] "Afterimage" look — `active/afterimage-look/`. The owner selected it on
   2026-12-24. The code is done. The owner must play it.
 
+- [ ] Pause menu — `active/pause-menu/`. The owner approved the design on
+  2026-12-24. The code is done. The owner must try it.
 - [x] Bug sweep — `active/bug-sweep/`. The owner asked for it on 2026-12-24.
 
 The owner accepted Editor playability on 2026-12-23. This opened the M8

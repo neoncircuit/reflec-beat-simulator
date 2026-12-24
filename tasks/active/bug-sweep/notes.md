@@ -31,4 +31,3 @@ after the fix. It checked the others only after the fix.
 
 - The notes on the screen follow the raw song time. The input offset does not
   move them. Examine this on a device.
-- There is no pause and no way to leave a song (`todo.md`).
