@@ -12,16 +12,18 @@ A fan-made, clean-room rhythm game for Android tablets inspired by Konami's *Ref
 - **M5 — Game feel & visual clarity pass**: complete. Approach-time / rival-visibility options, object pooling, sync-trust harness, calibration nudge, hit feedback polish, and clearer results.
 - **M6 — Persistence & session flow**: complete. Saved gameplay settings, per-chart high scores shown in chart select, and Retry/Back navigation from results.
 - **M7 — Visual feel & transitions**: complete. Chart-select redesign, scene/UI transitions, note visibility and hit feedback polish.
-- **Original visual identity**: complete. Shared default theme (teal/navy palette), hex note silhouette, framed playfield, Chart Select / Results / HUD transitions. Inspired by Reflec Beat's gameplay concept — not a Konami visual clone.
+- **Original visual identity**: complete. The "Afterimage" look: dark surfaces, and notes that leave a trail of light. One look for all screens. Inspired by Reflec Beat's gameplay concept — not a Konami visual clone.
 - **M8 — Device verification & build hardening**: build half complete. Locked Android settings (package name, IL2CPP/ARM64, LandscapeLeft, Best-latency DSP), reproducible signed-APK pipeline (`./scripts/build-android.sh`, see `docs/build-and-sign.md`), headless EditMode runner (`./scripts/run-editmode-tests.sh`). The Android checks started on 2026-12-23 (`docs/device-verification.md`). The checks that need a tablet wait for a device.
 
 ## Legal note
 
-This project reimplements the gameplay concept only. It does **not** include any Konami copyrighted music, charts, artwork, fonts, or code. Presentation assets (palette, hex notes, UI chrome) are original. The bundled charts and their audio are original generated content. Konami is credited as the original designers of Reflec Beat; credit is not a license. If you want to recreate official Reflec Beat patterns, you must obtain the rights or create original content.
+This project reimplements the gameplay concept only. It does **not** include any Konami copyrighted music, charts, artwork, fonts, or code. Presentation assets (palette, note shapes, UI) are original. The bundled charts and their audio are original generated content. Konami is credited as the original designers of Reflec Beat; credit is not a license. If you want to recreate official Reflec Beat patterns, you must obtain the rights or create original content.
 
 ## License
 
 - **Code, and all other files:** [MIT](./LICENSE).
+- **Outfit font** in `Assets/Fonts/`: [SIL Open Font License 1.1](./Assets/Fonts/OFL.txt),
+  by The Outfit Project Authors.
 - **Music and charts:** [CC BY 4.0](./LICENSE-CC-BY-4.0). This is
   `Assets/StreamingAssets/charts/` and `Assets/Audio/PlaceholderBeat.wav`. If you
   share them, give credit, for example: "Music and charts from Reflec Beat Simulator
@@ -64,8 +66,8 @@ system. The Windows editor is slow on WSL folders.
 3. Open the project. The first import takes some minutes.
 
 The scenes and prefabs are in the repository, so you do not have to make them.
-Only after you change `Assets/Editor/M1SceneBuilder.cs`, make them again with
-**`Reflec Beat / Build M1 Scenes`**. This replaces changes that you made to the
+Only after you change the look (`M1SceneBuilder.cs` or `SceneUi.cs` in `Assets/Editor/`, or
+`DefaultVisualTheme.cs`), make them again with **`Reflec Beat / Build M1 Scenes`**. This replaces changes that you made to the
 scenes by hand.
 
 ### 3. Play a chart
@@ -73,18 +75,18 @@ scenes by hand.
 1. Open `Assets/Scenes/ChartSelectScene`, and press **Play**.
 2. The list shows three charts. If it is empty, see
    [Troubleshooting](#troubleshooting).
-3. Turn **Autoplay** on, and select **Tutorial - First Steps**. Watch the game hit
-   each note.
-4. Select the tutorial again with **Autoplay** off, and play it yourself.
+3. Set **Autoplay** to **On**, select **Tutorial - First Steps**, and click the yellow
+   **Play** button. Watch the game hit each note.
+4. Set **Autoplay** to **Off**, and play the tutorial yourself.
 5. Then try **Signal Drift**. It is a duel against a CPU rival.
 
 ### 4. Calibrate
 
 Do this if your hits feel early or late by the same time.
 
-1. In chart select, click **Calibrate**.
+1. In the song list, click **Calibrate timing**.
 2. Tap on each click of the metronome, until **Done** shows.
-3. The game saves the result. Click **Done** to go back to chart select.
+3. The game saves the result. Click **Done** to go back to the song list.
 
 The game needs 16 taps. The metronome plays until you have them, so you can miss a
 click. If your taps were not even, click **Retry**.
@@ -133,15 +135,16 @@ that time is a MISS.
 
 **Duel:** a chart with rival notes is a duel. The CPU plays the notes that move
 away from you, and each of its hits takes some of your HP. Your own hits fill the
-gauge. When the gauge is full, press **Reflect** to damage the rival. The duel ends
+gauge. The gauge is the ring around the **Reflect** button.
+When the button turns yellow, press it to damage the rival. The duel ends
 when one side has no HP, or when the song ends.
 
-**Options in chart select:**
+**Play settings in the song list:**
 
 - **Autoplay:** the game plays the notes. It does not save a high score.
-- **Sync Check:** autoplay, and a line about the timing on the results panel.
-- **Hide Rival:** does not show the rival notes.
-- **Approach:** the time that a note takes to reach the line. A smaller value is
+- **Sync check:** autoplay, and a line about the timing on the results panel.
+- **Hide rival:** does not show the rival notes.
+- **Note speed:** the time that a note takes to reach the line. A smaller value is
   faster.
 
 ## Make your own chart
@@ -211,7 +214,7 @@ The chart format is documented in `DESIGN.md` §3 and the step-by-step authoring
 ## Tuning
 
 - `Assets/Scripts/Core/Constants.cs` — judgment windows, PPQ, approach time.
-- **Approach** in chart select — how long notes take to reach the judgment line. The values are in `Constants.ApproachTimeOptions`.
+- **Note speed** in the song list — how long notes take to reach the judgment line. The values are in `Constants.ApproachTimeOptions`.
 - `CalibrationStore` — input offset stored in JSON under `Application.persistentDataPath`.
 
 ## Next steps

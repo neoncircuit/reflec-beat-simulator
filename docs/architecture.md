@@ -150,7 +150,7 @@ Discovers chart folders under `Application.persistentDataPath/charts/` that cont
 
 ### `ChartSelectController.cs` + `ChartSelectUI.cs`
 
-Populate the chart-select screen with one button per discovered chart, plus toggles for autoplay, sync check, and rival-visibility, and an approach-time dropdown. On selection, the controller persists the current options via `SettingsStore`, loads the chart/audio into `ChartSession`, and loads `GameplayScene`. Chart labels include the stored best grade and achievement rate from `HighScoreStore`.
+Populate the song list with one card per discovered chart, plus the play settings (note speed, autoplay, hide rival, sync check). A tap on a card selects it, and the Play button starts it. Then the controller persists the current options via `SettingsStore`, loads the chart/audio into `ChartSession`, and loads `GameplayScene`. Chart labels include the stored best grade and achievement rate from `HighScoreStore`.
 
 ### `SettingsStore.cs`
 
@@ -176,7 +176,13 @@ Displays the final grade, score, max combo, and achievement rate when a chart fi
 
 ### `DuelUI.cs`
 
-HUD for the single-player duel layer. Shows player HP, rival HP, Just Reflect gauge, and the reflect button. Fires `OnReflectRequested` when the button is pressed, which `GameController` routes to `DuelState.ActivateJustReflect()`.
+HUD for the single-player duel layer. Shows player HP, rival HP, and the Reflect button. The ring around the button is the Just Reflect gauge. Hidden when the chart has no rival. Fires `OnReflectRequested` when the button is pressed, which `GameController` routes to `DuelState.ActivateJustReflect()`.
+
+### Look and layout
+
+`DefaultVisualTheme.cs` has all the colors. `Assets/Editor/SceneUi.cs` makes the layout, and `M1SceneBuilder` puts it into the scenes and prefabs. After a change to one of these, run `Reflec Beat / Build M1 Scenes`. The UI scripts only change text, values, and states.
+
+`NoteObject` draws the trail: each dot is at the place where the note was a short time ago. The trail is visual only. It comes from the same song time as the note, and has no effect on judgment.
 
 ## Authoring and preview
 

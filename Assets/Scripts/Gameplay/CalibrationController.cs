@@ -48,7 +48,6 @@ namespace ReflecBeatSimulator.Gameplay
 
         private void Start()
         {
-            _ui?.SetInstruction("Tap the beat when you hear the click.");
             _ui?.SetDoneVisible(false);
             RefreshStoredOffset();
             BeginCalibration();
@@ -67,6 +66,7 @@ namespace ReflecBeatSimulator.Gameplay
             _metronome = new Metronome(_audioSource, _tickClip, _bpm, _startDspTime);
             _metronome.BeatStarted += OnBeatStarted;
 
+            _ui?.SetInstruction("Tap in time with the clicks.");
             _ui?.SetAverage(null);
             _ui?.SetLastDelta(null);
             _ui?.SetDoneVisible(false);
@@ -149,9 +149,10 @@ namespace ReflecBeatSimulator.Gameplay
 
             double average = sum / _deltas.Count;
             CalibrationStore.Save(average);
+            RefreshStoredOffset();
 
             _ui?.SetAverage(average);
-            _ui?.SetInstruction("Calibration complete.");
+            _ui?.SetInstruction("Calibration complete");
             _ui?.SetDoneVisible(true);
 
             Debug.Log($"Calibration finished. Average delta: {average:F4} s");

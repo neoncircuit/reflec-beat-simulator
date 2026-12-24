@@ -26,6 +26,11 @@ namespace ReflecBeatSimulator.EditorTools
         private const string MaterialsPath = "Assets/Materials";
         private const string AudioClipPath = "Assets/Audio/PlaceholderBeat.wav";
         private const string RingSpritePath = "Assets/Sprites/NoteRing.png";
+        private const string HitRingSpritePath = "Assets/Sprites/HitRing.png";
+        private const string DiscSpritePath = "Assets/Sprites/Disc.png";
+        private const string RoundedSpritePath = "Assets/Sprites/Rounded.png";
+        private const string RegularFontPath = "Assets/Fonts/Outfit-Regular.ttf";
+        private const string BoldFontPath = "Assets/Fonts/Outfit-Bold.ttf";
         private const string RingMaterialPath = "Assets/Materials/NoteRing.mat";
 
         private static readonly string[] OldPrototypeScripts =
@@ -52,17 +57,15 @@ namespace ReflecBeatSimulator.EditorTools
             EnsureDirectory(SpritesPath);
             EnsureDirectory(MaterialsPath);
 
-            Sprite sprite = GetDefaultSprite();
-            if (sprite == null)
+            // Notes: a disc with a dark band, so that the center stays easy to see on its trail.
+            Sprite ringSprite = EnsureSprite(RingSpritePath, 128, point => Annulus(point, 0f, 17f) + Annulus(point, 35f, 62f),
+                point => Annulus(point, 0f, 62f));
+            Sprite hitRingSprite = EnsureSprite(HitRingSpritePath, 128, point => 1f, point => Annulus(point, 52f, 60f));
+            Sprite discSprite = EnsureSprite(DiscSpritePath, 256, point => 1f, point => Annulus(point, 0f, 126f));
+            Sprite roundedSprite = EnsureSprite(RoundedSpritePath, 32, point => 1f, RoundedSquare, border: 12f);
+            if (ringSprite == null || hitRingSprite == null || discSprite == null || roundedSprite == null)
             {
-                Debug.LogError("M1SceneBuilder: Could not load the built-in UI sprite. Aborting.");
-                return;
-            }
-
-            Sprite ringSprite = EnsureRingSprite();
-            if (ringSprite == null)
-            {
-                Debug.LogError("M1SceneBuilder: Could not create ring sprite. Aborting.");
+                Debug.LogError("M1SceneBuilder: Could not create the sprites. Aborting.");
                 return;
             }
 
@@ -73,7 +76,13 @@ namespace ReflecBeatSimulator.EditorTools
                 return;
             }
 
-            Font font = GetDefaultFont();
+            var ui = new SceneUi(new SceneUi.Assets
+            {
+                Regular = AssetDatabase.LoadAssetAtPath<Font>(RegularFontPath),
+                Bold = AssetDatabase.LoadAssetAtPath<Font>(BoldFontPath),
+                Rounded = roundedSprite,
+                Disc = discSprite
+            });
             AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(AudioClipPath);
             if (clip == null)
             {
@@ -81,17 +90,13 @@ namespace ReflecBeatSimulator.EditorTools
                 return;
             }
 
-            var notePrefabs = CreateNotePrefabs(ringSprite, ringMaterial);
+            var notePrefabs = CreateNotePrefabs(ringSprite, discSprite, ringMaterial);
             if (notePrefabs.tap == null)
                 return;
 
-            GameObject beatMarkerPrefab = CreateBeatMarkerPrefab(sprite);
-            if (beatMarkerPrefab == null)
-                return;
-
-            BuildGameplayScene(clip, notePrefabs, sprite, font);
-            BuildCalibrationScene(clip, beatMarkerPrefab, sprite, font);
-            BuildChartSelectScene(sprite, font);
+            BuildGameplayScene(clip, notePrefabs, hitRingSprite, ringMaterial, ui);
+            BuildCalibrationScene(clip, ui);
+            BuildChartSelectScene(ui);
 
             AddScenesToBuildSettings();
             DeleteOldPrototypeScripts();
@@ -109,71 +114,60 @@ namespace ReflecBeatSimulator.EditorTools
             }
         }
 
-        private static Sprite GetDefaultSprite()
+        /// <summary>Draws a white shape, saves it as a PNG, and imports it as a sprite.</summary>
+        /// <param name="path">Asset path of the PNG.</param>
+        /// <param name="size">Width and height in pixels.</param>
+        /// <param name="brightness">Brightness, 0 to 1, of a point relative to the center.</param>
+        /// <param name="alpha">Opacity, 0 to 1, of a point relative to the center.</param>
+        /// <param name="border">Size of the corners that do not stretch.</param>
+        private static Sprite EnsureSprite(string path, int size, System.Func<Vector2, float> brightness, System.Func<Vector2, float> alpha, float border = 0f)
         {
-            return AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-        }
-
-        private static Font GetDefaultFont()
-        {
-            // Prefer the built-in fallback; otherwise AddComponent<Text>() will set a default font.
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            return font;
-        }
-
-        private static Sprite EnsureRingSprite()
-        {
-            const int size = 128;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            texture.wrapMode = TextureWrapMode.Clamp;
-            texture.filterMode = FilterMode.Bilinear;
-
-            Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
-            const float outer = 52f;
-            const float inner = 34f;
-            const float core = 22f;
-
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    Vector2 point = new Vector2(x + 0.5f, y + 0.5f) - center;
-                    float hexDist = HexagonDistance(point);
-                    if (hexDist <= core)
-                        texture.SetPixel(x, y, new Color(1f, 1f, 1f, 0.85f));
-                    else if (hexDist <= outer && hexDist >= inner)
-                        texture.SetPixel(x, y, Color.white);
-                    else if (hexDist < inner && hexDist > core)
-                        texture.SetPixel(x, y, new Color(1f, 1f, 1f, 0.15f));
-                    else
-                        texture.SetPixel(x, y, Color.clear);
+                    Vector2 point = new Vector2(x + 0.5f, y + 0.5f) - Vector2.one * (size * 0.5f);
+                    float value = Mathf.Lerp(0.07f, 1f, brightness(point));
+                    texture.SetPixel(x, y, new Color(value, value, value, Mathf.Clamp01(alpha(point))));
                 }
             }
 
-            texture.Apply();
-            byte[] png = texture.EncodeToPNG();
+            File.WriteAllBytes(path, texture.EncodeToPNG());
             Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
 
-            File.WriteAllBytes(RingSpritePath, png);
-            AssetDatabase.ImportAsset(RingSpritePath, ImportAssetOptions.ForceUpdate);
-
-            var importer = AssetImporter.GetAtPath(RingSpritePath) as TextureImporter;
-            if (importer != null)
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer)
             {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spriteBorder = Vector4.one * border;
+                importer.alphaIsTransparency = true;
+                // Small versions of the circles keep smooth edges.
+                importer.mipmapEnabled = border <= 0f;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.wrapMode = TextureWrapMode.Clamp;
                 importer.SaveAndReimport();
             }
 
-            return AssetDatabase.LoadAssetAtPath<Sprite>(RingSpritePath);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        /// <summary>Approximate hexagon distance from center (flat-top).</summary>
-        private static float HexagonDistance(Vector2 point)
+        /// <summary>Opacity of a ring with smooth edges. An inner radius of 0 gives a disc.</summary>
+        private static float Annulus(Vector2 point, float inner, float outer)
         {
-            float x = Mathf.Abs(point.x);
-            float y = Mathf.Abs(point.y);
-            return Mathf.Max(x * 0.8660254f + y * 0.5f, y);
+            float distance = point.magnitude;
+            float outside = Mathf.Clamp01(outer - distance + 0.5f);
+            return inner <= 0f ? outside : Mathf.Min(outside, Mathf.Clamp01(distance - inner + 0.5f));
+        }
+
+        /// <summary>Opacity of a 32-pixel square with 9-pixel round corners.</summary>
+        private static float RoundedSquare(Vector2 point)
+        {
+            const float half = 16f;
+            const float radius = 9f;
+            var corner = new Vector2(Mathf.Max(0f, Mathf.Abs(point.x) - half + radius), Mathf.Max(0f, Mathf.Abs(point.y) - half + radius));
+            return Mathf.Clamp01(radius - corner.magnitude + 0.5f);
         }
 
         private static Material EnsureRingMaterial()
@@ -188,48 +182,35 @@ namespace ReflecBeatSimulator.EditorTools
         }
 
         private static (GameObject tap, GameObject longNote, GameObject vertical, GameObject top, GameObject bigBang)
-            CreateNotePrefabs(Sprite ringSprite, Material ringMaterial)
+            CreateNotePrefabs(Sprite ringSprite, Sprite trailSprite, Material ringMaterial)
         {
-            GameObject tap = CreateSingleNotePrefab("TapNote", ringSprite, ringMaterial, DefaultVisualTheme.NoteTap);
-            GameObject longNote = CreateSingleNotePrefab("LongNote", ringSprite, ringMaterial, DefaultVisualTheme.NoteLong);
-            GameObject vertical = CreateSingleNotePrefab("VerticalNote", ringSprite, ringMaterial, DefaultVisualTheme.NoteVertical);
-            GameObject top = CreateSingleNotePrefab("TopNote", ringSprite, ringMaterial, DefaultVisualTheme.NoteTop);
-            GameObject bigBang = CreateSingleNotePrefab("BigBangNote", ringSprite, ringMaterial, DefaultVisualTheme.NoteBigBang);
+            GameObject tap = CreateSingleNotePrefab("TapNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteTap);
+            GameObject longNote = CreateSingleNotePrefab("LongNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteLong);
+            GameObject vertical = CreateSingleNotePrefab("VerticalNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteVertical);
+            GameObject top = CreateSingleNotePrefab("TopNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteTop);
+            GameObject bigBang = CreateSingleNotePrefab("BigBangNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteBigBang);
 
             return (tap, longNote, vertical, top, bigBang);
         }
 
-        private static GameObject CreateSingleNotePrefab(string name, Sprite sprite, Material material, Color color)
+        private static GameObject CreateSingleNotePrefab(string name, Sprite sprite, Sprite trailSprite, Material material, Color color)
         {
             var root = new GameObject(name);
             var renderer = root.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
-            renderer.material = material;
+            renderer.sharedMaterial = material;
             renderer.color = color;
-            root.AddComponent<NoteObject>();
+            // In front of the judgment line and of the trails.
+            renderer.sortingOrder = 2;
 
-            string path = $"{PrefabsPath}/{name}.prefab";
-            GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, path, out bool ok);
-            Object.DestroyImmediate(root);
-
-            if (!ok)
+            using (var so = new SerializedObject(root.AddComponent<NoteObject>()))
             {
-                Debug.LogError($"M1SceneBuilder: Failed to save {path}.");
-                return null;
+                so.FindProperty("_trailSprite").objectReferenceValue = trailSprite;
+                so.FindProperty("_trailMaterial").objectReferenceValue = material;
+                so.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            return savedPrefab;
-        }
-
-        private static GameObject CreateBeatMarkerPrefab(Sprite sprite)
-        {
-            var root = new GameObject("CalibrationBeatMarker");
-            var renderer = root.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.color = new Color(1f, 0.8f, 0.2f);
-            root.AddComponent<CalibrationBeatMarker>();
-
-            string path = $"{PrefabsPath}/CalibrationBeatMarker.prefab";
+            string path = $"{PrefabsPath}/{name}.prefab";
             GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, path, out bool ok);
             Object.DestroyImmediate(root);
 
@@ -245,8 +226,9 @@ namespace ReflecBeatSimulator.EditorTools
         private static void BuildGameplayScene(
             AudioClip clip,
             (GameObject tap, GameObject longNote, GameObject vertical, GameObject top, GameObject bigBang) notePrefabs,
-            Sprite sprite,
-            Font font)
+            Sprite hitRingSprite,
+            Material ringMaterial,
+            SceneUi ui)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
 
@@ -256,10 +238,11 @@ namespace ReflecBeatSimulator.EditorTools
             AudioSource audioSource = CreateAudioSource(clip);
             PlayfieldRenderer playfield = CreatePlayfield();
             TouchInput touchInput = CreateTouchInput();
-            HitFeedbackEffect hitFeedback = CreateHitFeedback();
-            (GameplayUI gameplayUi, GameObject canvas) = CreateGameplayUI(font);
-            ResultsUI resultsUi = CreateResultsUI(canvas, sprite, font);
-            DuelUI duelUi = CreateDuelUI(canvas, sprite, font);
+            HitFeedbackEffect hitFeedback = CreateHitFeedback(hitRingSprite, ringMaterial);
+            GameObject canvas = CreateCanvas("Canvas");
+            GameplayUI gameplayUi = ui.CreateGameplay(canvas);
+            DuelUI duelUi = ui.CreateDuel(canvas);
+            ResultsUI resultsUi = ui.CreateResults(canvas);
             CreateGameController(audioSource, clip, playfield, touchInput, notePrefabs, gameplayUi, resultsUi, duelUi, hitFeedback);
             CreateEventSystem();
 
@@ -267,7 +250,7 @@ namespace ReflecBeatSimulator.EditorTools
                 Debug.LogWarning("M1SceneBuilder: Failed to save GameplayScene.");
         }
 
-        private static void BuildCalibrationScene(AudioClip clip, GameObject beatMarkerPrefab, Sprite sprite, Font font)
+        private static void BuildCalibrationScene(AudioClip clip, SceneUi ui)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
 
@@ -275,8 +258,7 @@ namespace ReflecBeatSimulator.EditorTools
             CreateTransitionManager();
             CreateApplicationBootstrapper();
             AudioSource audioSource = CreateAudioSource(clip);
-            CalibrationBeatMarker marker = CreateBeatMarkerInstance(beatMarkerPrefab);
-            CalibrationUI calibrationUi = CreateCalibrationUI(sprite, font);
+            (CalibrationUI calibrationUi, CalibrationBeatMarker marker) = ui.CreateCalibration(CreateCanvas("Canvas"));
             CreateCalibrationController(audioSource, clip, calibrationUi, marker);
             CreateEventSystem();
 
@@ -293,7 +275,7 @@ namespace ReflecBeatSimulator.EditorTools
             var camera = go.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = menuScene
-                ? DefaultVisualTheme.MenuBackgroundDeep
+                ? DefaultVisualTheme.MenuBackground
                 : DefaultVisualTheme.Background;
             camera.orthographic = true;
             camera.orthographicSize = 5f;
@@ -343,13 +325,10 @@ namespace ReflecBeatSimulator.EditorTools
             return go.AddComponent<TouchInput>();
         }
 
-        private static HitFeedbackEffect CreateHitFeedback()
+        private static HitFeedbackEffect CreateHitFeedback(Sprite ringSprite, Material ringMaterial)
         {
             var go = new GameObject("HitFeedbackEffect");
             var effect = go.AddComponent<HitFeedbackEffect>();
-
-            Sprite ringSprite = AssetDatabase.LoadAssetAtPath<Sprite>(RingSpritePath);
-            Material ringMaterial = AssetDatabase.LoadAssetAtPath<Material>(RingMaterialPath);
 
             using (var so = new SerializedObject(effect))
             {
@@ -394,233 +373,7 @@ namespace ReflecBeatSimulator.EditorTools
             }
         }
 
-        private static (GameplayUI ui, GameObject canvas) CreateGameplayUI(Font font)
-        {
-            GameObject canvas = CreateCanvas("Canvas");
-
-            var scoreText = CreateUiText(canvas, "ScoreText", "Rate: 0.00%",
-                new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -20f), new Vector2(400f, 60f), 36, TextAnchor.UpperLeft, font);
-
-            var comboText = CreateUiText(canvas, "ComboText", "Combo: 0",
-                new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -80f), new Vector2(300f, 60f), 36, TextAnchor.UpperLeft, font);
-
-            var judgmentText = CreateUiText(canvas, "JudgmentText", "",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 80f), new Vector2(400f, 100f), 64, TextAnchor.LowerCenter, font);
-            judgmentText.gameObject.SetActive(false);
-
-            var uiGo = new GameObject("GameplayUI");
-            uiGo.transform.SetParent(canvas.transform, false);
-            var ui = uiGo.AddComponent<GameplayUI>();
-
-            using (var so = new SerializedObject(ui))
-            {
-                so.FindProperty("_scoreText").objectReferenceValue = scoreText;
-                so.FindProperty("_comboText").objectReferenceValue = comboText;
-                so.FindProperty("_judgmentText").objectReferenceValue = judgmentText;
-                so.ApplyModifiedProperties();
-            }
-
-            return (ui, canvas);
-        }
-
-        private static ResultsUI CreateResultsUI(GameObject canvas, Sprite sprite, Font font)
-        {
-            var panel = CreateUiPanel(canvas, "ResultsPanel",
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(800f, 400f), sprite);
-            panel.SetActive(false);
-
-            panel.AddComponent<CanvasGroup>();
-            var panelFade = panel.AddComponent<PanelFadeSlide>();
-
-            var resultText = CreateUiText(panel, "ResultText", "",
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(700f, 300f), 32, TextAnchor.MiddleCenter, font);
-
-            var ui = panel.AddComponent<ResultsUI>();
-            using (var so = new SerializedObject(ui))
-            {
-                so.FindProperty("_panel").objectReferenceValue = panel;
-                so.FindProperty("_panelFade").objectReferenceValue = panelFade;
-                so.FindProperty("_resultText").objectReferenceValue = resultText;
-                so.ApplyModifiedProperties();
-            }
-
-            return ui;
-        }
-
-        private static DuelUI CreateDuelUI(GameObject canvas, Sprite sprite, Font font)
-        {
-            var panel = CreateUiPanel(canvas, "DuelPanel",
-                new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-220f, -180f), new Vector2(400f, 320f), sprite);
-            panel.GetComponent<Image>().color = DefaultVisualTheme.PanelSurface;
-
-            Text playerHpText = CreateUiText(panel, "PlayerHpText", "Player HP: 100/100",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -20f), new Vector2(380f, 40f), 24, TextAnchor.UpperCenter, font);
-            Slider playerHpBar = CreateSlider(panel, "PlayerHpBar",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -60f), new Vector2(360f, 30f), sprite, DefaultVisualTheme.PlayerHpFill);
-
-            Text rivalHpText = CreateUiText(panel, "RivalHpText", "Rival HP: 100/100",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -100f), new Vector2(380f, 40f), 24, TextAnchor.UpperCenter, font);
-            Slider rivalHpBar = CreateSlider(panel, "RivalHpBar",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -140f), new Vector2(360f, 30f), sprite, DefaultVisualTheme.RivalHpFill);
-
-            Text gaugeText = CreateUiText(panel, "GaugeText", "Gauge: 0/100",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -180f), new Vector2(380f, 40f), 24, TextAnchor.UpperCenter, font);
-            Slider gaugeBar = CreateSlider(panel, "GaugeBar",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -220f), new Vector2(360f, 30f), sprite, DefaultVisualTheme.GaugeFill);
-
-            Button reflectButton = CreateButton(panel, "ReflectButton", "Reflect",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 50f), new Vector2(200f, 60f), sprite, font);
-
-            var ui = panel.AddComponent<DuelUI>();
-            using (var so = new SerializedObject(ui))
-            {
-                so.FindProperty("_playerHpBar").objectReferenceValue = playerHpBar;
-                so.FindProperty("_rivalHpBar").objectReferenceValue = rivalHpBar;
-                so.FindProperty("_gaugeBar").objectReferenceValue = gaugeBar;
-                so.FindProperty("_reflectButton").objectReferenceValue = reflectButton;
-                so.FindProperty("_playerHpText").objectReferenceValue = playerHpText;
-                so.FindProperty("_rivalHpText").objectReferenceValue = rivalHpText;
-                so.FindProperty("_gaugeText").objectReferenceValue = gaugeText;
-                so.ApplyModifiedProperties();
-            }
-
-            panel.SetActive(true);
-            return ui;
-        }
-
-        private static Slider CreateSlider(
-            GameObject parent,
-            string name,
-            Vector2 anchorMin,
-            Vector2 anchorMax,
-            Vector2 anchoredPosition,
-            Vector2 sizeDelta,
-            Sprite sprite,
-            Color fillColor)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent.transform, false);
-
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.anchoredPosition = anchoredPosition;
-            rt.sizeDelta = sizeDelta;
-
-            var background = go.AddComponent<Image>();
-            background.sprite = sprite;
-            background.color = DefaultVisualTheme.SliderTrack;
-
-            var fillGo = new GameObject("Fill", typeof(RectTransform));
-            fillGo.transform.SetParent(go.transform, false);
-            var fillRt = fillGo.GetComponent<RectTransform>();
-            fillRt.anchorMin = Vector2.zero;
-            fillRt.anchorMax = Vector2.one;
-            fillRt.pivot = new Vector2(0f, 0.5f);
-            fillRt.anchoredPosition = Vector2.zero;
-            fillRt.sizeDelta = Vector2.zero;
-
-            var fillImage = fillGo.AddComponent<Image>();
-            fillImage.sprite = sprite;
-            fillImage.color = fillColor;
-
-            var slider = go.AddComponent<Slider>();
-            slider.fillRect = fillRt;
-            slider.targetGraphic = fillImage;
-            slider.direction = Slider.Direction.LeftToRight;
-            slider.minValue = 0f;
-            slider.maxValue = 1f;
-            slider.value = 1f;
-
-            return slider;
-        }
-
-        private static CalibrationBeatMarker CreateBeatMarkerInstance(GameObject prefab)
-        {
-            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            instance.name = "CalibrationBeatMarker";
-            return instance.GetComponent<CalibrationBeatMarker>();
-        }
-
-        private static CalibrationUI CreateCalibrationUI(Sprite sprite, Font font)
-        {
-            GameObject canvas = CreateCanvas("Canvas");
-
-            var instruction = CreateUiText(canvas, "InstructionText", "Tap the beat when you hear the click.",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -50f), new Vector2(1200f, 80f), 36, TextAnchor.UpperCenter, font);
-
-            var lastDelta = CreateUiText(canvas, "LastDeltaText", "Last: --",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -150f), new Vector2(600f, 60f), 36, TextAnchor.UpperCenter, font);
-
-            var average = CreateUiText(canvas, "AverageText", "Average: --",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -220f), new Vector2(600f, 60f), 36, TextAnchor.UpperCenter, font);
-
-            var storedOffset = CreateUiText(canvas, "StoredOffsetText", "Stored offset: --",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -290f), new Vector2(600f, 60f), 32, TextAnchor.UpperCenter, font);
-
-            Button nudgeDownButton = CreateButton(canvas, "NudgeDownButton", "-5 ms",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-140f, -360f), new Vector2(160f, 60f), sprite, font);
-
-            Button nudgeUpButton = CreateButton(canvas, "NudgeUpButton", "+5 ms",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(140f, -360f), new Vector2(160f, 60f), sprite, font);
-
-            var doneGroup = CreateUiPanel(canvas, "DoneGroup",
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(600f, 200f), sprite);
-            doneGroup.SetActive(false);
-            doneGroup.AddComponent<CanvasGroup>();
-            var donePanelFade = doneGroup.AddComponent<PanelFadeSlide>();
-
-            Button retryButton = CreateButton(doneGroup, "RetryButton", "Retry",
-                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(-120f, 0f), new Vector2(180f, 80f), sprite, font);
-
-            Button doneButton = CreateButton(doneGroup, "DoneButton", "Done",
-                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(120f, 0f), new Vector2(180f, 80f), sprite, font);
-
-            var uiGo = new GameObject("CalibrationUI");
-            uiGo.transform.SetParent(canvas.transform, false);
-            var ui = uiGo.AddComponent<CalibrationUI>();
-
-            using (var so = new SerializedObject(ui))
-            {
-                so.FindProperty("_instructionText").objectReferenceValue = instruction;
-                so.FindProperty("_lastDeltaText").objectReferenceValue = lastDelta;
-                so.FindProperty("_averageText").objectReferenceValue = average;
-                so.FindProperty("_storedOffsetText").objectReferenceValue = storedOffset;
-                so.FindProperty("_doneGroup").objectReferenceValue = doneGroup;
-                so.FindProperty("_donePanelFade").objectReferenceValue = donePanelFade;
-                so.FindProperty("_retryButton").objectReferenceValue = retryButton;
-                so.FindProperty("_doneButton").objectReferenceValue = doneButton;
-                so.FindProperty("_nudgeUpButton").objectReferenceValue = nudgeUpButton;
-                so.FindProperty("_nudgeDownButton").objectReferenceValue = nudgeDownButton;
-                so.ApplyModifiedProperties();
-            }
-
-            return ui;
-        }
-
-        private static void BuildChartSelectScene(Sprite sprite, Font font)
+        private static void BuildChartSelectScene(SceneUi sceneUi)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
 
@@ -628,64 +381,7 @@ namespace ReflecBeatSimulator.EditorTools
             CreateTransitionManager();
             CreateApplicationBootstrapper();
 
-            GameObject canvas = CreateCanvas("Canvas");
-
-            Text titleText = CreateUiText(canvas, "TitleText", "Select Chart",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -60f), new Vector2(1200f, 80f), 48, TextAnchor.UpperCenter, font);
-
-            Toggle autoplayToggle = CreateToggle(canvas, "AutoplayToggle", "Autoplay",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-520f, -160f), new Vector2(280f, 60f), sprite, font);
-
-            Toggle syncCheckToggle = CreateToggle(canvas, "SyncCheckToggle", "Sync Check",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-170f, -160f), new Vector2(280f, 60f), sprite, font);
-
-            Toggle hideRivalToggle = CreateToggle(canvas, "HideRivalToggle", "Hide Rival",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(180f, -160f), new Vector2(280f, 60f), sprite, font);
-
-            Button calibrateButton = CreateButton(canvas, "CalibrateButton", "Calibrate",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(520f, -160f), new Vector2(200f, 60f), sprite, font);
-
-            (Text approachLabel, Button approachPrev, Button approachNext) = CreateStepper(canvas, "ApproachStepper", "Approach: 1.00s",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -240f), new Vector2(360f, 60f), sprite, font);
-
-            (GameObject scrollView, Transform content) = CreateScrollView(canvas,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -300f), new Vector2(1400f, 700f), sprite);
-
-            var scrollRectTransform = scrollView.GetComponent<RectTransform>();
-            scrollRectTransform.anchorMin = Vector2.zero;
-            scrollRectTransform.anchorMax = Vector2.one;
-            scrollRectTransform.anchoredPosition = Vector2.zero;
-            scrollRectTransform.sizeDelta = Vector2.zero;
-            scrollRectTransform.offsetMin = new Vector2(40f, 40f);
-            scrollRectTransform.offsetMax = new Vector2(-40f, -300f);
-
-            GameObject buttonPrefab = CreateChartButtonPrefab(sprite, font);
-
-            var uiGo = new GameObject("ChartSelectUI");
-            uiGo.transform.SetParent(canvas.transform, false);
-            var ui = uiGo.AddComponent<ChartSelectUI>();
-
-            using (var so = new SerializedObject(ui))
-            {
-                so.FindProperty("_titleText").objectReferenceValue = titleText;
-                so.FindProperty("_content").objectReferenceValue = content;
-                so.FindProperty("_chartButtonPrefab").objectReferenceValue = buttonPrefab;
-                so.FindProperty("_autoplayToggle").objectReferenceValue = autoplayToggle;
-                so.FindProperty("_syncCheckToggle").objectReferenceValue = syncCheckToggle;
-                so.FindProperty("_hideRivalToggle").objectReferenceValue = hideRivalToggle;
-                so.FindProperty("_calibrateButton").objectReferenceValue = calibrateButton;
-                so.FindProperty("_approachTimeLabel").objectReferenceValue = approachLabel;
-                so.FindProperty("_approachTimePrevButton").objectReferenceValue = approachPrev;
-                so.FindProperty("_approachTimeNextButton").objectReferenceValue = approachNext;
-                so.ApplyModifiedProperties();
-            }
+            ChartSelectUI ui = sceneUi.CreateChartSelect(CreateCanvas("Canvas"), $"{PrefabsPath}/ChartButton.prefab");
 
             var controllerGo = new GameObject("ChartSelectController");
             var controller = controllerGo.AddComponent<ChartSelectController>();
@@ -702,212 +398,6 @@ namespace ReflecBeatSimulator.EditorTools
 
             if (!EditorSceneManager.SaveScene(scene, $"{ScenesPath}/ChartSelectScene.unity"))
                 Debug.LogWarning("M1SceneBuilder: Failed to save ChartSelectScene.");
-        }
-
-        private static (GameObject scrollView, Transform content) CreateScrollView(
-            GameObject parent,
-            Vector2 anchorMin,
-            Vector2 anchorMax,
-            Vector2 anchoredPosition,
-            Vector2 sizeDelta,
-            Sprite sprite)
-        {
-            var go = new GameObject("ScrollView", typeof(RectTransform));
-            go.transform.SetParent(parent.transform, false);
-
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.anchoredPosition = anchoredPosition;
-            rt.sizeDelta = sizeDelta;
-
-            var scrollRect = go.AddComponent<ScrollRect>();
-            scrollRect.horizontal = false;
-            scrollRect.vertical = true;
-            scrollRect.movementType = ScrollRect.MovementType.Clamped;
-
-            var viewport = CreateUiPanel(go, "Viewport",
-                Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero, sprite);
-            viewport.AddComponent<Mask>().showMaskGraphic = false;
-
-            var viewportImage = viewport.GetComponent<Image>();
-            if (viewportImage != null)
-                viewportImage.color = new Color(0f, 0f, 0f, 0.3f);
-
-            var viewportRt = viewport.GetComponent<RectTransform>();
-            viewportRt.offsetMin = Vector2.zero;
-            viewportRt.offsetMax = Vector2.zero;
-
-            var content = new GameObject("Content", typeof(RectTransform));
-            content.transform.SetParent(viewport.transform, false);
-
-            var contentRt = content.GetComponent<RectTransform>();
-            contentRt.anchorMin = new Vector2(0f, 1f);
-            contentRt.anchorMax = Vector2.one;
-            contentRt.pivot = new Vector2(0.5f, 1f);
-            contentRt.anchoredPosition = Vector2.zero;
-            contentRt.sizeDelta = new Vector2(0f, 0f);
-
-            var layoutGroup = content.AddComponent<VerticalLayoutGroup>();
-            layoutGroup.padding = new RectOffset(20, 20, 20, 20);
-            layoutGroup.spacing = 20f;
-            layoutGroup.childAlignment = TextAnchor.UpperCenter;
-            layoutGroup.childControlWidth = true;
-            layoutGroup.childControlHeight = true;
-            layoutGroup.childForceExpandWidth = true;
-            layoutGroup.childForceExpandHeight = false;
-
-            content.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            scrollRect.viewport = viewportRt;
-            scrollRect.content = contentRt;
-
-            return (go, content.transform);
-        }
-
-        private static GameObject CreateChartButtonPrefab(Sprite sprite, Font font)
-        {
-            var root = new GameObject("ChartButtonPrefab", typeof(RectTransform));
-
-            var rt = root.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(1200f, 110f);
-
-            var image = root.AddComponent<Image>();
-            image.sprite = sprite;
-            image.color = DefaultVisualTheme.ChartCard;
-
-            var button = root.AddComponent<Button>();
-            button.targetGraphic = image;
-
-            root.AddComponent<ButtonScaleEffect>();
-
-            Text titleText = CreateUiText(root, "TitleText", "Title",
-                new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -10f), new Vector2(760f, 50f), 30, TextAnchor.UpperLeft, font);
-            titleText.rectTransform.pivot = new Vector2(0f, 1f);
-
-            Text artistText = CreateUiText(root, "ArtistText", "Artist",
-                new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(20f, 10f), new Vector2(760f, 40f), 24, TextAnchor.LowerLeft, font);
-            artistText.rectTransform.pivot = new Vector2(0f, 0f);
-
-            Text difficultyText = CreateUiText(root, "DifficultyText", "Difficulty",
-                new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-20f, -10f), new Vector2(280f, 40f), 24, TextAnchor.UpperRight, font);
-            difficultyText.rectTransform.pivot = new Vector2(1f, 1f);
-
-            Text bestText = CreateUiText(root, "BestText", "Best",
-                new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-20f, 10f), new Vector2(280f, 40f), 22, TextAnchor.LowerRight, font);
-            bestText.rectTransform.pivot = new Vector2(1f, 0f);
-
-            string path = $"{PrefabsPath}/ChartButton.prefab";
-            GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, path, out bool ok);
-            Object.DestroyImmediate(root);
-
-            if (!ok)
-            {
-                Debug.LogError($"M1SceneBuilder: Failed to save {path}.");
-                return null;
-            }
-
-            return savedPrefab;
-        }
-
-        private static Toggle CreateToggle(
-            GameObject parent,
-            string name,
-            string label,
-            Vector2 anchorMin,
-            Vector2 anchorMax,
-            Vector2 anchoredPosition,
-            Vector2 sizeDelta,
-            Sprite sprite,
-            Font font)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent.transform, false);
-
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.anchoredPosition = anchoredPosition;
-            rt.sizeDelta = sizeDelta;
-
-            var background = new GameObject("Background", typeof(RectTransform));
-            background.transform.SetParent(go.transform, false);
-            var bgRt = background.GetComponent<RectTransform>();
-            bgRt.anchorMin = new Vector2(0f, 0.5f);
-            bgRt.anchorMax = new Vector2(0f, 0.5f);
-            bgRt.pivot = new Vector2(0f, 0.5f);
-            bgRt.anchoredPosition = new Vector2(0f, 0f);
-            bgRt.sizeDelta = new Vector2(50f, 50f);
-
-            var bgImage = background.AddComponent<Image>();
-            bgImage.sprite = sprite;
-            bgImage.color = Color.white;
-
-            var checkmark = new GameObject("Checkmark", typeof(RectTransform));
-            checkmark.transform.SetParent(background.transform, false);
-            var cmRt = checkmark.GetComponent<RectTransform>();
-            cmRt.anchorMin = Vector2.zero;
-            cmRt.anchorMax = Vector2.one;
-            cmRt.sizeDelta = Vector2.zero;
-
-            var cmImage = checkmark.AddComponent<Image>();
-            cmImage.sprite = sprite;
-            cmImage.color = new Color(0.2f, 0.8f, 0.2f);
-
-            var labelText = CreateUiText(go, "Label", label,
-                new Vector2(0f, 0f), new Vector2(1f, 1f),
-                Vector2.zero, Vector2.zero, 28, TextAnchor.MiddleLeft, font);
-            labelText.rectTransform.offsetMin = new Vector2(60f, 0f);
-            labelText.rectTransform.offsetMax = new Vector2(-10f, 0f);
-
-            var toggle = go.AddComponent<Toggle>();
-            toggle.targetGraphic = bgImage;
-            toggle.graphic = cmImage;
-            toggle.isOn = false;
-
-            return toggle;
-        }
-
-        private static (Text label, Button prevButton, Button nextButton) CreateStepper(
-            GameObject parent,
-            string name,
-            string initialLabel,
-            Vector2 anchorMin,
-            Vector2 anchorMax,
-            Vector2 anchoredPosition,
-            Vector2 sizeDelta,
-            Sprite sprite,
-            Font font)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent.transform, false);
-
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.anchoredPosition = anchoredPosition;
-            rt.sizeDelta = sizeDelta;
-
-            Button prevButton = CreateButton(go, "PrevButton", "<",
-                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(0f, 0f), new Vector2(60f, 60f), sprite, font);
-
-            Button nextButton = CreateButton(go, "NextButton", ">",
-                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(0f, 0f), new Vector2(60f, 60f), sprite, font);
-
-            Text label = CreateUiText(go, "Label", initialLabel,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(sizeDelta.x - 140f, 60f), 30, TextAnchor.MiddleCenter, font);
-            label.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            label.raycastTarget = false;
-
-            return (label, prevButton, nextButton);
         }
 
         private static void CreateCalibrationController(
@@ -941,103 +431,6 @@ namespace ReflecBeatSimulator.EditorTools
 
             go.AddComponent<GraphicRaycaster>();
             return go;
-        }
-
-        private static Text CreateUiText(
-            GameObject parent,
-            string name,
-            string text,
-            Vector2 anchorMin,
-            Vector2 anchorMax,
-            Vector2 anchoredPosition,
-            Vector2 sizeDelta,
-            int fontSize,
-            TextAnchor alignment,
-            Font font)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent.transform, false);
-
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.anchoredPosition = anchoredPosition;
-            rt.sizeDelta = sizeDelta;
-
-            var t = go.AddComponent<Text>();
-            t.text = text;
-            t.fontSize = fontSize;
-            t.color = DefaultVisualTheme.TextPrimary;
-            t.alignment = alignment;
-            t.raycastTarget = false;
-            if (font != null)
-                t.font = font;
-
-            return t;
-        }
-
-        private static GameObject CreateUiPanel(
-            GameObject parent,
-            string name,
-            Vector2 anchorMin,
-            Vector2 anchorMax,
-            Vector2 anchoredPosition,
-            Vector2 sizeDelta,
-            Sprite sprite)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent.transform, false);
-
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.anchoredPosition = anchoredPosition;
-            rt.sizeDelta = sizeDelta;
-
-            var image = go.AddComponent<Image>();
-            image.sprite = sprite;
-            image.color = DefaultVisualTheme.PanelSurface;
-
-            return go;
-        }
-
-        private static Button CreateButton(
-            GameObject parent,
-            string name,
-            string label,
-            Vector2 anchorMin,
-            Vector2 anchorMax,
-            Vector2 anchoredPosition,
-            Vector2 sizeDelta,
-            Sprite sprite,
-            Font font)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent.transform, false);
-
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.anchoredPosition = anchoredPosition;
-            rt.sizeDelta = sizeDelta;
-
-            var image = go.AddComponent<Image>();
-            image.sprite = sprite;
-            image.color = DefaultVisualTheme.ButtonSurface;
-
-            var button = go.AddComponent<Button>();
-            button.targetGraphic = image;
-
-            go.AddComponent<ButtonScaleEffect>();
-
-            var labelText = CreateUiText(go, "Text", label,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, sizeDelta, 28, TextAnchor.MiddleCenter, font);
-            labelText.rectTransform.anchorMin = Vector2.zero;
-            labelText.rectTransform.anchorMax = Vector2.one;
-            labelText.rectTransform.sizeDelta = Vector2.zero;
-
-            return button;
         }
 
         private static void CreateEventSystem()

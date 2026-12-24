@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace ReflecBeatSimulator.UI
 {
-    /// <summary>Cinematic soft-card chart-select list and option toggles.</summary>
+    /// <summary>Song list, play settings, and the Play button. A tap on a song selects it.</summary>
     public sealed class ChartSelectUI : MonoBehaviour
     {
         [SerializeField] private Text _titleText;
@@ -18,6 +18,8 @@ namespace ReflecBeatSimulator.UI
         [SerializeField] private Toggle _syncCheckToggle;
         [SerializeField] private Toggle _hideRivalToggle;
         [SerializeField] private Button _calibrateButton;
+        [SerializeField] private Button _playButton;
+        [SerializeField] private Text _playLabel;
         [SerializeField] private Text _approachTimeLabel;
         [SerializeField] private Button _approachTimePrevButton;
         [SerializeField] private Button _approachTimeNextButton;
@@ -25,8 +27,12 @@ namespace ReflecBeatSimulator.UI
         [SerializeField] private CanvasGroup _rootCanvasGroup;
 
         private readonly List<GameObject> _buttons = new List<GameObject>();
+        private readonly List<string> _titles = new List<string>();
         private int _approachTimeIndex;
+        private int _selected = -1;
+        private bool _interactable = true;
 
+        /// <summary>Fired with the index of the selected song when the player presses Play.</summary>
         public event Action<int> OnChartSelected;
         public event Action OnCalibrate;
 
@@ -48,13 +54,19 @@ namespace ReflecBeatSimulator.UI
         private void Awake()
         {
             EnsureRootFade();
-            ApplyCinematicMenu();
+            BindToggleValue(_autoplayToggle);
+            BindToggleValue(_syncCheckToggle);
+            BindToggleValue(_hideRivalToggle);
+            UpdatePlayButton();
         }
 
         private void Start()
         {
             ApplySettings(SettingsStore.Load());
             UpdateApproachTimeLabel();
+
+            if (_playButton != null)
+                _playButton.onClick.AddListener(PlaySelected);
 
             if (_calibrateButton != null)
                 _calibrateButton.onClick.AddListener(() => OnCalibrate?.Invoke());
@@ -70,6 +82,9 @@ namespace ReflecBeatSimulator.UI
 
         private void OnDestroy()
         {
+            if (_playButton != null)
+                _playButton.onClick.RemoveAllListeners();
+
             if (_calibrateButton != null)
                 _calibrateButton.onClick.RemoveAllListeners();
 
@@ -125,10 +140,7 @@ namespace ReflecBeatSimulator.UI
         private void UpdateApproachTimeLabel()
         {
             if (_approachTimeLabel != null)
-            {
-                _approachTimeLabel.text = $"Approach: {ApproachTime:0.00}s";
-                _approachTimeLabel.color = DefaultVisualTheme.MenuText;
-            }
+                _approachTimeLabel.text = $"{ApproachTime:0.00} s";
         }
 
         public void SetTitle(string title)
@@ -152,6 +164,9 @@ namespace ReflecBeatSimulator.UI
             }
 
             _buttons.Clear();
+            _titles.Clear();
+            _selected = -1;
+            UpdatePlayButton();
         }
 
         public void AddButton(string title, string artist, string difficulty, string best, int index)
@@ -171,47 +186,83 @@ namespace ReflecBeatSimulator.UI
             GameObject button = Instantiate(_chartButtonPrefab, _content, false);
             button.name = $"ChartButton_{index}";
 
-            SetButtonText(button, "TitleText", title, DefaultVisualTheme.MenuText, 30, FontStyle.Bold);
-            SetButtonText(button, "ArtistText", artist, DefaultVisualTheme.MenuTextMuted, 22, FontStyle.Normal);
-            SetButtonText(button, "DifficultyText", difficulty, DefaultVisualTheme.MenuAccent, 22, FontStyle.Bold);
-            SetButtonText(button, "BestText", best, DefaultVisualTheme.MenuAccentAlt, 20, FontStyle.Normal);
-            UiChrome.StyleChartCard(button);
+            SetButtonText(button, "TitleText", title);
+            SetButtonText(button, "ArtistText", artist);
+            SetButtonText(button, "DifficultyText", difficulty);
+            SetButtonText(button, "BestText", best);
 
             var buttonComponent = button.GetComponent<Button>();
             if (buttonComponent != null)
             {
                 int capturedIndex = index;
-                buttonComponent.onClick.AddListener(() => OnChartSelected?.Invoke(capturedIndex));
+                buttonComponent.onClick.AddListener(() => Select(capturedIndex));
             }
 
             _buttons.Add(button);
+            _titles.Add(title);
+            if (index >= 0 && _selected < 0)
+                Select(index);
+            else
+                ShowSelected(button, false);
+
             StartCoroutine(FadeInCard(button, index));
         }
 
-        private static void SetButtonText(
-            GameObject button,
-            string childName,
-            string text,
-            Color color,
-            int fontSize,
-            FontStyle style)
+        /// <summary>Selects a song and highlights its card. The first song is selected at the start.</summary>
+        public void Select(int index)
+        {
+            if (index < 0 || index >= _buttons.Count)
+                return;
+
+            _selected = index;
+            for (int i = 0; i < _buttons.Count; i++)
+                ShowSelected(_buttons[i], i == index);
+
+            UpdatePlayButton();
+        }
+
+        private void PlaySelected()
+        {
+            if (_selected >= 0)
+                OnChartSelected?.Invoke(_selected);
+        }
+
+        private void UpdatePlayButton()
+        {
+            bool hasSong = _selected >= 0;
+            if (_playButton != null)
+                _playButton.interactable = hasSong && _interactable;
+
+            if (_playLabel != null)
+                _playLabel.text = hasSong ? $"Play {_titles[_selected]}" : "Play";
+        }
+
+        private static void ShowSelected(GameObject card, bool selected)
+        {
+            if (card == null)
+                return;
+
+            var image = card.GetComponent<Image>();
+            if (image != null)
+                image.color = selected ? DefaultVisualTheme.SurfaceSelected : DefaultVisualTheme.Surface;
+
+            Transform strip = card.transform.Find("SelectedStrip");
+            if (strip != null)
+                strip.gameObject.SetActive(selected);
+        }
+
+        private static void SetButtonText(GameObject button, string childName, string text)
         {
             Transform child = button.transform.Find(childName);
-            if (child == null)
-                return;
-
-            var label = child.GetComponent<Text>();
-            if (label == null)
-                return;
-
-            label.text = text ?? string.Empty;
-            label.color = color;
-            label.fontSize = fontSize;
-            label.fontStyle = style;
+            if (child != null && child.TryGetComponent(out Text label))
+                label.text = text ?? string.Empty;
         }
 
         public void SetInteractable(bool interactable)
         {
+            _interactable = interactable;
+            UpdatePlayButton();
+
             foreach (GameObject button in _buttons)
             {
                 if (button == null)
@@ -257,43 +308,24 @@ namespace ReflecBeatSimulator.UI
             _rootFade.Show();
         }
 
-        private void ApplyCinematicMenu()
-        {
-            Canvas canvas = GetComponentInParent<Canvas>();
-            UiChrome.EnsureMenuBackdrop(canvas);
-
-            Camera cam = Camera.main;
-            if (cam != null)
-                cam.backgroundColor = DefaultVisualTheme.MenuBackgroundDeep;
-
-            if (_titleText != null)
-            {
-                _titleText.color = DefaultVisualTheme.MenuText;
-                _titleText.fontStyle = FontStyle.Bold;
-                _titleText.fontSize = Mathf.Max(_titleText.fontSize, 48);
-                UiChrome.ApplyHeaderBanner(canvas != null ? canvas.gameObject : gameObject, "MUSIC SELECT", _titleText.font);
-                _titleText.gameObject.SetActive(false);
-            }
-
-            if (_approachTimeLabel != null)
-                _approachTimeLabel.color = DefaultVisualTheme.MenuText;
-
-            UiChrome.StyleMenuButton(_calibrateButton, accent: true);
-            UiChrome.StyleMenuButton(_approachTimePrevButton);
-            UiChrome.StyleMenuButton(_approachTimeNextButton);
-            ApplyToggleTheme(_autoplayToggle);
-            ApplyToggleTheme(_syncCheckToggle);
-            ApplyToggleTheme(_hideRivalToggle);
-        }
-
-        private static void ApplyToggleTheme(Toggle toggle)
+        /// <summary>Shows On or Off at the end of a settings row.</summary>
+        private static void BindToggleValue(Toggle toggle)
         {
             if (toggle == null)
                 return;
 
-            var label = toggle.GetComponentInChildren<Text>();
-            if (label != null)
-                label.color = DefaultVisualTheme.MenuText;
+            Transform child = toggle.transform.Find("Value");
+            if (child == null || !child.TryGetComponent(out Text value))
+                return;
+
+            void Refresh(bool isOn)
+            {
+                value.text = isOn ? "On" : "Off";
+                value.color = isOn ? DefaultVisualTheme.Accent : DefaultVisualTheme.TextPrimary;
+            }
+
+            toggle.onValueChanged.AddListener(Refresh);
+            Refresh(toggle.isOn);
         }
 
         private IEnumerator FadeInCard(GameObject button, int index)

@@ -17,7 +17,7 @@ New here? For the set-up, how to play, and your first chart, start with the root
 
 ## Prototype status
 
-This is a fan-made homage inspired by Konami's Reflec Beat gameplay *concept*. Presentation uses an **original default visual identity** (palette, hex notes, framed playfield, panel borders, session transitions) — not Konami art, fonts, or UI clones. Multi-theme packs remain deferred.
+This is a fan-made homage inspired by Konami's Reflec Beat gameplay *concept*. Presentation uses an **original default visual identity** ("Afterimage": dark surfaces, round notes, and trails of light) — not Konami art, fonts, or UI clones. Multi-theme packs remain deferred.
 
 **Content rule:** there is no official Konami chart/audio pack to load. Charts must be original or freely licensed (`*.rbchart.json` + audio in a chart folder). Thumbnails are a future chart-select enhancement; see [`authoring.md`](./authoring.md).
 

@@ -67,6 +67,10 @@ namespace ReflecBeatSimulator.UI
         /// <summary>Hides the panel with a fade+slide animation.</summary>
         public void Hide(bool immediate = false)
         {
+            // An inactive panel is already hidden, and cannot run the animation.
+            if (!gameObject.activeInHierarchy)
+                return;
+
             Tween(0f, _hiddenOffset, immediate, () => gameObject.SetActive(false));
         }
 

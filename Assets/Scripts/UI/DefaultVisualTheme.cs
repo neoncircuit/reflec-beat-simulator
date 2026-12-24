@@ -4,76 +4,54 @@ using UnityEngine;
 namespace ReflecBeatSimulator.UI
 {
     /// <summary>
-    /// Original default presentation: soft cinematic menus + dark neon play arena.
-    /// One fixed look — not a runtime skin switcher and not a Konami clone.
+    /// The "Afterimage" look: dark surfaces, and moving objects that leave a trail of light.
+    /// One fixed look, not a runtime skin switcher. The scene builder puts these colors into
+    /// the scenes, so build the scenes again after a change.
     /// </summary>
     public static class DefaultVisualTheme
     {
-        // --- Menu / soft-card (Chart Select, Results, Calibration) ---
-        public static readonly Color MenuBackground = new Color(0.93f, 0.95f, 0.98f, 1f);
-        public static readonly Color MenuBackgroundDeep = new Color(0.82f, 0.88f, 0.95f, 1f);
-        public static readonly Color MenuCard = new Color(1f, 1f, 1f, 0.94f);
-        public static readonly Color MenuCardAlt = new Color(0.97f, 0.98f, 1f, 0.96f);
-        public static readonly Color MenuShadow = new Color(0.20f, 0.28f, 0.40f, 0.22f);
-        public static readonly Color MenuBorder = new Color(0.45f, 0.75f, 0.95f, 0.85f);
-        public static readonly Color MenuBorderGlow = new Color(0.55f, 0.85f, 1f, 0.35f);
-        public static readonly Color MenuText = new Color(0.18f, 0.22f, 0.28f, 1f);
-        public static readonly Color MenuTextMuted = new Color(0.42f, 0.48f, 0.55f, 1f);
-        public static readonly Color MenuAccent = new Color(0.95f, 0.35f, 0.55f, 1f);
-        public static readonly Color MenuAccentSoft = new Color(1f, 0.55f, 0.70f, 0.9f);
-        public static readonly Color MenuAccentAlt = new Color(0.30f, 0.78f, 0.72f, 1f);
-        public static readonly Color MenuHeaderBar = new Color(1f, 0.86f, 0.35f, 1f);
-        public static readonly Color MenuBokehA = new Color(0.55f, 0.85f, 1f, 0.22f);
-        public static readonly Color MenuBokehB = new Color(1f, 0.70f, 0.80f, 0.18f);
-        public static readonly Color MenuBokehC = new Color(0.70f, 0.95f, 0.75f, 0.16f);
-        public static readonly Color MenuBokehD = new Color(1f, 0.90f, 0.55f, 0.14f);
+        // --- Surfaces ---
+        public static readonly Color Background = Rgb(0x070A15);
+        public static readonly Color MenuBackground = Rgb(0x0B0F1E);
+        public static readonly Color PlayfieldBackground = Rgb(0x0B0F1E);
+        public static readonly Color Surface = Rgb(0x131A33);
+        public static readonly Color SurfaceSelected = Rgb(0x1B2550);
+        public static readonly Color Divider = Rgb(0x26315C);
+        public static readonly Color Track = Rgb(0x1B2550);
+        public static readonly Color Dimmer = Rgb(0x070A15, 0.78f);
+        public static readonly Color Beam = Rgb(0x5B7CFF, 0.22f);
 
-        // --- Arena / gameplay (dark neon) ---
-        public static readonly Color Background = new Color(0.02f, 0.05f, 0.09f, 1f);
-        public static readonly Color PlayfieldBackground = new Color(0.03f, 0.08f, 0.14f, 0.96f);
-        public static readonly Color PlayfieldInset = new Color(0.05f, 0.12f, 0.20f, 0.50f);
-        public static readonly Color PanelSurface = new Color(0.07f, 0.12f, 0.20f, 0.94f);
-        public static readonly Color PanelBorder = new Color(0.35f, 0.95f, 0.85f, 0.90f);
-        public static readonly Color PanelBorderSoft = new Color(0.40f, 0.75f, 0.95f, 0.50f);
-        public static readonly Color ButtonSurface = new Color(0.12f, 0.20f, 0.32f, 0.98f);
-        public static readonly Color ButtonAccent = new Color(0.95f, 0.35f, 0.55f, 1f);
-        public static readonly Color ButtonAccentBorder = new Color(1f, 0.65f, 0.78f, 0.95f);
-        public static readonly Color ChartCard = new Color(1f, 1f, 1f, 0.94f);
-        public static readonly Color HudChrome = new Color(0.04f, 0.08f, 0.14f, 0.78f);
+        // --- Text ---
+        public static readonly Color TextPrimary = Rgb(0xF2F5FF);
+        public static readonly Color TextMuted = Rgb(0x9AA8D6);
+        public static readonly Color TextOnAccent = Rgb(0x0B0F1E);
 
-        public static readonly Color TextPrimary = new Color(0.94f, 0.97f, 1f, 1f);
-        public static readonly Color TextMuted = new Color(0.62f, 0.74f, 0.82f, 1f);
+        // --- Accents ---
+        public static readonly Color Accent = Rgb(0xFFC857);
+        public static readonly Color Player = Rgb(0x6FE3FF);
+        public static readonly Color Rival = Rgb(0xFF6B8B);
 
-        public static readonly Color JudgmentLine = new Color(1f, 0.40f, 0.58f, 1f);
-        public static readonly Color JudgmentLineGlow = new Color(1f, 0.35f, 0.55f, 0.45f);
-        public static readonly Color TopJudgmentLine = new Color(0.35f, 0.85f, 1f, 1f);
-        public static readonly Color TopJudgmentLineGlow = new Color(0.30f, 0.80f, 1f, 0.40f);
-        public static readonly Color FrameBorder = new Color(0.70f, 0.88f, 1f, 0.75f);
-        public static readonly Color FrameBorderOuter = new Color(0.40f, 0.60f, 0.85f, 0.40f);
-        public static readonly Color CornerAccent = new Color(1f, 0.82f, 0.40f, 0.90f);
-        public static readonly Color TopCircle = new Color(0.40f, 0.95f, 0.75f, 0.88f);
-        public static readonly Color TopCircleActive = new Color(0.65f, 1f, 0.85f, 0.98f);
-        public static readonly Color GridLine = new Color(0.25f, 0.55f, 0.70f, 0.14f);
+        // --- Playfield ---
+        public static readonly Color JudgmentLine = Rgb(0xF2F5FF);
+        public static readonly Color JudgmentLineGlow = Rgb(0x5B7CFF, 0.28f);
+        public static readonly Color Wall = Rgb(0x5B7CFF);
+        public static readonly Color TopCircle = Rgb(0x46548C);
 
-        public static readonly Color NoteGold = new Color(1f, 0.86f, 0.35f, 1f);
-        public static readonly Color NoteRival = new Color(1f, 0.40f, 0.58f, 1f);
-        public static readonly Color NoteBounceLeft = new Color(0.40f, 0.75f, 1f, 1f);
-        public static readonly Color NoteBounceRight = new Color(1f, 0.55f, 0.70f, 1f);
-        public static readonly Color NoteTap = new Color(0.55f, 0.90f, 1f, 1f);
-        public static readonly Color NoteLong = new Color(0.45f, 0.95f, 0.70f, 1f);
-        public static readonly Color NoteVertical = new Color(0.50f, 0.85f, 1f, 1f);
-        public static readonly Color NoteTop = new Color(0.45f, 0.95f, 0.75f, 1f);
-        public static readonly Color NoteBigBang = new Color(1f, 0.50f, 0.55f, 1f);
+        // --- Notes ---
+        public static readonly Color NoteGold = Accent;
+        public static readonly Color NoteRival = Rival;
+        public static readonly Color NoteTap = Player;
+        public static readonly Color NoteLong = Rgb(0x6EF0A8);
+        public static readonly Color NoteVertical = Rgb(0xB79CFF);
+        public static readonly Color NoteTop = Rgb(0x8FB0FF);
+        public static readonly Color NoteBigBang = Rgb(0xFF9A5C);
+        public static readonly Color BounceFlash = Color.white;
 
-        public static readonly Color PlayerHpFill = new Color(0.35f, 0.95f, 0.80f, 1f);
-        public static readonly Color RivalHpFill = new Color(1f, 0.40f, 0.58f, 1f);
-        public static readonly Color GaugeFill = new Color(1f, 0.82f, 0.35f, 1f);
-        public static readonly Color SliderTrack = new Color(0.10f, 0.16f, 0.24f, 0.90f);
-
-        public static readonly Color GradeJust = new Color(1f, 0.86f, 0.35f, 1f);
-        public static readonly Color GradeGreat = new Color(0.35f, 0.95f, 0.80f, 1f);
-        public static readonly Color GradeGood = new Color(0.55f, 0.85f, 1f, 1f);
-        public static readonly Color GradeMiss = new Color(1f, 0.40f, 0.58f, 1f);
+        // --- Grades ---
+        public static readonly Color GradeJust = Accent;
+        public static readonly Color GradeGreat = Rgb(0x6EF0A8);
+        public static readonly Color GradeGood = Rgb(0x8FB0FF);
+        public static readonly Color GradeMiss = Rival;
 
         public const float SceneFadeDuration = 0.32f;
         public const float PanelShowDuration = 0.42f;
@@ -82,6 +60,7 @@ namespace ReflecBeatSimulator.UI
         public const float HudFadeDuration = 0.32f;
         public static readonly Vector2 PanelHiddenOffset = new Vector2(0f, -80f);
 
+        /// <summary>Returns the color that shows a judgment grade.</summary>
         public static Color ColorForGrade(Judgment grade)
         {
             switch (grade)
@@ -94,20 +73,20 @@ namespace ReflecBeatSimulator.UI
             }
         }
 
-        public static string HexForOutcome(DuelOutcome outcome)
+        /// <summary>Returns the color that shows a duel outcome.</summary>
+        public static Color ColorForOutcome(DuelOutcome outcome)
         {
             switch (outcome)
             {
-                case DuelOutcome.Win: return "#2FCBB0FF";
-                case DuelOutcome.Lose: return "#F25A7AFF";
-                default: return "#2E3848FF";
+                case DuelOutcome.Win: return Accent;
+                case DuelOutcome.Lose: return Rival;
+                default: return TextPrimary;
             }
         }
 
-        public static string HexForGrade(Judgment grade)
+        private static Color Rgb(int hex, float alpha = 1f)
         {
-            Color c = ColorForGrade(grade);
-            return $"#{ColorUtility.ToHtmlStringRGB(c)}";
+            return new Color(((hex >> 16) & 0xFF) / 255f, ((hex >> 8) & 0xFF) / 255f, (hex & 0xFF) / 255f, alpha);
         }
     }
 }
