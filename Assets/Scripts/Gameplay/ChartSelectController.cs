@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using ReflecBeatSimulator.Core;
@@ -81,20 +80,20 @@ namespace ReflecBeatSimulator.Gameplay
 
         private void RefreshList()
         {
-            _chartDirectories.Clear();
-            _chartDirectories.AddRange(ChartRepository.DiscoverChartDirectories());
-
-            Debug.Log($"ChartSelectController: found {_chartDirectories.Count} chart directories.");
-            for (int i = 0; i < _chartDirectories.Count; i++)
-                Debug.Log($"  [{i}] {_chartDirectories[i]}");
+            List<SongListEntry> songs = SongListEntry.ReadSorted(ChartRepository.DiscoverChartDirectories());
+            Debug.Log($"ChartSelectController: found {songs.Count} chart directories.");
 
             _ui?.SetTitle("Choose a song");
             _ui?.ClearButtons();
 
-            for (int i = 0; i < _chartDirectories.Count; i++)
+            // The index of a card is also the index of its folder.
+            _chartDirectories.Clear();
+            foreach (SongListEntry song in songs)
             {
-                (string title, string artist, string difficulty, string best) = FormatLabelParts(_chartDirectories[i]);
-                _ui?.AddButton(title, artist, difficulty, best, i);
+                Debug.Log($"  [{_chartDirectories.Count}] {song.Directory}");
+                string level = song.Level.HasValue ? $"Level {song.Level}" : string.Empty;
+                _ui?.AddButton(song.Title, song.Artist, level, BestText(song), _chartDirectories.Count);
+                _chartDirectories.Add(song.Directory);
             }
 
             if (_chartDirectories.Count == 0)
@@ -103,40 +102,14 @@ namespace ReflecBeatSimulator.Gameplay
             _ui?.SetInteractable(true);
         }
 
-        private static (string title, string artist, string difficulty, string best) FormatLabelParts(string directory)
+        /// <summary>Returns the text for the best result of a song. It is empty if the chart cannot be read.</summary>
+        private static string BestText(SongListEntry song)
         {
-            string chartPath = FindChartFile(directory);
-            if (chartPath == null)
-                return (Path.GetFileName(directory), string.Empty, string.Empty, string.Empty);
+            if (!song.Level.HasValue)
+                return string.Empty;
 
-            try
-            {
-                string json = File.ReadAllText(chartPath);
-                Chart chart = ChartParser.Parse(json);
-                string title = chart.Meta.Title;
-                string artist = chart.Meta.Artist;
-                string difficulty = $"Level {chart.Meta.Level}";
-
-                var best = HighScoreStore.LoadBest(directory);
-                string bestText = best != null
-                    ? $"{best.grade}  {best.achievementRate:F1}%"
-                    : "Not played";
-
-                return (title, artist, difficulty, bestText);
-            }
-            catch (System.Exception ex)
-            {
-                Debug.LogWarning($"ChartSelectController: Failed to read '{chartPath}': {ex.Message}");
-                return (Path.GetFileName(directory), string.Empty, string.Empty, string.Empty);
-            }
-        }
-
-        private static string FindChartFile(string directory)
-        {
-            foreach (string file in Directory.GetFiles(directory, "*.rbchart.json"))
-                return file;
-
-            return null;
+            HighScoreStore.HighScoreEntry best = HighScoreStore.LoadBest(song.Directory);
+            return best != null ? $"{best.grade}  {best.achievementRate:F1}%" : "Not played";
         }
 
         private async void OnChartSelected(int index)

@@ -156,6 +156,10 @@ Runs on first launch (or when its version marker is stale, a file is missing, or
 
 Discovers chart folders under `Application.persistentDataPath/charts/` that contain at least one `*.rbchart.json` file.
 
+### `SongListEntry.cs`
+
+Reads the title, artist, and level of each chart folder, and puts the easiest song first. Songs with the same level are in the order of their titles. A chart that cannot be read is last, with its folder name.
+
 ### `ChartSelectController.cs` + `ChartSelectUI.cs`
 
 Populate the song list with one card per discovered chart, plus the play settings (note speed, autoplay, hide rival, sync check). A tap on a card selects it, and the Play button starts it. Then the controller persists the current options via `SettingsStore`, loads the chart/audio into `ChartSession`, and loads `GameplayScene`. Chart labels include the stored best grade and achievement rate from `HighScoreStore`.
@@ -244,6 +248,7 @@ EditMode tests live in `Assets/Tests/EditMode/`:
 - `JudgeTests` — all note types and long-note release windows.
 - `ScoreTests` — scoring and combo behavior.
 - `ChartParserTests` — valid charts, invalid JSON, missing fields, and every note type.
+- `SongListEntryTests` — the order of the song list, and charts that cannot be read.
 - `ChartWriterTests` — round-trip serialization, derived-field omission, sorting, and validation.
 - `ChartSectionTests` — filtering notes by preview range.
 - `DuelStateTests` — gauge gain, damage, reflect activation, and outcome resolution.
