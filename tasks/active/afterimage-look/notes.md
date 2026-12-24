@@ -28,6 +28,7 @@ The owner described the original game on 2026-12-24: line notes are red or blue 
 the side, and circle notes are green with a red or blue triangle.
 
 - Color shows whose note it is. Shape shows its type. The player is always blue.
+- Long notes are square, and have a bar that shows how long to hold.
 - The shapes are our own drawings from `M1SceneBuilder`. Do not copy original art.
 - A tap hits only the notes on its layer. Before, only the horizontal position of a
   tap was used. The timing windows are not changed.

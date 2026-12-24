@@ -185,6 +185,8 @@ HUD for the single-player duel layer. Shows player HP, rival HP, and the Reflect
 
 A note has a body and a center mark. The mark and the trail have the color of the owner (blue for the player, red for the rival). The shape shows the type. `DefaultVisualTheme.ColorForBody` gives the color of the body.
 
+A long note has a bar in place of the trail. The far end of the bar gets to the line at `EndTimeSec`. The bar is bright during the hold, and dim if the player missed the start.
+
 `NoteObject` draws the trail: each dot is at the place where the note was a short time ago. The trail is visual only. It comes from the same song time as the note, and has no effect on judgment.
 
 ## Authoring and preview
