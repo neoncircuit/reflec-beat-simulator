@@ -12,6 +12,33 @@ namespace ReflecBeatSimulator.Tests
             Assert.That(BounceMath.BounceX(0.3f, 0.5f, 0f, 2), Is.EqualTo(0.3f).Within(1e-6f));
         }
 
+        [TestCase(0.14f, 1f)]
+        [TestCase(0.38f, 1f)]
+        [TestCase(0.5f, -1f)]
+        [TestCase(0.86f, -1f)]
+        public void CountWallHits_GoesUpOnlyWhenTheNoteIsAtAWall(float startX, float direction)
+        {
+            const int steps = 1000;
+            int count = BounceMath.CountWallHits(startX, 0f, 2, direction);
+            Assert.That(count, Is.EqualTo(0));
+
+            for (int i = 1; i <= steps; i++)
+            {
+                float progress = i / (float)steps;
+                int next = BounceMath.CountWallHits(startX, progress, 2, direction);
+                if (next != count)
+                {
+                    Assert.That(next, Is.EqualTo(count + 1));
+                    float x = BounceMath.BounceX(startX, progress, 2, direction);
+                    Assert.That(System.Math.Min(x, 1f - x), Is.LessThan(0.005f), $"progress {progress}");
+                }
+
+                count = next;
+            }
+
+            Assert.That(count, Is.EqualTo(2));
+        }
+
         [Test]
         public void BounceX_StartsAtStartX()
         {
