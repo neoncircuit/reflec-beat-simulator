@@ -124,17 +124,24 @@ namespace ReflecBeatSimulator.UI
 
         private void SetApproachTimeIndexFromValue(double approachTimeSec)
         {
-            _approachTimeIndex = 0;
+            _approachTimeIndex = IndexOfApproachTime(approachTimeSec);
+
+            UpdateApproachTimeLabel();
+        }
+
+        /// <summary>Returns the index of a note speed, or the index of the default if there is no such speed.</summary>
+        public static int IndexOfApproachTime(double approachTimeSec)
+        {
+            int fallback = 0;
             for (int i = 0; i < Constants.ApproachTimeOptions.Count; i++)
             {
                 if (Math.Abs(Constants.ApproachTimeOptions[i] - approachTimeSec) < 1e-6)
-                {
-                    _approachTimeIndex = i;
-                    break;
-                }
+                    return i;
+                if (Math.Abs(Constants.ApproachTimeOptions[i] - Constants.DefaultApproachTime) < 1e-6)
+                    fallback = i;
             }
 
-            UpdateApproachTimeLabel();
+            return fallback;
         }
 
         private void UpdateApproachTimeLabel()

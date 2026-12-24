@@ -48,12 +48,7 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>Loads stored settings, or sensible defaults if none exist.</summary>
         public static GameSettings Load()
         {
-            if (!File.Exists(FilePath))
-                return Default();
-
-            string json = File.ReadAllText(FilePath);
-            var settings = JsonUtility.FromJson<GameSettings>(json);
-            return settings ?? Default();
+            return SafeFile.LoadJson<GameSettings>(FilePath) ?? Default();
         }
 
         /// <summary>Saves the given settings to disk.</summary>
@@ -62,7 +57,7 @@ namespace ReflecBeatSimulator.Gameplay
             if (settings == null)
                 return;
 
-            File.WriteAllText(FilePath, JsonUtility.ToJson(settings));
+            SafeFile.SaveJson(FilePath, settings);
         }
 
         /// <summary>Returns a fresh default settings instance.</summary>

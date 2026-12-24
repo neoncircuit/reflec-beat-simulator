@@ -66,6 +66,14 @@ namespace ReflecBeatSimulator.Core
             return (best, Grade(bestAbs));
         }
 
+        /// <summary>True when a touch at this time is too late to hit a note, or to release it, at the target time.</summary>
+        /// <param name="touchTime">Song time that a touch would get now, with the calibrated input offset removed.</param>
+        /// <param name="targetTime">Song time of the note head or of its release.</param>
+        public static bool IsTooLate(double touchTime, double targetTime)
+        {
+            return touchTime > targetTime + Constants.GoodWindow;
+        }
+
         private static bool CanMatchType(string type)
         {
             return type == NoteType.Tap ||

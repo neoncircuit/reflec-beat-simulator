@@ -29,6 +29,11 @@ namespace ReflecBeatSimulator.Gameplay
             {
                 RefreshList();
             }
+            else if (ContentBootstrapper.HasFailed)
+            {
+                // The copy can fail before this object starts to listen.
+                ShowBootstrapFailure();
+            }
             else
             {
                 _ui?.SetTitle("Loading charts...");
@@ -48,7 +53,14 @@ namespace ReflecBeatSimulator.Gameplay
         {
             ContentBootstrapper.OnBootstrapComplete -= OnBootstrapComplete;
             ContentBootstrapper.OnBootstrapFailed -= OnBootstrapFailed;
-            _ui?.SetTitle("Failed to load charts");
+            ShowBootstrapFailure();
+        }
+
+        /// <summary>Shows the songs that are on the device, although the bundled songs are not complete.</summary>
+        private void ShowBootstrapFailure()
+        {
+            RefreshList();
+            _ui?.SetTitle("Some songs are missing");
         }
 
         private void OnDestroy()
@@ -140,7 +152,10 @@ namespace ReflecBeatSimulator.Gameplay
 
             _isLoading = true;
             if (_ui != null)
+            {
+                _ui.SetTitle("Loading...");
                 _ui.SetInteractable(false);
+            }
 
             string directory = _chartDirectories[index];
             ChartSession.Clear();
@@ -189,6 +204,7 @@ namespace ReflecBeatSimulator.Gameplay
                 {
                     Debug.LogError($"Failed to load chart from '{directory}': {ex.Message}");
                     _isLoading = false;
+                    _ui?.SetTitle("Could not open this song");
                     _ui?.SetInteractable(true);
                 }
             }

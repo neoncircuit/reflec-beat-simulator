@@ -49,6 +49,7 @@ namespace ReflecBeatSimulator.Gameplay
 
         private List<Note> _sessionNotes;
         private bool _isDuel;
+        private double _lastRivalTimeSec;
         private DuelState _duelState;
         private CpuRival _cpuRival;
 
@@ -130,12 +131,14 @@ namespace ReflecBeatSimulator.Gameplay
             }
 
             _isDuel = !ChartSession.IsPreview && HasRivalNotes(_sessionNotes);
+            _lastRivalTimeSec = _sessionNotes.Where(n => n.IsRival).Select(n => n.TimeSec).DefaultIfEmpty(double.MinValue).Max();
             int scoreableNotes = HasRivalNotes(_sessionNotes)
                 ? CountPlayerNotes(_sessionNotes)
                 : _sessionNotes.Count;
             _score = new Score(scoreableNotes);
 
-            if (_touchInput != null)
+            // During autoplay, a hand on the screen must not change the result.
+            if (_touchInput != null && !_autoplay)
             {
                 _touchInput.OnTouchBegan += HandleTouchBegan;
                 _touchInput.OnTouchEnded += HandleTouchEnded;
@@ -280,13 +283,16 @@ namespace ReflecBeatSimulator.Gameplay
                     continue;
                 }
 
-                noteObject.UpdatePosition(songTime);
+                noteObject.UpdatePosition(songTime, _inputOffsetSec);
             }
         }
 
         private void HandleTouchBegan(TouchData touch)
         {
             if (!_started || _finished)
+                return;
+
+            if (touch.IsScreenSpace && ButtonTouch.IsOnButton(touch.ScreenPosition))
                 return;
 
             double adjustedTouchTime = ToSongTime(touch.DspTime);
@@ -300,9 +306,6 @@ namespace ReflecBeatSimulator.Gameplay
             var (note, grade) = result.Value;
             if (note.Type == NoteType.Long)
             {
-                if (_heldLongNotesByNote.Contains(note))
-                    return;
-
                 NoteObject noteObject = FindActiveNoteObject(note);
                 if (noteObject == null)
                     return;
@@ -366,7 +369,8 @@ namespace ReflecBeatSimulator.Gameplay
                 if (note.IsRival)
                     continue;
 
-                if (!_judgedNotes.Contains(note))
+                // A held note already has its touch. It must not take the touch of a note near it.
+                if (!_judgedNotes.Contains(note) && !_heldLongNotesByNote.Contains(note))
                     yield return note;
             }
         }
@@ -432,6 +436,8 @@ namespace ReflecBeatSimulator.Gameplay
 
         private void CheckMisses(double songTime)
         {
+            // A player taps later than the raw song time by the input offset. The game must wait as long.
+            double touchTime = songTime - _inputOffsetSec;
             for (int i = _activeNotes.Count - 1; i >= 0; i--)
             {
                 var noteObject = _activeNotes[i];
@@ -446,7 +452,7 @@ namespace ReflecBeatSimulator.Gameplay
                 {
                     if (_heldLongNotesByNote.Contains(note))
                     {
-                        if (songTime > note.EndTimeSec + Constants.GoodWindow)
+                        if (Judge.IsTooLate(touchTime, note.EndTimeSec))
                         {
                             ForceLongNoteMiss(note);
                             _activeNotes.RemoveAt(i);
@@ -454,7 +460,7 @@ namespace ReflecBeatSimulator.Gameplay
                         continue;
                     }
 
-                    if (songTime > note.EndTimeSec + Constants.GoodWindow)
+                    if (Judge.IsTooLate(touchTime, note.EndTimeSec))
                     {
                         ApplyJudgment(note, Judgment.Miss);
                         _activeNotes.RemoveAt(i);
@@ -462,7 +468,7 @@ namespace ReflecBeatSimulator.Gameplay
                 }
                 else
                 {
-                    if (songTime > note.TimeSec + Constants.GoodWindow)
+                    if (Judge.IsTooLate(touchTime, note.TimeSec))
                     {
                         ApplyJudgment(note, Judgment.Miss);
                         _activeNotes.RemoveAt(i);
@@ -553,7 +559,8 @@ namespace ReflecBeatSimulator.Gameplay
             int judgedTarget = _isDuel
                 ? _sessionNotes.Count
                 : CountPlayerNotes(_sessionNotes);
-            bool allJudged = _judgedNotes.Count >= judgedTarget;
+            // Nobody judges rival notes in a preview, so wait until they have passed.
+            bool allJudged = _judgedNotes.Count >= judgedTarget && (_isDuel || songTime >= _lastRivalTimeSec);
 
             if (_isDuel)
             {

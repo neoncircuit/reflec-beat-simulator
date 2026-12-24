@@ -32,7 +32,7 @@ namespace ReflecBeatSimulator.Core
             if (!rootObject.TryGetValue("version", out JsonValue versionValue))
                 throw new RbChartException("Missing required field: version.");
 
-            if (!versionValue.IsNumber || (int)versionValue.AsNumber() != 1)
+            if (!versionValue.IsNumber || versionValue.AsNumber() != 1.0)
                 throw new RbChartException($"Unsupported chart version: {versionValue}.");
 
             Chart chart = new Chart
@@ -206,6 +206,8 @@ namespace ReflecBeatSimulator.Core
                 case NoteType.Long:
                     note.X = GetNormalizedX(noteObject, "x", $"notes[{index}].x");
                     note.DurationTicks = GetPositiveInt(noteObject, "durationTicks", $"notes[{index}].durationTicks");
+                    if (note.DurationTicks > int.MaxValue - tick)
+                        throw new RbChartException($"Note at index {index} ends too late.");
                     break;
 
                 case NoteType.Top:
@@ -265,6 +267,9 @@ namespace ReflecBeatSimulator.Core
             if (number != Math.Floor(number))
                 throw new RbChartException($"Field '{path}' must be an integer.");
 
+            if (number < int.MinValue || number > int.MaxValue)
+                throw new RbChartException($"Field '{path}' is too large.");
+
             return (int)number;
         }
 
@@ -297,7 +302,11 @@ namespace ReflecBeatSimulator.Core
             if (!value.IsNumber)
                 throw new RbChartException($"Field '{path}' must be a number.");
 
-            return value.AsNumber();
+            double number = value.AsNumber();
+            if (double.IsInfinity(number) || double.IsNaN(number))
+                throw new RbChartException($"Field '{path}' is too large.");
+
+            return number;
         }
 
         private static float GetNormalizedX(Dictionary<string, JsonValue> obj, string key, string path)

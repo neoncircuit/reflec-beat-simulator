@@ -114,7 +114,9 @@ namespace ReflecBeatSimulator.Gameplay
 
         private void OnFingerDown(Finger finger)
         {
-            RecordTap(AudioSettings.dspTime);
+            double tapDsp = AudioSettings.dspTime;
+            if (!ButtonTouch.IsOnButton(finger.screenPosition))
+                RecordTap(tapDsp);
         }
 
         private void RecordTap(double tapDsp)
@@ -125,6 +127,10 @@ namespace ReflecBeatSimulator.Gameplay
             double secondsPerBeat = 60.0 / _bpm;
             double elapsed = tapDsp - _startDspTime;
             int nearestBeat = (int)Math.Round(elapsed / secondsPerBeat);
+            // There is no click to tap to before the first beat.
+            if (nearestBeat < 0)
+                return;
+
             double expectedDsp = _startDspTime + nearestBeat * secondsPerBeat;
             double delta = tapDsp - expectedDsp;
 
