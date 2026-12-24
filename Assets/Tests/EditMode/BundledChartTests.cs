@@ -17,6 +17,9 @@ namespace ReflecBeatSimulator.Tests.EditMode
             NoteType.Tap, NoteType.Long, NoteType.Vertical, NoteType.Top, NoteType.BigBang
         };
 
+        private static string OldSignalDrift =>
+            Path.Combine(Application.dataPath, "Tests/EditMode/Fixtures/signal-drift-before-phrases.json");
+
         private static string Root => Path.Combine(Application.streamingAssetsPath, "charts");
 
         private static Chart Load(string name)
@@ -92,6 +95,63 @@ namespace ReflecBeatSimulator.Tests.EditMode
             }
         }
 
+        [Test]
+        public void AnOldChartIsReplacedWithItsMusic()
+        {
+            string dest = Path.Combine(Application.temporaryCachePath, "old-charts-test");
+            string chart = Path.Combine(dest, "signal-drift", "signal-drift.rbchart.json");
+            try
+            {
+                foreach (string file in ContentBootstrapper.BundledFiles)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dest, file)));
+                    File.Copy(Path.Combine(Root, file), Path.Combine(dest, file), overwrite: true);
+                }
+
+                Assert.That(ContentBootstrapper.FilesToCopy(dest), Is.Empty);
+
+                File.Copy(OldSignalDrift, chart, overwrite: true);
+                Assert.That(ContentBootstrapper.FilesToCopy(dest),
+                    Is.EqualTo(new[] { "signal-drift/signal-drift.wav", "signal-drift/signal-drift.rbchart.json" }), "The music must be first.");
+
+                File.AppendAllText(chart, " ");
+                Assert.That(ContentBootstrapper.FilesToCopy(dest), Is.Empty, "An edited chart must stay.");
+
+                File.Delete(chart);
+                Assert.That(ContentBootstrapper.FilesToCopy(dest), Is.EqualTo(new[] { "signal-drift/signal-drift.rbchart.json" }));
+            }
+            finally
+            {
+                if (Directory.Exists(dest))
+                    Directory.Delete(dest, recursive: true);
+            }
+        }
+
+        /// <summary>A phrase that repeats must have the same rhythm and the same positions, or mirrored positions.</summary>
+        [TestCase(2, 6, 3, false)]
+        [TestCase(10, 14, 3, true)]
+        [TestCase(22, 26, 4, false)]
+        public void SignalDriftPhrasesRepeat(int first, int second, int measures, bool mirrored)
+        {
+            const int measure = 4 * Constants.Ppq;
+            Note[] Phrase(int start) => Load("signal-drift").Notes
+                .Where(n => !n.IsRival && n.Tick >= start * measure && n.Tick < (start + measures) * measure)
+                .OrderBy(n => n.Tick).ThenBy(n => n.X).ToArray();
+
+            Note[] a = Phrase(first);
+            Note[] b = Phrase(second);
+            Assert.That(b.Length, Is.EqualTo(a.Length));
+            for (int i = 0; i < a.Length; i++)
+            {
+                Assert.That(b[i].Tick - second * measure, Is.EqualTo(a[i].Tick - first * measure));
+                Assert.That(b[i].Type, Is.EqualTo(a[i].Type));
+                if (a[i].Type == NoteType.Top)
+                    Assert.That(b[i].Zone, Is.EqualTo(mirrored ? 2 - a[i].Zone : a[i].Zone));
+                else
+                    Assert.That(b[i].X, Is.EqualTo(mirrored ? 1.0 - a[i].X : a[i].X).Within(1e-6));
+            }
+        }
+
         /// <summary>Undoes each change to a bundled chart, newest first.</summary>
         private static IEnumerable<string> OldVersions(string name, string json)
         {
@@ -100,6 +160,9 @@ namespace ReflecBeatSimulator.Tests.EditMode
                 yield return json.Replace(", \"gold\": true", string.Empty);
                 yield break;
             }
+
+            json = File.ReadAllText(OldSignalDrift).Replace("\r\n", "\n");
+            yield return json;
 
             // The six rival top notes were taps at these positions.
             var positions = new Queue<string>(new[] { "0.5", "0.62", "0.62", "0.38", "0.5", "0.74" });

@@ -125,13 +125,15 @@ def count_in(song: Song) -> None:
 
 
 def place(song: Song, tick: int, kind: str, degree: int, duration: int = 0,
-          rival: bool = False, gold: bool = False, x: float | None = None) -> None:
-    """Add one chart note and its sound."""
+          rival: bool = False, gold: bool = False, x: float | None = None, mirror: bool = False) -> None:
+    """Add one chart note and its sound. A mirror changes the position, but not the sound."""
     note: dict = {"tick": tick, "type": kind}
     if kind == "top":
-        note["zone"] = min(2, degree * 3 // len(SCALE))
+        zone = min(2, degree * 3 // len(SCALE))
+        note["zone"] = 2 - zone if mirror else zone
     elif kind != "bigbang":
-        note["x"] = x if x is not None else round(0.14 + 0.12 * degree, 2)
+        x = x if x is not None else 0.14 + 0.12 * degree
+        note["x"] = round(1.0 - x if mirror else x, 2)
     if duration:
         note["durationTicks"] = duration
     if rival:
@@ -185,43 +187,48 @@ def tutorial() -> Song:
     return song
 
 
-# One line for each measure from measure 2: player notes, then rival notes.
-# Each character is an eighth note. Player: t tap, T gold tap, d two taps,
-# v vertical, l long (two beats), o top, B bigbang. Rival: r tap, R gold tap,
-# o top. Keep rival tops away from player tops: both use the same three circles.
-DEMO_PATTERN = """
-t.t.t.tt ........
-t.t.l... ....r.r.
-t.tt..T. ........
-v.v..... ....r.rr
-t.t.tt.T ........
-l...t.t. r.r.....
-o.o.o.t. ........
-T....... ..o.o.R.
-tt.tt.T. ........
-tt.T.... ....rr.r
-v.tt.v.t ........
-l...l... .r.r.r.r
-tt.tt.tt ........
-o.o..... ....rrr.
-tt.tt.T. ........
-B....... ..o.o.R.
-l....... ....r...
-l....... ....r...
-t...T... ..r...r.
-t.t.tttt ........
-d.tttt.T ........
-ttt.tT.. ......rr
-v.v.tttt ........
-tT...... ..oo.rr.
-d.tttt.T ........
-o.oo.o.. ......rr
-ttttt.T. ........
-t.T..... ..r.r...
-B....... ........
+# One line for each measure from measure 2: player notes, player pitches, rival
+# notes, rival pitches. Each character is an eighth note. A pitch is an index of
+# SCALE. Player: t tap, T gold tap, d two taps, v vertical, l long (two beats),
+# o top, B bigbang. Rival: r tap, R gold tap, o top. "mirror" turns the player
+# positions of that measure around, but not the melody.
+# Keep rival tops away from player tops: both use the same three circles.
+DEMO_VERSE = """
+t.t.t.tt 1.3.4.31 ........ ........
+t.t.l... 2.3.4... ....r.r. ....4.3.
+t.t.t.tt 1.3.4.31 ........ ........
 """
-DEMO_MELODY = [3, 4, 2, 1, 3, 5, 4, 2, 0, 1, 3, 4, 6, 5, 3, 2]
-RIVAL_MELODY = [5, 3, 4, 2, 1, 3]
+DEMO_BRIDGE = """
+v.v.t.tt 5.4.3.43 ........ ........
+o.o.l... 6.4.2... ....r.r. ....4.3.
+v.v.t.tt 5.4.3.43 ........ ........
+"""
+DEMO_CHORUS = """
+d.tttt.T 1.3454.3 ........ ........
+t.T..... 2.4..... ....rrrr ....5432
+d.tttt.T 1.3454.3 ........ ........
+"""
+DEMO_PATTERN = (
+    # The verse is a question, and then the same phrase with a different end.
+    DEMO_VERSE + "t.T..... 2.1..... ....r.rr ....3.21"
+    + DEMO_VERSE + "T....... 3....... ....r.rr ....3.21"
+    # The bridge repeats in a mirror.
+    + DEMO_BRIDGE + "o.o.T... 6.4.1... ......rr ......21"
+    + "\n" + "".join(f"{line} mirror\n" for line in DEMO_BRIDGE.split("\n") if line)
+    + "B....... 5....... ..o.o.R. ..5.3.1."
+    # The break, and a rise to the tempo change.
+    + """
+l....... 4....... ....o.o. ....5.3.
+l....... 2....... ....o.o. ....5.3.
+l...T... 3...5... ......rr ......32
+t.t.t.T. 1.2.3.5. ........ ........
+"""
+    + DEMO_CHORUS + "o.o.T... 6.3.1... ......rr ......32"
+    + DEMO_CHORUS + "o.o.T... 6.3.1... ......rR ......32"
+    + """
+B....... 1....... ........ ........
+"""
+)
 DEMO_KINDS = {"t": "tap", "T": "tap", "v": "vertical", "l": "long", "o": "top", "B": "bigbang", "r": "tap", "R": "tap"}
 
 
@@ -236,21 +243,19 @@ def demo() -> Song:
     backing(song, 18, 21, drums=False)
     backing(song, 21, song.measures - 1, drums=True)
 
-    step = {False: 0, True: 0}
-    for i, (player, rival) in enumerate(rows):
-        for pattern, is_rival, melody in ((player, False, DEMO_MELODY), (rival, True, RIVAL_MELODY)):
-            for slot, char in enumerate(pattern):
+    for i, (player, pitches, rival, rival_pitches, *options) in enumerate(rows):
+        for kinds, degrees, is_rival in ((player, pitches, False), (rival, rival_pitches, True)):
+            for slot, char in enumerate(kinds):
                 if char == ".":
                     continue
                 tick = (2 + i) * MEASURE + slot * EIGHTH
-                degree = melody[step[is_rival] % len(melody)]
-                step[is_rival] += 1
+                degree = int(degrees[slot])
                 if char == "d":
-                    place(song, tick, "tap", 2, x=0.26)
-                    place(song, tick, "tap", 5, x=0.74)
+                    place(song, tick, "tap", degree, x=0.26)
+                    place(song, tick, "tap", degree + 3, x=0.74)
                     continue
                 place(song, tick, DEMO_KINDS[char], degree, 2 * PPQ if char == "l" else 0,
-                      rival=is_rival, gold=char in "TR")
+                      rival=is_rival, gold=char in "TR", mirror=bool(options) and not is_rival)
     return song
 
 

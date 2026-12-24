@@ -6,5 +6,4 @@
 - No Konami chart was examined (`AGENTS.md`, guardrail 1).
 - The numbers for our charts come from a script outside the repository that read
   `scripts/generate-bundled-charts.py`.
-- Possible next task: write a melody for "Signal Drift" that repeats with its
-  phrases, and give repeated phrases the same positions.
+- "Signal Drift" now follows this guide. See `active/bundled-charts/`.

@@ -27,20 +27,24 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>True if the last bootstrap could not copy one or more files.</summary>
         public static bool HasFailed { get; private set; }
 
-        /// <summary>Relative paths inside StreamingAssets/charts/ of every bundled chart file.</summary>
+        /// <summary>
+        /// Relative paths inside StreamingAssets/charts/ of every bundled chart file. The music comes before its
+        /// chart. If an update stops between the two, the old chart is still there, and the next start does it again.
+        /// </summary>
         public static IReadOnlyList<string> BundledFiles { get; } = new[]
         {
-            "demo/demo.rbchart.json",
             "demo/PlaceholderBeat.wav",
-            "signal-drift/signal-drift.rbchart.json",
+            "demo/demo.rbchart.json",
             "signal-drift/signal-drift.wav",
-            "tutorial/tutorial.rbchart.json",
-            "tutorial/tutorial.wav"
+            "signal-drift/signal-drift.rbchart.json",
+            "tutorial/tutorial.wav",
+            "tutorial/tutorial.rbchart.json"
         };
 
         /// <summary>SHA-256 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>
         private static readonly HashSet<string> OldChartHashes = new HashSet<string>
         {
+            "6f820ebd6e382af7a558778dcc55ee1ab50b020ffe5df37f899c7185b67b77bf", // DevSkim: ignore DS173237 - not a secret: signal-drift, before the phrases that repeat
             "d606e633ff8fef5fee6155609c7f10c02117b595b5d7d1200e799909d3880898", // DevSkim: ignore DS173237 - not a secret: signal-drift, before more gold notes
             "8bf004bc068383155790cea7c72aee190d53c7cc015837d6640a97ee82ab34a7", // DevSkim: ignore DS173237 - not a secret: signal-drift, before the rival top notes
             "58642976dce81c8e577cb666a526915dad4e9aad68feeb60772008ab8a142dbe" // DevSkim: ignore DS173237 - not a secret: tutorial, before the gold notes
@@ -56,11 +60,29 @@ namespace ReflecBeatSimulator.Gameplay
                 return OldChartHashes.Contains(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant());
         }
 
-        /// <summary>True if a bundled file must be copied: it is missing, or it is an old chart that nobody edited.</summary>
-        private static bool NeedsCopy(string destPath)
+        /// <summary>
+        /// Lists the bundled files to copy: each missing file, and the music and the chart of each old chart that
+        /// nobody edited. A new chart does not agree with the music of the old one.
+        /// </summary>
+        /// <param name="destRoot">The folder of the installed charts.</param>
+        public static List<string> FilesToCopy(string destRoot)
         {
-            return !File.Exists(destPath)
-                || (destPath.EndsWith(".json") && IsOldBundledChart(ReadTextOrEmpty(destPath)));
+            var oldFolders = new HashSet<string>();
+            foreach (string relativePath in BundledFiles)
+            {
+                string destPath = Path.Combine(destRoot, relativePath);
+                if (relativePath.EndsWith(".json") && File.Exists(destPath) && IsOldBundledChart(ReadTextOrEmpty(destPath)))
+                    oldFolders.Add(Path.GetDirectoryName(relativePath));
+            }
+
+            var files = new List<string>();
+            foreach (string relativePath in BundledFiles)
+            {
+                if (oldFolders.Contains(Path.GetDirectoryName(relativePath)) || !File.Exists(Path.Combine(destRoot, relativePath)))
+                    files.Add(relativePath);
+            }
+
+            return files;
         }
 
         private static string ReadTextOrEmpty(string path)
@@ -117,15 +139,7 @@ namespace ReflecBeatSimulator.Gameplay
                 return true;
 
             // Re-run if a bundled file is missing (e.g. user cleared persistent data) or old.
-            string destRoot = ChartRepository.ChartsRoot;
-            foreach (string relativePath in BundledFiles)
-            {
-                string destPath = Path.Combine(destRoot, relativePath);
-                if (NeedsCopy(destPath))
-                    return true;
-            }
-
-            return false;
+            return FilesToCopy(ChartRepository.ChartsRoot).Count > 0;
         }
 
         private IEnumerator BootstrapCoroutine()
@@ -135,14 +149,21 @@ namespace ReflecBeatSimulator.Gameplay
             bool success = true;
             bool replaceExisting = PlayerPrefs.GetInt(VersionKey, 0) < CurrentVersion;
 
-            foreach (string relativePath in BundledFiles)
+            var failedFolders = new HashSet<string>();
+
+            // An update must not overwrite edits to existing charts.
+            IReadOnlyList<string> files = replaceExisting ? BundledFiles : FilesToCopy(destRoot);
+            foreach (string relativePath in files)
             {
+                string folder = Path.GetDirectoryName(relativePath);
                 string sourceUri = sourceRoot + "/charts/" + relativePath;
                 string destPath = Path.Combine(destRoot, relativePath);
 
-                // An update must not overwrite edits to existing charts.
-                if (!replaceExisting && !NeedsCopy(destPath))
+                // Without its new music, a new chart would play with the old music.
+                if (failedFolders.Contains(folder))
                     continue;
+
+                bool copied;
 
                 if (Application.platform == RuntimePlatform.Android)
                 {
@@ -150,13 +171,17 @@ namespace ReflecBeatSimulator.Gameplay
                     while (operation.MoveNext())
                         yield return operation.Current;
 
-                    if (!operation.Success)
-                        success = false;
+                    copied = operation.Success;
                 }
                 else
                 {
-                    if (!CopyFromStreamingAssetsLocal(sourceUri, destPath))
-                        success = false;
+                    copied = CopyFromStreamingAssetsLocal(sourceUri, destPath);
+                }
+
+                if (!copied)
+                {
+                    success = false;
+                    failedFolders.Add(folder);
                 }
             }
 

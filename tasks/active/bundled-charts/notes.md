@@ -13,6 +13,13 @@
   duel ends after about 28 JUST hits. A simulated player who hits every note
   plays the full song and wins with Just Reflect, or loses without it. A player
   who misses every note loses before the end.
+- The first melody of "Signal Drift" was 16 pitches that started again after 16
+  notes. On 2026-12-24 the owner asked for phrases that repeat. The length, the
+  tempo, the HP, and the number of notes did not change. Eighth notes between the
+  beats went from 32% to 20% of the player rhythm, so it can be a little easier.
+- When a bundled chart changes, its music changes too. `ContentBootstrapper` now
+  copies the music and then the chart. Before, an old installation got the new
+  chart with the old music.
 - `ContentBootstrapper` copied all bundled files again when one was missing. An
   update with new charts would overwrite edits to the old demo chart. Now it
   copies only the missing files, and old charts that nobody edited. When you change a
