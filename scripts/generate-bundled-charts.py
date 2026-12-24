@@ -259,6 +259,33 @@ def demo() -> Song:
     return song
 
 
+# The notes of the full chart that the easy chart keeps, one line for each measure
+# from measure 2. It keeps beats 1 and 3, and more only at the end of a phrase, in
+# the rise, and in the chorus. There are no notes between the beats.
+EASY_VERSE = "x...x... x...x... x...x... x.x..... "
+EASY_BRIDGE = "x...x... " * 4
+EASY_BREAK = "x...x... x...x... x...x... x.x.x.x. "
+EASY_CHORUS = "x.x.x... x.x..... x.x.x... x...x... "
+EASY_MASK = EASY_VERSE * 2 + EASY_BRIDGE * 2 + EASY_BREAK + EASY_CHORUS * 2 + "x......."
+
+
+def easy_demo() -> Song:
+    """Make the easy chart of the duel demo: the same music and rival, with fewer player notes."""
+    song = demo()
+    song.title, song.folder, song.difficulty, song.level = "Signal Drift (Easy)", "signal-drift-easy", "EASY", 3
+    song.rival = {"accuracy": 0.9, "rivalHp": 300, "playerHp": 550}
+
+    kept = [note for note in song.notes if note.get("rival")]
+    for i, line in enumerate(EASY_MASK.split()):
+        for slot, char in enumerate(line):
+            tick = (2 + i) * MEASURE + slot * EIGHTH
+            at_tick = [note for note in song.notes if note["tick"] == tick and not note.get("rival")]
+            if char == "x" and at_tick:
+                kept.append(at_tick[0])  # Two notes together become one.
+    song.notes = kept
+    return song
+
+
 def write(song: Song) -> None:
     """Write the WAV file and the chart file of a song."""
     folder = CHARTS_ROOT / song.folder
@@ -290,3 +317,4 @@ def write(song: Song) -> None:
 if __name__ == "__main__":
     write(tutorial())
     write(demo())
+    write(easy_demo())
