@@ -1,0 +1,137 @@
+# How to chart a song
+
+[`authoring.md`](./authoring.md) tells you how to write the chart file. This guide
+tells you how to decide which sounds get a note, and which note to use.
+
+The rules with a link come from guides for other rhythm games, or from research.
+The other rules are advice for this game. No person has tested them in play yet.
+
+## The main idea
+
+A chart is not a list of all the sounds in a song. The charter selects one part of
+the music, and the player plays that part. When the player hits a note, a sound
+that they can hear must be there.
+
+## Work in this order
+
+1. **Find the tempo and the offset.** See
+   [Audio offset](./authoring.md#audio-offset). If they are wrong, all the notes are
+   wrong.
+2. **Divide the song into sections.** Write down the start of the intro, each verse,
+   each chorus, the break, and the end. Most sections are 4, 8, or 16 measures.
+3. **Select the part to follow in each section.** Use the part that a listener
+   would sing or tap: usually the vocals or the melody. If there is no melody, use the
+   drums. Follow two parts at most
+   ([EX-XDRiVER guide](https://theblockiest.github.io/xdrv-charting-guide/patterns/general-practices)).
+   Change the part at the start of a section or a phrase.
+4. **Write the rhythm.** Put a tap on each sound that you selected. Do not think
+   about positions yet.
+5. **Remove notes until the difficulty is correct.** Keep the first beat of the
+   measure and the strong sounds. Remove the weak sounds between the beats first.
+6. **Select the note types and the positions.** See the tables below.
+7. **Preview, play, and change.** Autoplay shows if a note is on a sound. Only a
+   person can tell if the chart is fun.
+
+## Too many notes, or too few
+
+These two words are from the Beat Saber community
+([ScoreSaber criteria](https://wiki.scoresaber.com/ranking/criteria/mapping-criteria.html)):
+
+- **Overmapping:** a note is at a time where the part that you follow has no sound.
+  Do not do this. The player hears that the note is wrong.
+- **Undermapping:** the part has a sound, but the chart has no note. This is
+  normal, and it is how you make an easy chart. Leave out the same sounds each time
+  that a phrase repeats.
+
+## Which note type for which sound
+
+| Sound | Note | Reason |
+| --- | --- | --- |
+| A short sound | `tap` | The usual note. |
+| A sound that continues for 2 beats or more | `long` | The hold ends when the sound ends. |
+| Two sounds together, or a strong accent | Two `tap` notes at the same tick | Two hands feel stronger. Use them only for accents. |
+| A different instrument, or a high sound | `top` | The hand moves to a different layer. |
+| A slide or a sweep in the music | `vertical` | The movement agrees with the sound. |
+| The largest hit of a section | `bigbang` | Use one or two in a song. |
+| The last or strongest note of a phrase | `gold` on a tap | The bounce agrees with the end of the phrase. |
+
+## Where to put the notes
+
+- **Follow the melody.** When the pitch goes up, move in one direction. When it goes
+  down, move back. "Signal Drift" puts low sounds on the left and high sounds on the
+  right.
+- **Repeat the positions when the music repeats.** The player then learns the
+  phrase. To make a change, use the same shape in a mirror
+  ([EX-XDRiVER guide](https://theblockiest.github.io/xdrv-charting-guide/patterns/general-practices)).
+- **Give the hands time.** Use small steps for fast notes, and large steps after a
+  rest.
+
+## How many notes
+
+Count the player notes and divide by the seconds from the first to the last note.
+
+| Chart | Notes in each second |
+| --- | --- |
+| The easiest dance game charts, on average ([research paper](https://arxiv.org/abs/1703.06891)) | Less than 1 |
+| Our "Tutorial" | 0.8 |
+| Our "Signal Drift", before the tempo change | 1.8 |
+| Our "Signal Drift", after the tempo change | 3.0 |
+| The limit of this game for one line of notes (200 ms apart) | 5 |
+| The hardest dance game charts, on average (same paper) | More than 7 |
+
+A dance game uses the feet, so these are not equal levels. Use them only to compare.
+
+- **Easy:** use one note for each beat, or fewer. The osu! rules for its Easy level
+  also say this ([ranking criteria](https://osu.ppy.sh/wiki/en/Ranking_criteria/osu!)).
+- **Medium:** add eighth notes, but only where the melody has them.
+- **Hard:** use long groups of eighth notes, two notes together, and large steps.
+
+The average does not show everything. Put a rest after each phrase, and make the
+chorus busier than the verse. Do not put one difficult measure in an easy chart
+([Cytoid guide](https://sites.google.com/site/cytoidcommunity/charting/the-general-guidelines-of-charting)).
+
+## Example: one measure of "Signal Drift"
+
+This is measure 3, the first measure after the count-in. An `x` is a sound or a note.
+
+| Eighth note | 1 | & | 2 | & | 3 | & | 4 | & |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Bass drum | x | | x | | x | | x | |
+| Snare | | | x | | | | x | |
+| Hi-hat | | x | | x | | x | | x |
+| **Melody** | x | | x | | x | | x | x |
+| Easy chart | x | | | | x | | | |
+| **The real chart (medium)** | x | | x | | x | | x | x |
+| Too many notes | x | x | x | x | x | x | x | x |
+
+- The real chart follows the melody. It ignores the hi-hat, although the hi-hat is a
+  sound.
+- The easy chart keeps beats 1 and 3, the strong beats.
+- The last chart has notes where only the hi-hat plays. In the next measure the
+  melody is the important part again, so the player does not know what to follow.
+
+## What we can improve in "Signal Drift"
+
+The script made the chart first, and then made a melody sound for each note. A normal
+charter does the opposite. The result has good and bad sides:
+
+- **Good:** each note is on a sound. About half of the eighth notes that have a sound
+  also have a player note, so there is space.
+- **Bad:** the melody is a list of 16 pitches that starts again after 16 notes, not
+  at the start of a phrase. Four rhythms occur in two measures each. In three of
+  the four, the positions are different the second time. The player cannot learn the
+  phrase.
+- **No holds with taps:** no other player note occurs while the player holds a long
+  note. This is safe, but a harder chart can use the free hand.
+
+## Checklist
+
+- [ ] Each note is on a sound of the part that you follow.
+- [ ] The part changes only at the start of a section or a phrase.
+- [ ] Phrases that repeat have the same rhythm and the same or mirrored positions.
+- [ ] Each phrase has a rest after it.
+- [ ] The chorus is busier than the verse.
+- [ ] Two notes together, `gold`, and `bigbang` are only on strong sounds.
+- [ ] The rules in
+      [Notes that a player can hit](./authoring.md#notes-that-a-player-can-hit) are met.
+- [ ] A person played the chart, not only Autoplay.

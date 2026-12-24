@@ -2,6 +2,8 @@
 
 This guide describes how to create a `*.rbchart.json` chart from scratch and preview it inside the Unity editor. You do **not** need to write any code.
 
+To decide which sounds of a song get a note, read [`charting-to-music.md`](./charting-to-music.md).
+
 ## Quick workflow
 
 1. Open Unity and load the project.
