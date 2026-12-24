@@ -51,6 +51,16 @@ In **CalibrationScene**:
 5. Play a chart immediately after calibrating and judge whether taps *feel*
    centered — this is the primary audio-sync acceptance test (task #8).
 
+### Pause
+
+1. Pause and resume a song three times. After each count-in, listen: the music
+   and the notes must still agree.
+2. Press the back button during a song. The menu must open.
+3. Go to the home screen during a song, and come back. The menu must be open, and
+   the song must not play.
+4. Hold a long note, pause with the other hand, and hold the note again in the
+   count-in. The note must continue.
+
 ## 3. Autoplay sync-trust harness
 
 1. Enable **autoplay** in chart select and run a full chart.

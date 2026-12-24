@@ -17,6 +17,9 @@ namespace ReflecBeatSimulator.Core
         /// <summary>GOOD judgment window in seconds.</summary>
         public const double GoodWindow = 0.100;
 
+        /// <summary>Length of the count-in after a pause, in seconds.</summary>
+        public const double CountInSec = 3.0;
+
         /// <summary>Default note approach time in seconds.</summary>
         public const double DefaultApproachTime = 1.0;
 

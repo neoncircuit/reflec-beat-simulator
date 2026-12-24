@@ -19,6 +19,7 @@ namespace ReflecBeatSimulator.UI
         public static readonly Color Divider = Rgb(0x26315C);
         public static readonly Color Track = Rgb(0x1B2550);
         public static readonly Color Dimmer = Rgb(0x070A15, 0.78f);
+        public static readonly Color CountInDimmer = Rgb(0x070A15, 0.45f);
         public static readonly Color Beam = Rgb(0x5B7CFF, 0.22f);
 
         // --- Text ---

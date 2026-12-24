@@ -146,6 +146,11 @@ gauge. The gauge is the ring around the **Reflect** button.
 When the button turns yellow, press it to damage the rival. The duel ends
 when one side has no HP, or when the song ends.
 
+**Pause:** press the button below your score, the back button on Android, or Escape
+on a keyboard. **Resume** counts 3-2-1 before the song continues. If you were
+holding a long note, put your finger on it again before the count ends. A run with
+a pause can still set a high score.
+
 **Play settings in the song list:**
 
 - **Autoplay:** the game plays the notes. It does not save a high score.

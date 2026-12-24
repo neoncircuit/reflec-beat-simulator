@@ -86,6 +86,44 @@ namespace ReflecBeatSimulator.EditorTools
             return ui;
         }
 
+        /// <summary>Builds the pause button, the menu, and the count-in. The button is away from the hands of the player.</summary>
+        internal PauseUI CreatePause(GameObject canvas)
+        {
+            GameObject root = Stretch(canvas, "PauseUI");
+            Image face = Shape(root, "PauseButton", _assets.Rounded, TopLeft, new Vector2(48f, -384f), new Vector2(116f, 116f), DefaultVisualTheme.SurfaceSelected);
+            face.raycastTarget = true;
+            Button pause = MakeButton(face);
+            foreach (float x in new[] { -14f, 14f })
+                Shape(face.gameObject, "Bar", null, Center, new Vector2(x, 0f), new Vector2(14f, 44f), DefaultVisualTheme.TextPrimary);
+
+            GameObject menu = Stretch(root, "PauseMenu");
+            menu.AddComponent<Image>().color = DefaultVisualTheme.Dimmer;
+            GameObject panel = Shape(menu, "PausePanel", _assets.Rounded, Center, Vector2.zero, new Vector2(744f, 660f), DefaultVisualTheme.Surface).gameObject;
+            Label(panel, "TitleText", "Paused", TopLeft, new Vector2(64f, -56f), new Vector2(616f, 80f), 60, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
+            Text song = Label(panel, "SongText", "Song", TopLeft, new Vector2(64f, -136f), new Vector2(616f, 48f), 34, TextAnchor.UpperLeft, DefaultVisualTheme.TextMuted);
+            song.resizeTextForBestFit = true;
+            song.resizeTextMinSize = 20;
+            song.resizeTextMaxSize = 34;
+            song.verticalOverflow = VerticalWrapMode.Truncate;
+            Button resume = TextButton(panel, "ResumeButton", "Resume", TopLeft, new Vector2(64f, -236f), new Vector2(616f, 104f), accent: true);
+            Button retry = TextButton(panel, "RetryButton", "Retry", TopLeft, new Vector2(64f, -364f), new Vector2(616f, 104f), accent: false);
+            Button songList = TextButton(panel, "SongListButton", "Choose a song", TopLeft, new Vector2(64f, -492f), new Vector2(616f, 104f), accent: false);
+            menu.SetActive(false);
+
+            GameObject countIn = Stretch(root, "CountIn");
+            var veil = countIn.AddComponent<Image>();
+            veil.color = DefaultVisualTheme.CountInDimmer;
+            veil.raycastTarget = false;
+            Text count = Label(countIn, "CountText", "3", Center, new Vector2(0f, 150f), new Vector2(500f, 320f), 300, TextAnchor.MiddleCenter, DefaultVisualTheme.Accent, bold: true);
+            Label(countIn, "ReadyText", "Get ready", Center, new Vector2(0f, -30f), new Vector2(500f, 60f), 44, TextAnchor.MiddleCenter, DefaultVisualTheme.TextPrimary);
+            countIn.SetActive(false);
+
+            var ui = root.AddComponent<PauseUI>();
+            Wire(ui, ("_pauseButton", pause), ("_menu", menu), ("_songText", song), ("_resumeButton", resume), ("_retryButton", retry),
+                ("_songListButton", songList), ("_countIn", countIn), ("_countText", count));
+            return ui;
+        }
+
         /// <summary>Builds the results panel. It is hidden until the chart ends.</summary>
         internal ResultsUI CreateResults(GameObject canvas)
         {

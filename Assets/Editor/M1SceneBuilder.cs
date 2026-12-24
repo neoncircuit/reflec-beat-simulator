@@ -286,8 +286,9 @@ namespace ReflecBeatSimulator.EditorTools
             GameObject canvas = CreateCanvas("Canvas");
             GameplayUI gameplayUi = ui.CreateGameplay(canvas);
             DuelUI duelUi = ui.CreateDuel(canvas);
+            PauseUI pauseUi = ui.CreatePause(canvas);
             ResultsUI resultsUi = ui.CreateResults(canvas);
-            CreateGameController(audioSource, clip, playfield, touchInput, notePrefabs, gameplayUi, resultsUi, duelUi, hitFeedback);
+            CreateGameController(audioSource, clip, playfield, touchInput, notePrefabs, gameplayUi, resultsUi, duelUi, pauseUi, hitFeedback);
             CreateEventSystem();
 
             if (!EditorSceneManager.SaveScene(scene, $"{ScenesPath}/GameplayScene.unity"))
@@ -393,6 +394,7 @@ namespace ReflecBeatSimulator.EditorTools
             GameplayUI gameplayUi,
             ResultsUI resultsUi,
             DuelUI duelUi,
+            PauseUI pauseUi,
             HitFeedbackEffect hitFeedback)
         {
             var go = new GameObject("GameController");
@@ -412,6 +414,7 @@ namespace ReflecBeatSimulator.EditorTools
                 so.FindProperty("_gameplayUI").objectReferenceValue = gameplayUi;
                 so.FindProperty("_resultsUI").objectReferenceValue = resultsUi;
                 so.FindProperty("_duelUI").objectReferenceValue = duelUi;
+                so.FindProperty("_pauseUI").objectReferenceValue = pauseUi;
                 so.FindProperty("_hitFeedback").objectReferenceValue = hitFeedback;
                 so.ApplyModifiedProperties();
             }

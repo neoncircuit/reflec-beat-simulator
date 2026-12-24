@@ -57,7 +57,8 @@ GameController (Gameplay)
 ├── Judges real touches from TouchInput
 ├── Drives CPU rival judgments in duel mode
 ├── Handles Just Reflect activation
-└── Drives GameplayUI / DuelUI / ResultsUI
+├── Pauses, and continues after a count-in
+└── Drives GameplayUI / DuelUI / PauseUI / ResultsUI
 
 NoteObject (Gameplay)
 └── Visual state + position update for one note (player or rival)
@@ -120,6 +121,12 @@ Central gameplay loop. Responsibilities:
 7. Detect missed notes.
 8. Drive the CPU rival and Just Reflect gauge when a duel chart is active.
 9. Update `GameplayUI`, `DuelUI`, and show `ResultsUI` when the chart finishes.
+
+### `GameController.Pause.cs`
+
+The pause part of `GameController`. `Pause()` stops the music and keeps the time since the song start, from the audio clock. `Resume()` makes a `ResumePlan` (`Core/`), schedules the music at the end of a 3-second count-in, and moves the song start by the length of the pause. Until then, the notes do not move. If the finger of a held long note goes up during the pause, the player can hold the note again in the count-in. If not, the note is a MISS.
+
+`PauseUI` has the button, the menu, and the count-in. The Android back button (the Escape key) and `OnApplicationPause` also pause the song.
 
 ### `NoteObject.cs`
 

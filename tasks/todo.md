@@ -43,8 +43,6 @@ continue with M9.
 - [x] Chart Preview **Sync Check** toggle. The authoring guide says what it
   measures (frame and clock timing), and keeps the check by ear and eye.
 - [ ] Polish the in-editor `Chart Preview` workflow
-- [ ] Pause and leave a song. There is no button for this, and the Android back
-  button does nothing. The owner must approve the design.
 
 ## Maintenance
 

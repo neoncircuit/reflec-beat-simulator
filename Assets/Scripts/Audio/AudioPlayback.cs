@@ -27,10 +27,20 @@ namespace ReflecBeatSimulator.Audio
         public static double Schedule(AudioSource source, AudioClip clip, double delaySec, double startOffsetSec)
         {
             double startDsp = AudioSettings.dspTime + delaySec;
+            ScheduleAt(source, clip, startDsp, startOffsetSec);
+            return startDsp;
+        }
+
+        /// <summary>Schedules a clip at an exact DSP time, from a position in the clip.</summary>
+        /// <param name="source">AudioSource that plays the clip.</param>
+        /// <param name="clip">Clip to play.</param>
+        /// <param name="dspTime">DSP time of the start.</param>
+        /// <param name="startOffsetSec">Position in the clip, in seconds.</param>
+        public static void ScheduleAt(AudioSource source, AudioClip clip, double dspTime, double startOffsetSec)
+        {
             source.clip = clip;
             source.time = (float)startOffsetSec;
-            source.PlayScheduled(startDsp);
-            return startDsp;
+            source.PlayScheduled(dspTime);
         }
     }
 }
