@@ -77,6 +77,8 @@ Count the player notes and divide by the seconds from the first to the last note
 | Our "Signal Drift (Easy)" | 1.2 |
 | Our "Signal Drift", before the tempo change | 1.8 |
 | Our "Signal Drift", after the tempo change | 2.9 |
+| Our "Signal Drift (Hard)", average | 3.0 |
+| Our "Signal Drift (Hard)", chorus | 4.1 |
 | The limit of this game for one line of notes (200 ms apart) | 5 |
 | The hardest dance game charts, on average (same paper) | More than 7 |
 
@@ -126,8 +128,8 @@ not learn it. The song now has these sections. Each phrase is four measures:
 
 - The rival answers in the rests of the player, or while the player holds a long note.
 - The `gold` notes are at the ends of short phrases. The chorus has the most.
-- No other player note occurs while the player holds a long note. This is safe, but a
-  harder chart can use the free hand.
+- No other player note occurs while the player holds a long note. The hard version uses
+  the free hand.
 
 ## How the easy version was made
 
@@ -144,6 +146,24 @@ player notes. It adds no note, and moves no note:
 
 The songs in the game have one chart in each folder. An easy version is thus a different
 folder with a copy of the music.
+
+## How the hard version was made
+
+"Signal Drift (Hard)" keeps all the 106 player notes, and adds 45. The music does not
+change, so each new note must be on a sound that is already there:
+
+1. Follow two parts. One hand plays the melody. The other hand plays the beat, which is
+   the drums, or the bass in the break.
+2. Make each new note a `vertical` on a beat. The player can then see which part it is. Do
+   not add notes on the hi-hat.
+3. Put a beat together with a melody note, most often on the snare (beats 2 and 4). There are
+   35 pairs. The full chart has 4.
+4. Tap the beat with the free hand during each long note.
+5. Keep the rests after the phrases, where the rival answers.
+6. Examine the hands. When a long note ends, the same hand cannot be on the other side of
+   the screen at that moment. Two fingers must be sufficient at all times.
+
+A person has not played it yet. The level (7) is thus only an estimate.
 
 ## Checklist
 

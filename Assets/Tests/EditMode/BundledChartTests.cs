@@ -42,6 +42,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("tutorial", "tutorial.wav")]
         [TestCase("signal-drift", "signal-drift.wav")]
         [TestCase("signal-drift-easy", "signal-drift-easy.wav")]
+        [TestCase("signal-drift-hard", "signal-drift-hard.wav")]
         public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
         {
             Chart chart = Load(name);
@@ -194,6 +195,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("tutorial")]
         [TestCase("signal-drift")]
         [TestCase("signal-drift-easy")]
+        [TestCase("signal-drift-hard")]
         public void PlayerNotesAreNotAmbiguous(string name)
         {
             Note[] notes = Load(name).Notes.Where(n => !n.IsRival).OrderBy(n => n.TimeSec).ToArray();
@@ -207,18 +209,54 @@ namespace ReflecBeatSimulator.Tests.EditMode
             }
         }
 
-        /// <summary>The easy chart has the music and the rival of the full chart, and only some of its player notes.</summary>
+        private static string Key(Note n) => $"{n.Tick} {n.Type} {n.X} {n.Zone} {n.DurationTicks} {n.IsGold} {n.IsRival}";
+
+        /// <summary>Each version has the same music and rival, and all the notes of the easier version.</summary>
+        [TestCase("signal-drift-easy", "signal-drift")]
+        [TestCase("signal-drift", "signal-drift-hard")]
+        public void AHarderSignalDriftOnlyAddsPlayerNotes(string easier, string harder)
+        {
+            Chart few = Load(easier);
+            Chart many = Load(harder);
+            Assert.That(few.Notes.Select(Key), Is.SubsetOf(many.Notes.Select(Key)));
+            Assert.That(few.Notes.Count(n => n.IsRival), Is.EqualTo(many.Notes.Count(n => n.IsRival)));
+            Assert.That(few.Meta.Level, Is.LessThan(many.Meta.Level));
+            Assert.That(File.ReadAllBytes(Path.Combine(Root, easier, few.Meta.AudioFile)),
+                Is.EqualTo(File.ReadAllBytes(Path.Combine(Root, harder, many.Meta.AudioFile))));
+        }
+
+        /// <summary>The hard chart adds the beat for the other hand, so it must be possible with two hands.</summary>
         [Test]
-        public void EasySignalDriftIsASimplerVersionOfTheSameSong()
+        public void HardSignalDriftNeedsTwoHandsAtMost()
+        {
+            string[] full = Load("signal-drift").Notes.Select(Key).ToArray();
+            Note[] player = Load("signal-drift-hard").Notes.Where(n => !n.IsRival).ToArray();
+            foreach (Note added in player.Where(n => !full.Contains(Key(n))))
+            {
+                Assert.That(added.Type, Is.EqualTo(NoteType.Vertical));
+                Assert.That(added.Tick % Constants.Ppq, Is.Zero, "An added note must be on a beat.");
+            }
+
+            bool addsANoteInAHold = false;
+            foreach (Note note in player)
+            {
+                Note[] held = player.Where(n => n.Type == NoteType.Long && n.Tick < note.Tick && n.EndTick > note.Tick).ToArray();
+                Assert.That(held.Length + player.Count(n => n.Tick == note.Tick), Is.LessThanOrEqualTo(2), $"tick {note.Tick}");
+                foreach (Note hold in held)
+                {
+                    addsANoteInAHold = true;
+                    Assert.That(System.Math.Abs(note.X - hold.X), Is.GreaterThan(2 * Constants.TapHitHalfWidth), $"tick {note.Tick}");
+                }
+            }
+
+            Assert.That(addsANoteInAHold, Is.True);
+        }
+
+        [Test]
+        public void EasySignalDriftHasOneBeatBetweenNotes()
         {
             Chart full = Load("signal-drift");
             Chart easy = Load("signal-drift-easy");
-            string Key(Note n) => $"{n.Tick} {n.Type} {n.X} {n.Zone} {n.DurationTicks} {n.IsGold} {n.IsRival}";
-            Assert.That(easy.Notes.Select(Key), Is.SubsetOf(full.Notes.Select(Key)));
-            Assert.That(easy.Notes.Count(n => n.IsRival), Is.EqualTo(full.Notes.Count(n => n.IsRival)));
-            Assert.That(File.ReadAllBytes(Path.Combine(Root, "signal-drift-easy", "signal-drift-easy.wav")),
-                Is.EqualTo(File.ReadAllBytes(Path.Combine(Root, "signal-drift", "signal-drift.wav"))));
-
             Note[] player = easy.Notes.Where(n => !n.IsRival).OrderBy(n => n.Tick).ToArray();
             Assert.That(player.Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
             Assert.That(player.Length, Is.LessThan(0.6 * full.Notes.Count(n => !n.IsRival)));
@@ -230,6 +268,11 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift", Judgment.Great, true, DuelOutcome.Win)]
         [TestCase("signal-drift", Judgment.Great, false, DuelOutcome.Lose)]
         [TestCase("signal-drift", Judgment.Miss, true, DuelOutcome.Lose)]
+        [TestCase("signal-drift-hard", Judgment.Just, true, DuelOutcome.Win)]
+        [TestCase("signal-drift-hard", Judgment.Great, true, DuelOutcome.Win)]
+        [TestCase("signal-drift-hard", Judgment.Good, true, DuelOutcome.Lose)]
+        [TestCase("signal-drift-hard", Judgment.Great, false, DuelOutcome.Lose)]
+        [TestCase("signal-drift-hard", Judgment.Miss, true, DuelOutcome.Lose)]
         [TestCase("signal-drift-easy", Judgment.Just, true, DuelOutcome.Win)]
         [TestCase("signal-drift-easy", Judgment.Good, true, DuelOutcome.Win)]
         [TestCase("signal-drift-easy", Judgment.Great, false, DuelOutcome.Lose)]

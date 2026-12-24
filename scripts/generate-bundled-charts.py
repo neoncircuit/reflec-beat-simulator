@@ -286,6 +286,36 @@ def easy_demo() -> Song:
     return song
 
 
+# The notes that the hard chart adds, one line for each measure from measure 2.
+# Each one is a vertical note on a beat, where the drums or the bass play. The melody
+# stays in one hand, and the beat goes to the other hand. A digit is a position, as
+# in SCALE. "mirror" turns the measure around, as in DEMO_PATTERN.
+HARD_VERSE = "..1...5. ......1. ..1...5. "
+HARD_BRIDGE = "..1...1. ......5. ..1...1. "
+HARD_BREAK = "..1..... ..5..... ..5..... ..4...2. "
+HARD_CHORUS = "..1...1. 5.1.3... ..1...1. ....4... "
+HARD_BEAT = (HARD_VERSE + "..4..... " + HARD_VERSE + "5.1..... " + HARD_BRIDGE + "....4... "
+             + HARD_BRIDGE + "........ " + HARD_BREAK + HARD_CHORUS * 2 + "........")
+HARD_MIRROR = range(12, 16)
+
+
+def hard_demo() -> Song:
+    """Make the hard chart of the duel demo: all the notes of the full chart, and the beat for the other hand."""
+    song = demo()
+    song.title, song.folder, song.difficulty, song.level = "Signal Drift (Hard)", "signal-drift-hard", "HARD", 7
+    song.rival = {"accuracy": 0.9, "rivalHp": 740, "playerHp": 650}
+
+    for i, line in enumerate(HARD_BEAT.split()):
+        for slot, char in enumerate(line):
+            if char == ".":
+                continue
+            x = 0.14 + 0.12 * int(char)
+            # The music already has the sound, so this adds only the note.
+            song.notes.append({"tick": (2 + i) * MEASURE + slot * EIGHTH, "type": "vertical",
+                               "x": round(1.0 - x if i in HARD_MIRROR else x, 2)})
+    return song
+
+
 def write(song: Song) -> None:
     """Write the WAV file and the chart file of a song."""
     folder = CHARTS_ROOT / song.folder
@@ -318,3 +348,4 @@ if __name__ == "__main__":
     write(tutorial())
     write(demo())
     write(easy_demo())
+    write(hard_demo())
