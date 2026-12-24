@@ -429,15 +429,37 @@ The parser rejects values that are out of range, for example a negative `tick` o
 `x` above `1.0`. It does not check if a player can hit the notes. Follow these rules,
 so that the game can match each touch to the correct note:
 
-- Keep player notes at least 200 ms apart, unless they are at the same tick. The
-  time window of a note is 100 ms before and after it. At 144 BPM, eighth notes are
-  208 ms apart. Sixteenth notes are too close, unless their positions are different.
+- Keep notes in the same place at least 200 ms apart. The time window of a note is
+  100 ms before and after it. At 144 BPM, eighth notes are 208 ms apart. Sixteenth
+  notes are too close, unless their positions are different.
 - For two notes at the same tick, make the difference in `x` more than `0.15`. A tap
   can hit a note up to `0.075` away.
-- Do not put a `top` or `bigbang` note at the same tick as another player note. One
-  touch can match both.
+- Do not put a `bigbang` note at the same tick as another player note. One touch can
+  match both. A `top` note can be at the same tick as a note on the line, because the
+  game knows if a touch is on the line or on the circles.
+- Use two fingers at most. A finger that holds a `long` note counts.
 - Keep `x` between about `0.1` and `0.9`, so that notes are not at the edge of the
   screen.
+
+### The check in Chart Preview
+
+Select a chart in **`Reflec Beat / Chart Preview`**. The **Check** section shows the
+number of notes, and how busy the chart is. It also lists the places that break the
+rules above, and these places:
+
+- A tick that is not on the grid of the beat. This is usually a typing error.
+- A step that no hand can make in time. The limit is an estimate: 3 screen widths in
+  a second.
+- A rival `top` note that starts in a circle that the player uses at that moment.
+- A duel that the player cannot win, or that ends before 90% of the song, if the
+  player makes no mistakes.
+
+Click **Go To** to set the start time to 2 seconds before the place. Then click
+**Preview Section**. When you change the chart file and go back to the window, the
+check runs again.
+
+The check is a help, not a rule. You can play a chart that has a warning. The check
+cannot tell if a note is on the beat, or if the chart is fun.
 
 ---
 
@@ -506,7 +528,7 @@ Only use audio, charts, and artwork you have the right to distribute. The bundle
 | Preview fails to load audio | Audio file is missing or `audioFile` name does not match. | Verify the audio file exists in the chart folder and the filename matches `meta.audioFile` exactly. |
 | Notes are off-sync | Wrong `audioOffsetMs`. | Place a tap at tick 0 and adjust `audioOffsetMs` in small steps. |
 | Results say **OUTSIDE TARGET** | Slow frames, clock drift, or a missed note in that run. It is not a chart error. | Close other programs and preview the same section again. Do not change `audioOffsetMs` or the note ticks because of this line. |
-| The list shows the folder name, not the title | The game cannot read the chart. | Read the message in the Unity **Console**. It gives the field or the note index. Compare the chart against the reference above. |
+| The list shows the folder name and "cannot be read" | The game cannot read the chart. | Select the chart and read the message below **Check**. It gives the field or the note index. Compare the chart against the reference above. |
 | `ChartParser` throws an exception | JSON syntax error, a missing field, or a bad value: `x` not between `0.0` and `1.0`, `zone` not `0`, `1`, or `2`, or `durationTicks` not above `0`. Note indexes start at 0. | Fix the field in the message. Remove all comments (`//` and `/* ... */`). |
 | The notes start on the beat and then move away | Wrong BPM, or a tempo change at the wrong tick. | Calculate the BPM again. See [Audio offset](#audio-offset). |
 | A duel ends before the song | HP too low for the number of notes. | See [Choose the HP values](#choose-the-hp-values). |

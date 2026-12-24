@@ -42,7 +42,8 @@ continue with M9.
 
 - [x] Chart Preview **Sync Check** toggle. The authoring guide says what it
   measures (frame and clock timing), and keeps the check by ear and eye.
-- [ ] Polish the in-editor `Chart Preview` workflow
+- [ ] Polish the in-editor `Chart Preview` workflow. In sprint-004:
+  `active/chart-check/`.
 
 ## Maintenance
 
