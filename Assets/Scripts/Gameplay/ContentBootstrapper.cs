@@ -9,7 +9,7 @@ using UnityEngine.Networking;
 
 namespace ReflecBeatSimulator.Gameplay
 {
-    /// <summary>Copies bundled demo charts from StreamingAssets into persistent data on first launch.</summary>
+    /// <summary>Copies the bundled songs from StreamingAssets into persistent data, and removes songs that are not bundled now.</summary>
     public sealed class ContentBootstrapper : MonoBehaviour
     {
         private const string VersionKey = "ReflecBeatBootstrapVersion";
@@ -33,8 +33,6 @@ namespace ReflecBeatSimulator.Gameplay
         /// </summary>
         public static IReadOnlyList<string> BundledFiles { get; } = new[]
         {
-            "demo/PlaceholderBeat.wav",
-            "demo/demo.rbchart.json",
             "signal-drift/signal-drift.wav",
             "signal-drift/signal-drift.rbchart.json",
             "signal-drift-easy/signal-drift-easy.wav",
@@ -54,14 +52,71 @@ namespace ReflecBeatSimulator.Gameplay
             "58642976dce81c8e577cb666a526915dad4e9aad68feeb60772008ab8a142dbe" // DevSkim: ignore DS173237 - not a secret: tutorial, before the gold notes
         };
 
+        /// <summary>The folder of the "M2 Demo" song, which was bundled before.</summary>
+        private const string RetiredFolder = "demo";
+
+        /// <summary>SHA-256 of each file of the retired song.</summary>
+        private static readonly Dictionary<string, string> RetiredFileHashes = new Dictionary<string, string>
+        {
+            ["demo.rbchart.json"] = "d3525fe484254923187f3f2c5303460b95a772696c997adf27cef42697279e08", // DevSkim: ignore DS173237 - not a secret: M2 Demo
+            ["PlaceholderBeat.wav"] = "240bdc125a3929d145ddcc4636368e6350efcf39d931c53877e165c725b9c8ee" // DevSkim: ignore DS173237 - not a secret: M2 Demo
+        };
+
+        /// <summary>
+        /// Deletes the retired song from the installed charts. If the player changed or added a file in its folder, the
+        /// folder stays as it is.
+        /// </summary>
+        /// <param name="destRoot">The folder of the installed charts.</param>
+        public static void RemoveRetiredSong(string destRoot)
+        {
+            string folder = Path.Combine(destRoot, RetiredFolder);
+            try
+            {
+                if (!Directory.Exists(folder) || Directory.GetDirectories(folder).Length > 0)
+                    return;
+
+                string[] files = Directory.GetFiles(folder);
+                foreach (string file in files)
+                {
+                    if (!RetiredFileHashes.TryGetValue(Path.GetFileName(file), out string hash) || Sha256(ReadForHash(file)) != hash)
+                        return;
+                }
+
+                foreach (string file in files)
+                    File.Delete(file);
+
+                // This works only on an empty folder, so it cannot delete a file that is new.
+                Directory.Delete(folder);
+                Debug.Log($"ContentBootstrapper: removed the retired song in '{folder}'.");
+            }
+            catch (Exception ex) when (SafeFile.IsFileError(ex))
+            {
+                Debug.LogWarning($"ContentBootstrapper: cannot remove the retired song in '{folder}': {ex.Message}");
+            }
+        }
+
+        /// <summary>Reads a file. Git on Windows can change the line ends of a chart, so they are always the same here.</summary>
+        private static byte[] ReadForHash(string path)
+        {
+            return path.EndsWith(".json") ? ChartBytes(File.ReadAllText(path)) : File.ReadAllBytes(path);
+        }
+
+        private static byte[] ChartBytes(string chartJson)
+        {
+            return Encoding.UTF8.GetBytes(chartJson.Replace("\r\n", "\n"));
+        }
+
+        private static string Sha256(byte[] bytes)
+        {
+            using (SHA256 sha = SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant();
+        }
+
         /// <summary>True if the text is an earlier version of a bundled chart that nobody edited.</summary>
         /// <param name="chartJson">The full text of an installed chart file.</param>
         public static bool IsOldBundledChart(string chartJson)
         {
-            // Git on Windows can change the line ends.
-            byte[] bytes = Encoding.UTF8.GetBytes(chartJson.Replace("\r\n", "\n"));
-            using (SHA256 sha = SHA256.Create())
-                return OldChartHashes.Contains(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant());
+            return OldChartHashes.Contains(Sha256(ChartBytes(chartJson)));
         }
 
         /// <summary>
@@ -124,6 +179,7 @@ namespace ReflecBeatSimulator.Gameplay
             IsComplete = false;
             HasFailed = false;
             Debug.Log($"ContentBootstrapper: charts root = {ChartRepository.ChartsRoot}");
+            RemoveRetiredSong(ChartRepository.ChartsRoot);
             if (NeedsBootstrap())
             {
                 Debug.Log("ContentBootstrapper: starting bundled chart copy from StreamingAssets.");

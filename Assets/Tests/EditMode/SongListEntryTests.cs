@@ -77,7 +77,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
             List<SongListEntry> songs = SongListEntry.ReadSorted(Directory.GetDirectories(root));
 
             Assert.That(songs.Select(s => Path.GetFileName(s.Directory)),
-                Is.EqualTo(new[] { "demo", "tutorial", "signal-drift-easy", "signal-drift", "signal-drift-hard" }));
+                Is.EqualTo(new[] { "tutorial", "signal-drift-easy", "signal-drift", "signal-drift-hard" }));
         }
     }
 }
