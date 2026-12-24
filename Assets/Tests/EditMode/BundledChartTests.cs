@@ -38,7 +38,6 @@ namespace ReflecBeatSimulator.Tests.EditMode
             Assert.That(ContentBootstrapper.BundledFiles, Is.EquivalentTo(onDisk));
         }
 
-        [TestCase("demo", "PlaceholderBeat.wav")]
         [TestCase("tutorial", "tutorial.wav")]
         [TestCase("signal-drift", "signal-drift.wav")]
         [TestCase("signal-drift-easy", "signal-drift-easy.wav")]
@@ -121,6 +120,63 @@ namespace ReflecBeatSimulator.Tests.EditMode
 
                 File.Delete(chart);
                 Assert.That(ContentBootstrapper.FilesToCopy(dest), Is.EqualTo(new[] { "signal-drift/signal-drift.rbchart.json" }));
+            }
+            finally
+            {
+                if (Directory.Exists(dest))
+                    Directory.Delete(dest, recursive: true);
+            }
+        }
+
+        private const string RetiredChart = "{\n  \"version\": 1,\n  \"meta\": {\n    \"title\": \"M2 Demo\",\n    \"artist\": \"Original\",\n"
+            + "    \"charter\": \"simulator\",\n    \"audioFile\": \"PlaceholderBeat.wav\",\n    \"difficulty\": \"EASY\",\n    \"level\": 1\n  },\n"
+            + "  \"timing\": {\n    \"ppq\": 480,\n    \"audioOffsetMs\": 0,\n    \"bpmChanges\": [\n      { \"tick\": 0, \"bpm\": 120 }\n    ]\n  },\n"
+            + "  \"notes\": [\n    { \"tick\": 960, \"type\": \"tap\", \"x\": 0.25 },\n    { \"tick\": 1440, \"type\": \"tap\", \"x\": 0.42 },\n"
+            + "    { \"tick\": 1920, \"type\": \"tap\", \"x\": 0.58 },\n    { \"tick\": 2400, \"type\": \"tap\", \"x\": 0.75 },\n"
+            + "    { \"tick\": 2880, \"type\": \"long\", \"x\": 0.33, \"durationTicks\": 960 },\n    { \"tick\": 3840, \"type\": \"vertical\", \"x\": 0.66 },\n"
+            + "    { \"tick\": 4320, \"type\": \"top\", \"zone\": 0 },\n    { \"tick\": 4800, \"type\": \"top\", \"zone\": 2 },\n"
+            + "    { \"tick\": 5280, \"type\": \"bigbang\" },\n    { \"tick\": 5760, \"type\": \"tap\", \"x\": 0.5 },\n"
+            + "    { \"tick\": 6240, \"type\": \"tap\", \"x\": 0.2 },\n    { \"tick\": 6720, \"type\": \"tap\", \"x\": 0.8 }\n  ]\n}\n";
+
+        /// <summary>The retired song goes away, but nothing that the player changed or added.</summary>
+        [TestCase("not changed", true)]
+        [TestCase("Windows line ends", true)]
+        [TestCase("only the music", true)]
+        [TestCase("edited chart", false)]
+        [TestCase("other music", false)]
+        [TestCase("extra file", false)]
+        [TestCase("extra folder", false)]
+        public void OnlyAnUnchangedRetiredSongIsRemoved(string state, bool removed)
+        {
+            string dest = Path.Combine(Application.temporaryCachePath, "retired-song-test");
+            string demo = Path.Combine(dest, "demo");
+            string chart = Path.Combine(demo, "demo.rbchart.json");
+            string music = Path.Combine(demo, "PlaceholderBeat.wav");
+            string otherSong = Path.Combine(dest, "my-song", "my-song.rbchart.json");
+            try
+            {
+                Directory.CreateDirectory(demo);
+                Directory.CreateDirectory(Path.GetDirectoryName(otherSong));
+                File.WriteAllText(otherSong, RetiredChart);
+                File.WriteAllText(chart, state == "Windows line ends" ? RetiredChart.Replace("\n", "\r\n") : RetiredChart);
+                File.Copy(Path.Combine(Application.dataPath, "Audio", "PlaceholderBeat.wav"), music);
+                switch (state)
+                {
+                    case "only the music": File.Delete(chart); break;
+                    case "edited chart": File.WriteAllText(chart, RetiredChart.Replace("0.25", "0.26")); break;
+                    case "other music": File.WriteAllText(music, "my music"); break;
+                    case "extra file": File.WriteAllText(Path.Combine(demo, "notes.txt"), "mine"); break;
+                    case "extra folder": Directory.CreateDirectory(Path.Combine(demo, "backup")); break;
+                }
+
+                int before = Directory.GetFileSystemEntries(demo).Length;
+                ContentBootstrapper.RemoveRetiredSong(dest);
+
+                Assert.That(Directory.Exists(demo), Is.EqualTo(!removed));
+                if (!removed)
+                    Assert.That(Directory.GetFileSystemEntries(demo).Length, Is.EqualTo(before), "All files must stay.");
+                Assert.That(File.Exists(otherSong), Is.True);
+                Assert.DoesNotThrow(() => ContentBootstrapper.RemoveRetiredSong(dest), "The next start is safe.");
             }
             finally
             {

@@ -150,7 +150,7 @@ Static container used to pass the selected chart, audio clip, and autoplay flag 
 
 ### `ContentBootstrapper.cs`
 
-Runs on first launch (or when its version marker is stale, a file is missing, or a bundled chart is an old version that nobody edited) and copies the bundled demo chart/audio from `StreamingAssets/charts/` into `Application.persistentDataPath/charts/`. An old chart is replaced together with its music, and the music is copied first. Uses `UnityWebRequest` on Android.
+Runs on first launch (or when its version marker is stale, a file is missing, or a bundled chart is an old version that nobody edited) and copies the bundled charts and their music from `StreamingAssets/charts/` into `Application.persistentDataPath/charts/`. An old chart is replaced together with its music, and the music is copied first. The "M2 Demo" song is not bundled now: its installed folder is deleted, but only if the player did not change or add a file in it. Uses `UnityWebRequest` on Android.
 
 ### `ChartRepository.cs`
 
@@ -233,7 +233,7 @@ See [`authoring.md`](./authoring.md) for the user-facing guide.
 
 ## Data flow
 
-1. **First launch**: `ContentBootstrapper` copies demo chart/audio to persistent storage.
+1. **First launch**: `ContentBootstrapper` copies the bundled songs to persistent storage.
 2. **Calibration**: player taps beats; offset is saved to `CalibrationStore`.
 3. **Chart select**: `ChartRepository` lists charts; `ChartSelectController` loads the chosen one into `ChartSession`.
 4. **Gameplay**: `GameController` schedules audio, spawns notes, judges input, drives the CPU rival and Just Reflect gauge in duel mode, and updates UI.
