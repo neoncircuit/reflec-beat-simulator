@@ -128,6 +128,7 @@ Notes move toward the judgment line. Hit each note when it reaches the line.
 | Vertical | Tap it. It falls straight down |
 | Top | Tap in the correct third of the screen: left, center, or right |
 | Big bang | Tap anywhere |
+| Gold tap | Tap it. It bounces off the walls, and fills the gauge faster in a duel |
 
 **Grades:** JUST is within 33 ms of the correct time, GREAT is within 66 ms, and GOOD
 is within 100 ms. A note that you do not hit in
@@ -208,7 +209,7 @@ The chart format is documented in `DESIGN.md` §3 and the step-by-step authoring
 
 1. Make sure `ChartSelectScene` contains a `ContentBootstrapper` GameObject with the `ContentBootstrapper` script.
 2. Check the Console for bootstrap errors. On Android, `StreamingAssets` must be read with `UnityWebRequest`, not `System.IO.File`.
-3. Start `ChartSelectScene` again. The bootstrapper copies each bundled file that is missing, and does not change your other charts.
+3. Start `ChartSelectScene` again. The bootstrapper copies each bundled file that is missing. It also updates old bundled charts, but not the ones that you edited.
 4. Verify that `Assets/StreamingAssets/charts/` contains the `demo`, `tutorial`, and `signal-drift` folders, each with a `*.rbchart.json` file and a `.wav` file.
 
 ## Tuning

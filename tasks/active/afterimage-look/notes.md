@@ -17,9 +17,11 @@
   `docs/architecture.md`.
 - The value in play is named "Score", because it starts at 0% and goes up.
 
+## Gold notes
+
+Only gold notes that are not rival notes bounce. The owner asked for more on
+2026-12-24. "Signal Drift" now has 13, and the review in the tutorial has 2.
+
 ## Open
 
-- Only gold notes that are not rival notes bounce. The bundled charts have two,
-  both in "Signal Drift". The bounce is the best part of the look, so more gold
-  notes can help. The owner must decide.
 - The frame rate on a tablet is not known. Each note draws 9 more sprites.

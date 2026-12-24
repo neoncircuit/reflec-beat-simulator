@@ -142,7 +142,7 @@ Static container used to pass the selected chart, audio clip, and autoplay flag 
 
 ### `ContentBootstrapper.cs`
 
-Runs on first launch (or when its version marker is stale) and copies the bundled demo chart/audio from `StreamingAssets/charts/` into `Application.persistentDataPath/charts/`. Uses `UnityWebRequest` on Android.
+Runs on first launch (or when its version marker is stale, a file is missing, or a bundled chart is an old version that nobody edited) and copies the bundled demo chart/audio from `StreamingAssets/charts/` into `Application.persistentDataPath/charts/`. Uses `UnityWebRequest` on Android.
 
 ### `ChartRepository.cs`
 

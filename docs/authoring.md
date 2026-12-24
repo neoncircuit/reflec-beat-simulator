@@ -366,14 +366,14 @@ Drift" got its values:
    `37 * 8 + 2 * 4 = 304` HP.
 2. **`playerHp`.** Add HP for mistakes. `650` leaves 346 HP after the rival
    damage. This is enough for 69 misses.
-3. **Damage to the rival.** It has 106 player notes, and 2 of them are gold. With
-   GREAT on each note, the gauge gets `106 * 10 + 2 * 10 = 1080` points. That is 10
-   reflects, or `10 * 30 = 300` HP.
+3. **Damage to the rival.** It has 106 player notes, and 13 of them are gold. With
+   GREAT on each note, the gauge gets `106 * 10 + 13 * 10 = 1190` points. That is 11
+   reflects, or `11 * 30 = 330` HP.
 4. **`rivalHp`.** Use a value above step 3, so that the duel does not stop before the
-   song. With `480`, the rival has 180 HP left. The player has 346, so the player
+   song. With `540`, the rival has 210 HP left. The player has 346, so the player
    wins.
 5. **Check the other side.** A player who hits all notes but never uses **Just
-   Reflect** has 346 HP, and the rival has 480. That player loses, so the button is
+   Reflect** has 346 HP, and the rival has 540. That player loses, so the button is
    important.
 
 If the song ends first, the side with more HP wins.
@@ -382,7 +382,7 @@ If the song ends first, the side with more HP wins.
 
 - Start with only a few rival notes and test the HP/gauge balance before adding more.
 - Keep rival note density lower than player note density; the CPU never misses, so too many rival notes can feel unfair.
-- Use gold notes sparingly. On the player side they accelerate gauge gain; on the rival side they deal extra damage.
+- Use gold notes sparingly. On the player side they bounce off the walls and accelerate gauge gain; on the rival side they deal extra damage. "Signal Drift" puts them on the last or strongest notes of its phrases.
 
 ---
 
