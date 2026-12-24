@@ -35,7 +35,8 @@ namespace ReflecBeatSimulator.Gameplay
                 SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
                 renderer.sprite = _ringSprite;
                 renderer.material = _ringMaterial != null ? new Material(_ringMaterial) : null;
-                renderer.sortingOrder = 10;
+                // In front of all notes. See NoteObject.OrderCount.
+                renderer.sortingOrder = 300;
 
                 _pool[i] = go.transform;
                 _renderers[i] = renderer;

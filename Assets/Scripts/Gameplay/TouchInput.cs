@@ -1,4 +1,5 @@
 using System;
+using ReflecBeatSimulator.Core;
 using UnityEngine;
 using UnityEngine.InputSystem.EnhancedTouch;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
@@ -17,15 +18,18 @@ namespace ReflecBeatSimulator.Gameplay
         public readonly Vector2 ScreenPosition;
         public readonly double DspTime;
         public readonly bool IsScreenSpace;
+        /// <summary>Layer of a playfield-space touch. A screen-space touch gets its layer from <see cref="ScreenPosition"/>.</summary>
+        public readonly TouchLayer Layer;
 
         /// <summary>Creates a playfield-space touch (e.g. autoplay / synthetic).</summary>
-        public TouchData(int touchId, float playfieldX, double dspTime)
+        public TouchData(int touchId, float playfieldX, double dspTime, TouchLayer layer = TouchLayer.Any)
         {
             TouchId = touchId;
             NormalizedX = playfieldX;
             ScreenPosition = default;
             DspTime = dspTime;
             IsScreenSpace = false;
+            Layer = layer;
         }
 
         /// <summary>Creates a screen-space touch from EnhancedTouch.</summary>
@@ -36,6 +40,7 @@ namespace ReflecBeatSimulator.Gameplay
             NormalizedX = Screen.width > 0 ? screenPosition.x / Screen.width : 0.5f;
             DspTime = dspTime;
             IsScreenSpace = true;
+            Layer = TouchLayer.Any;
         }
     }
 

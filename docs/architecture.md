@@ -85,8 +85,9 @@ Implements the judgment rules for all note types:
 
 - `tap` / `vertical` / `top` / `bigbang`: single timing window.
 - `long`: head press + tail release; final grade is the worse of the two.
-- `top`: matched by horizontal zone only (`zone: 0|1|2`).
-- `bigbang`: any touch in the time window counts, X is ignored.
+- `top`: matched by horizontal zone (`zone: 0|1|2`), so a tap does not have to be exactly on the circle.
+- `TouchLayer`: a touch on the line cannot hit a `top` note, and a touch on the circles hits only `top` notes. `PlayfieldRenderer.ScreenToLayer` finds the layer. The border is halfway between the line and the circles.
+- `bigbang`: any touch in the time window counts. X and the layer are ignored.
 
 ### `Score.cs`
 
@@ -181,6 +182,8 @@ HUD for the single-player duel layer. Shows player HP, rival HP, and the Reflect
 ### Look and layout
 
 `DefaultVisualTheme.cs` has all the colors. `Assets/Editor/SceneUi.cs` makes the layout, and `M1SceneBuilder` puts it into the scenes and prefabs. After a change to one of these, run `Reflec Beat / Build M1 Scenes`. The UI scripts only change text, values, and states.
+
+A note has a body and a center mark. The mark and the trail have the color of the owner (blue for the player, red for the rival). The shape shows the type. `DefaultVisualTheme.ColorForBody` gives the color of the body.
 
 `NoteObject` draws the trail: each dot is at the place where the note was a short time ago. The trail is visual only. It comes from the same song time as the note, and has no effect on judgment.
 

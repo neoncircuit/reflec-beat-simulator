@@ -121,14 +121,20 @@ locked setting has drifted.
 
 Notes move toward the judgment line. Hit each note when it reaches the line.
 
-| Note | What to do |
-| --- | --- |
-| Tap | Tap the note at the line |
-| Long | Press at the head, hold, and release at the tail |
-| Vertical | Tap it. It falls straight down |
-| Top | Tap in the correct third of the screen: left, center, or right |
-| Big bang | Tap anywhere |
-| Gold tap | Tap it. It bounces off the walls, and fills the gauge faster in a duel |
+The playfield has two layers: the line, and the three green circles above it. A tap
+hits only the notes on its own layer. The border is halfway between the circles and
+the line.
+
+| Note | How it looks | What to do |
+| --- | --- | --- |
+| Tap | A round note with a dot | Tap it at the line |
+| Long | A square note | Press at the line, hold, and release at the end |
+| Vertical | A round note with a bar | Tap it at the line. It falls straight down |
+| Top | A green circle with a triangle | Tap its circle: left, center, or right |
+| Big bang | An orange note | Tap anywhere |
+| Gold tap | A gold note with a dot | Tap it at the line. It bounces off the walls, and fills the gauge faster in a duel |
+
+The center of a note and its trail show the owner: blue is you, and red is the rival.
 
 **Grades:** JUST is within 33 ms of the correct time, GREAT is within 66 ms, and GOOD
 is within 100 ms. A note that you do not hit in

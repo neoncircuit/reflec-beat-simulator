@@ -28,22 +28,18 @@ namespace ReflecBeatSimulator.UI
 
         // --- Accents ---
         public static readonly Color Accent = Rgb(0xFFC857);
-        public static readonly Color Player = Rgb(0x6FE3FF);
-        public static readonly Color Rival = Rgb(0xFF6B8B);
+        public static readonly Color Player = Rgb(0x3D9BFF);
+        public static readonly Color Rival = Rgb(0xFF4A5E);
 
         // --- Playfield ---
         public static readonly Color JudgmentLine = Rgb(0xF2F5FF);
         public static readonly Color JudgmentLineGlow = Rgb(0x5B7CFF, 0.28f);
         public static readonly Color Wall = Rgb(0x5B7CFF);
-        public static readonly Color TopCircle = Rgb(0x46548C);
+        public static readonly Color TopCircle = Rgb(0x2E8F63);
 
-        // --- Notes ---
+        // --- Notes. The color shows whose note it is, and the shape shows its type. ---
         public static readonly Color NoteGold = Accent;
-        public static readonly Color NoteRival = Rival;
-        public static readonly Color NoteTap = Player;
-        public static readonly Color NoteLong = Rgb(0x6EF0A8);
-        public static readonly Color NoteVertical = Rgb(0xB79CFF);
-        public static readonly Color NoteTop = Rgb(0x8FB0FF);
+        public static readonly Color NoteTop = Rgb(0x4FE08C);
         public static readonly Color NoteBigBang = Rgb(0xFF9A5C);
         public static readonly Color BounceFlash = Color.white;
 
@@ -71,6 +67,27 @@ namespace ReflecBeatSimulator.UI
                 case Judgment.Miss: return GradeMiss;
                 default: return TextPrimary;
             }
+        }
+
+        /// <summary>Returns the color of the side that owns a note. The center mark and the trail use it.</summary>
+        public static Color ColorForOwner(Note note)
+        {
+            return note != null && note.IsRival ? Rival : Player;
+        }
+
+        /// <summary>Returns the color of the body of a note.</summary>
+        public static Color ColorForBody(Note note)
+        {
+            if (note == null)
+                return Player;
+
+            if (note.Type == NoteType.Top)
+                return NoteTop;
+
+            if (note.IsGold)
+                return NoteGold;
+
+            return note.Type == NoteType.BigBang ? NoteBigBang : ColorForOwner(note);
         }
 
         /// <summary>Returns the color that shows a duel outcome.</summary>

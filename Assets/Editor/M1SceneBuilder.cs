@@ -26,6 +26,12 @@ namespace ReflecBeatSimulator.EditorTools
         private const string MaterialsPath = "Assets/Materials";
         private const string AudioClipPath = "Assets/Audio/PlaceholderBeat.wav";
         private const string RingSpritePath = "Assets/Sprites/NoteRing.png";
+        private const string SquareSpritePath = "Assets/Sprites/NoteSquare.png";
+        private const string ThinRingSpritePath = "Assets/Sprites/NoteThinRing.png";
+        private const string DotMarkSpritePath = "Assets/Sprites/MarkDot.png";
+        private const string SquareMarkSpritePath = "Assets/Sprites/MarkSquare.png";
+        private const string BarMarkSpritePath = "Assets/Sprites/MarkBar.png";
+        private const string TriangleMarkSpritePath = "Assets/Sprites/MarkTriangle.png";
         private const string HitRingSpritePath = "Assets/Sprites/HitRing.png";
         private const string DiscSpritePath = "Assets/Sprites/Disc.png";
         private const string RoundedSpritePath = "Assets/Sprites/Rounded.png";
@@ -57,13 +63,21 @@ namespace ReflecBeatSimulator.EditorTools
             EnsureDirectory(SpritesPath);
             EnsureDirectory(MaterialsPath);
 
-            // Notes: a disc with a dark band, so that the center stays easy to see on its trail.
-            Sprite ringSprite = EnsureSprite(RingSpritePath, 128, point => Annulus(point, 0f, 17f) + Annulus(point, 35f, 62f),
-                point => Annulus(point, 0f, 62f));
+            // Notes: a bright edge around a dark center. The mark in the center shows the owner and the type.
+            var shapes = new NoteShapes
+            {
+                Round = EnsureSprite(RingSpritePath, 128, point => Annulus(point, 40f, 62f), point => Annulus(point, 0f, 62f)),
+                Square = EnsureSprite(SquareSpritePath, 128, point => 1f - RoundedBox(point, 36f, 36f, 12f), point => RoundedBox(point, 58f, 58f, 22f)),
+                Thin = EnsureSprite(ThinRingSpritePath, 128, point => Annulus(point, 50f, 62f), point => Annulus(point, 0f, 62f)),
+                DotMark = EnsureSprite(DotMarkSpritePath, 128, point => 1f, point => Annulus(point, 0f, 21f)),
+                SquareMark = EnsureSprite(SquareMarkSpritePath, 128, point => 1f, point => RoundedBox(point, 19f, 19f, 5f)),
+                BarMark = EnsureSprite(BarMarkSpritePath, 128, point => 1f, point => RoundedBox(point, 9f, 31f, 9f)),
+                TriangleMark = EnsureSprite(TriangleMarkSpritePath, 128, point => 1f, point => Triangle(point, 17f))
+            };
             Sprite hitRingSprite = EnsureSprite(HitRingSpritePath, 128, point => 1f, point => Annulus(point, 52f, 60f));
             Sprite discSprite = EnsureSprite(DiscSpritePath, 256, point => 1f, point => Annulus(point, 0f, 126f));
             Sprite roundedSprite = EnsureSprite(RoundedSpritePath, 32, point => 1f, RoundedSquare, border: 12f);
-            if (ringSprite == null || hitRingSprite == null || discSprite == null || roundedSprite == null)
+            if (shapes.HasMissing || hitRingSprite == null || discSprite == null || roundedSprite == null)
             {
                 Debug.LogError("M1SceneBuilder: Could not create the sprites. Aborting.");
                 return;
@@ -90,7 +104,7 @@ namespace ReflecBeatSimulator.EditorTools
                 return;
             }
 
-            var notePrefabs = CreateNotePrefabs(ringSprite, discSprite, ringMaterial);
+            var notePrefabs = CreateNotePrefabs(shapes, discSprite, ringMaterial);
             if (notePrefabs.tap == null)
                 return;
 
@@ -164,10 +178,37 @@ namespace ReflecBeatSimulator.EditorTools
         /// <summary>Opacity of a 32-pixel square with 9-pixel round corners.</summary>
         private static float RoundedSquare(Vector2 point)
         {
-            const float half = 16f;
-            const float radius = 9f;
-            var corner = new Vector2(Mathf.Max(0f, Mathf.Abs(point.x) - half + radius), Mathf.Max(0f, Mathf.Abs(point.y) - half + radius));
+            return RoundedBox(point, 16f, 16f, 9f);
+        }
+
+        /// <summary>Opacity of a box with round corners and smooth edges, from its half width and half height.</summary>
+        private static float RoundedBox(Vector2 point, float halfWidth, float halfHeight, float radius)
+        {
+            var corner = new Vector2(Mathf.Max(0f, Mathf.Abs(point.x) - halfWidth + radius), Mathf.Max(0f, Mathf.Abs(point.y) - halfHeight + radius));
             return Mathf.Clamp01(radius - corner.magnitude + 0.5f);
+        }
+
+        /// <summary>Opacity of a triangle that points up, from the distance between its center and its sides.</summary>
+        private static float Triangle(Vector2 point, float inner)
+        {
+            float bottom = -point.y;
+            float side = Mathf.Abs(point.x) * 0.8660254f + point.y * 0.5f;
+            return Mathf.Clamp01(inner - Mathf.Max(bottom, side) + 0.5f);
+        }
+
+        /// <summary>Images for the bodies and the center marks of the notes.</summary>
+        private struct NoteShapes
+        {
+            public Sprite Round;
+            public Sprite Square;
+            public Sprite Thin;
+            public Sprite DotMark;
+            public Sprite SquareMark;
+            public Sprite BarMark;
+            public Sprite TriangleMark;
+
+            public bool HasMissing => Round == null || Square == null || Thin == null || DotMark == null
+                || SquareMark == null || BarMark == null || TriangleMark == null;
         }
 
         private static Material EnsureRingMaterial()
@@ -182,29 +223,32 @@ namespace ReflecBeatSimulator.EditorTools
         }
 
         private static (GameObject tap, GameObject longNote, GameObject vertical, GameObject top, GameObject bigBang)
-            CreateNotePrefabs(Sprite ringSprite, Sprite trailSprite, Material ringMaterial)
+            CreateNotePrefabs(NoteShapes shapes, Sprite trailSprite, Material ringMaterial)
         {
-            GameObject tap = CreateSingleNotePrefab("TapNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteTap);
-            GameObject longNote = CreateSingleNotePrefab("LongNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteLong);
-            GameObject vertical = CreateSingleNotePrefab("VerticalNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteVertical);
-            GameObject top = CreateSingleNotePrefab("TopNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteTop);
-            GameObject bigBang = CreateSingleNotePrefab("BigBangNote", ringSprite, trailSprite, ringMaterial, DefaultVisualTheme.NoteBigBang);
+            GameObject tap = CreateSingleNotePrefab("TapNote", shapes.Round, shapes.DotMark, trailSprite, ringMaterial);
+            GameObject longNote = CreateSingleNotePrefab("LongNote", shapes.Square, shapes.SquareMark, trailSprite, ringMaterial);
+            GameObject vertical = CreateSingleNotePrefab("VerticalNote", shapes.Round, shapes.BarMark, trailSprite, ringMaterial);
+            GameObject top = CreateSingleNotePrefab("TopNote", shapes.Thin, shapes.TriangleMark, trailSprite, ringMaterial);
+            GameObject bigBang = CreateSingleNotePrefab("BigBangNote", shapes.Round, shapes.DotMark, trailSprite, ringMaterial);
 
             return (tap, longNote, vertical, top, bigBang);
         }
 
-        private static GameObject CreateSingleNotePrefab(string name, Sprite sprite, Sprite trailSprite, Material material, Color color)
+        private static GameObject CreateSingleNotePrefab(string name, Sprite sprite, Sprite markSprite, Sprite trailSprite, Material material)
         {
             var root = new GameObject(name);
             var renderer = root.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.sharedMaterial = material;
-            renderer.color = color;
-            // In front of the judgment line and of the trails.
-            renderer.sortingOrder = 2;
+            // NoteObject sets the colors and the sorting order.
+            var mark = new GameObject("Mark").AddComponent<SpriteRenderer>();
+            mark.transform.SetParent(root.transform, false);
+            mark.sprite = markSprite;
+            mark.sharedMaterial = material;
 
             using (var so = new SerializedObject(root.AddComponent<NoteObject>()))
             {
+                so.FindProperty("_mark").objectReferenceValue = mark;
                 so.FindProperty("_trailSprite").objectReferenceValue = trailSprite;
                 so.FindProperty("_trailMaterial").objectReferenceValue = material;
                 so.ApplyModifiedPropertiesWithoutUndo();

@@ -292,7 +292,7 @@ namespace ReflecBeatSimulator.Gameplay
             double adjustedTouchTime = ToSongTime(touch.DspTime);
             float playfieldX = ResolvePlayfieldX(touch);
             var candidates = CollectUnjudgedCandidates();
-            var result = Judge.JudgeTouch(adjustedTouchTime, playfieldX, candidates);
+            var result = Judge.JudgeTouch(adjustedTouchTime, playfieldX, candidates, ResolveLayer(touch));
 
             if (!result.HasValue)
                 return;
@@ -346,6 +346,13 @@ namespace ReflecBeatSimulator.Gameplay
                 return _playfield.ScreenToNormalizedX(touch.ScreenPosition, Camera.main);
 
             return touch.NormalizedX;
+        }
+
+        private TouchLayer ResolveLayer(TouchData touch)
+        {
+            return touch.IsScreenSpace && _playfield != null
+                ? _playfield.ScreenToLayer(touch.ScreenPosition, Camera.main)
+                : touch.Layer;
         }
 
         private IEnumerable<Note> CollectUnjudgedCandidates()
@@ -414,7 +421,8 @@ namespace ReflecBeatSimulator.Gameplay
                     _syncReport.RecordTimingDeltaMs(deltaMs);
                 }
 
-                HandleTouchBegan(new TouchData(syntheticTouchId, GetVisualX(note), dsp));
+                TouchLayer layer = note.Type == NoteType.Top ? TouchLayer.Circles : TouchLayer.Line;
+                HandleTouchBegan(new TouchData(syntheticTouchId, GetVisualX(note), dsp, layer));
                 _autoplayDownSent.Add(note);
 
                 if (note.Type == NoteType.Long)
