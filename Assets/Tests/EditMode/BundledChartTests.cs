@@ -17,6 +17,8 @@ namespace ReflecBeatSimulator.Tests.EditMode
             NoteType.Tap, NoteType.Long, NoteType.Vertical, NoteType.Top, NoteType.BigBang
         };
 
+        private const string SharedMusic = "../signal-drift-music/signal-drift.wav";
+
         private static string OldSignalDrift =>
             Path.Combine(Application.dataPath, "Tests/EditMode/Fixtures/signal-drift-before-phrases.json");
 
@@ -39,9 +41,9 @@ namespace ReflecBeatSimulator.Tests.EditMode
         }
 
         [TestCase("tutorial", "tutorial.wav")]
-        [TestCase("signal-drift", "signal-drift.wav")]
-        [TestCase("signal-drift-easy", "signal-drift-easy.wav")]
-        [TestCase("signal-drift-hard", "signal-drift-hard.wav")]
+        [TestCase("signal-drift", SharedMusic)]
+        [TestCase("signal-drift-easy", SharedMusic)]
+        [TestCase("signal-drift-hard", SharedMusic)]
         public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
         {
             Chart chart = Load(name);
@@ -83,6 +85,8 @@ namespace ReflecBeatSimulator.Tests.EditMode
 
         [TestCase("tutorial")]
         [TestCase("signal-drift")]
+        [TestCase("signal-drift-easy")]
+        [TestCase("signal-drift-hard")]
         public void OnlyUneditedOldChartsAreReplaced(string name)
         {
             string current = File.ReadAllText(Path.Combine(Root, name, name + ".rbchart.json")).Replace("\r\n", "\n");
@@ -100,7 +104,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         public void AnOldChartIsReplacedWithItsMusic()
         {
             string dest = Path.Combine(Application.temporaryCachePath, "old-charts-test");
-            string chart = Path.Combine(dest, "signal-drift", "signal-drift.rbchart.json");
+            string chart = Path.Combine(dest, "tutorial", "tutorial.rbchart.json");
             try
             {
                 foreach (string file in ContentBootstrapper.BundledFiles)
@@ -111,21 +115,91 @@ namespace ReflecBeatSimulator.Tests.EditMode
 
                 Assert.That(ContentBootstrapper.FilesToCopy(dest), Is.Empty);
 
-                File.Copy(OldSignalDrift, chart, overwrite: true);
+                File.WriteAllText(chart, File.ReadAllText(chart).Replace(", \"gold\": true", string.Empty));
                 Assert.That(ContentBootstrapper.FilesToCopy(dest),
-                    Is.EqualTo(new[] { "signal-drift/signal-drift.wav", "signal-drift/signal-drift.rbchart.json" }), "The music must be first.");
+                    Is.EqualTo(new[] { "tutorial/tutorial.wav", "tutorial/tutorial.rbchart.json" }), "The music must be first.");
 
                 File.AppendAllText(chart, " ");
                 Assert.That(ContentBootstrapper.FilesToCopy(dest), Is.Empty, "An edited chart must stay.");
 
                 File.Delete(chart);
-                Assert.That(ContentBootstrapper.FilesToCopy(dest), Is.EqualTo(new[] { "signal-drift/signal-drift.rbchart.json" }));
+                Assert.That(ContentBootstrapper.FilesToCopy(dest), Is.EqualTo(new[] { "tutorial/tutorial.rbchart.json" }));
             }
             finally
             {
                 if (Directory.Exists(dest))
                     Directory.Delete(dest, recursive: true);
             }
+        }
+
+        /// <summary>An installation from before the shared music gets the new file, and loses only music that is not used.</summary>
+        [TestCase("not edited", true)]
+        [TestCase("edited chart", false)]
+        [TestCase("broken chart", false)]
+        [TestCase("no chart", false)]
+        [TestCase("other music", false)]
+        public void OnlyUnusedOldMusicIsRemoved(string state, bool removed)
+        {
+            string dest = Path.Combine(Application.temporaryCachePath, "unused-music-test");
+            string music = Path.Combine(dest, "signal-drift-easy", "signal-drift-easy.wav");
+            string chart = Path.Combine(dest, "signal-drift-easy", "signal-drift-easy.rbchart.json");
+            string shared = Path.Combine(dest, "signal-drift-music", "signal-drift.wav");
+            string current = File.ReadAllText(Path.Combine(Root, "signal-drift-easy", "signal-drift-easy.rbchart.json"));
+            string old = current.Replace(SharedMusic, "signal-drift-easy.wav");
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(music));
+                File.Copy(Path.Combine(Root, "signal-drift-music", "signal-drift.wav"), music);
+                File.WriteAllText(chart, old);
+                ContentBootstrapper.RemoveUnusedMusic(dest);
+                Assert.That(File.Exists(music), Is.True, "The old chart uses its music.");
+
+                switch (state)
+                {
+                    case "edited chart": File.WriteAllText(chart, old + " "); break;
+                    case "broken chart": File.WriteAllText(chart, "{"); break;
+                    case "no chart": File.Delete(chart); break;
+                    case "other music": File.WriteAllText(music, "my music"); break;
+                }
+
+                // The same steps as an update.
+                foreach (string file in ContentBootstrapper.FilesToCopy(dest))
+                {
+                    if (state == "no chart" && file.EndsWith(".json"))
+                        continue;
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dest, file)));
+                    File.Copy(Path.Combine(Root, file), Path.Combine(dest, file), overwrite: true);
+                }
+                ContentBootstrapper.RemoveUnusedMusic(dest);
+
+                Assert.That(File.Exists(music), Is.EqualTo(!removed));
+                Assert.That(File.Exists(shared), Is.True);
+                if (state == "edited chart")
+                    Assert.That(File.ReadAllText(chart), Is.EqualTo(old + " "));
+            }
+            finally
+            {
+                if (Directory.Exists(dest))
+                    Directory.Delete(dest, recursive: true);
+            }
+        }
+
+        /// <summary>Music can be in a folder next to the chart, but not outside the folder of all charts.</summary>
+        [TestCase("a.wav", true)]
+        [TestCase("sub/a.wav", true)]
+        [TestCase("../other/a.wav", true)]
+        [TestCase("../../a.wav", false)]
+        [TestCase("../../charts-2/a.wav", false)]
+        [TestCase("/etc/a.wav", false)]
+        [TestCase("..", false)]
+        public void MusicMustBeInTheChartsFolder(string audioFile, bool isAllowed)
+        {
+            string directory = Path.Combine(Application.temporaryCachePath, "charts", "song");
+            if (isAllowed)
+                Assert.That(ChartLoader.ResolveAudioPath(directory, audioFile), Is.EqualTo(Path.GetFullPath(Path.Combine(directory, audioFile))));
+            else
+                Assert.That(() => ChartLoader.ResolveAudioPath(directory, audioFile), Throws.InvalidOperationException);
         }
 
         private const string RetiredChart = "{\n  \"version\": 1,\n  \"meta\": {\n    \"title\": \"M2 Demo\",\n    \"artist\": \"Original\",\n"
@@ -219,6 +293,10 @@ namespace ReflecBeatSimulator.Tests.EditMode
                 yield break;
             }
 
+            yield return json.Replace(SharedMusic, name + ".wav");
+            if (name != "signal-drift")
+                yield break;
+
             json = File.ReadAllText(OldSignalDrift).Replace("\r\n", "\n");
             yield return json;
 
@@ -277,8 +355,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
             Assert.That(few.Notes.Select(Key), Is.SubsetOf(many.Notes.Select(Key)));
             Assert.That(few.Notes.Count(n => n.IsRival), Is.EqualTo(many.Notes.Count(n => n.IsRival)));
             Assert.That(few.Meta.Level, Is.LessThan(many.Meta.Level));
-            Assert.That(File.ReadAllBytes(Path.Combine(Root, easier, few.Meta.AudioFile)),
-                Is.EqualTo(File.ReadAllBytes(Path.Combine(Root, harder, many.Meta.AudioFile))));
+            Assert.That(few.Meta.AudioFile, Is.EqualTo(many.Meta.AudioFile));
         }
 
         /// <summary>The hard chart adds the beat for the other hand, so it must be possible with two hands.</summary>

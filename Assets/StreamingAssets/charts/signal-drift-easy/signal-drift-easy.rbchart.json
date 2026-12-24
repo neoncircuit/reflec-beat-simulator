@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "meta": {"title": "Signal Drift (Easy)", "artist": "Original", "charter": "simulator", "audioFile": "signal-drift-easy.wav", "difficulty": "EASY", "level": 3},
+  "meta": {"title": "Signal Drift (Easy)", "artist": "Original", "charter": "simulator", "audioFile": "../signal-drift-music/signal-drift.wav", "difficulty": "EASY", "level": 3},
   "timing": {"ppq": 480, "audioOffsetMs": 0, "bpmChanges": [{"tick": 0, "bpm": 128.0}, {"tick": 42240, "bpm": 144.0}]},
   "rival": {"accuracy": 0.9, "rivalHp": 300, "playerHp": 550},
   "notes": [

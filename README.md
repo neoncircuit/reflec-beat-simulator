@@ -197,7 +197,7 @@ Application.persistentDataPath/charts/
     audio.ogg (or .wav)
 ```
 
-On first launch, `ContentBootstrapper` copies the bundled charts from `Assets/StreamingAssets/charts/` into that folder: a tutorial that introduces each note type, and "Signal Drift", a duel with a tempo change, in an easy, a medium, and a hard version. To add your own charts, place a folder with a `*.rbchart.json` file and its referenced audio file in `persistentDataPath/charts/`.
+On first launch, `ContentBootstrapper` copies the bundled charts from `Assets/StreamingAssets/charts/` into that folder: a tutorial that introduces each note type, and "Signal Drift", a duel with a tempo change, in an easy, a medium, and a hard version. To add your own charts, place a folder with a `*.rbchart.json` file and its referenced audio file in `persistentDataPath/charts/`. Charts can also share one audio file (see `docs/authoring.md`).
 
 The chart format is documented in `DESIGN.md` §3 and the step-by-step authoring guide is in [`docs/authoring.md`](./docs/authoring.md).
 
@@ -223,7 +223,7 @@ The chart format is documented in `DESIGN.md` §3 and the step-by-step authoring
 1. Make sure `ChartSelectScene` contains a `ContentBootstrapper` GameObject with the `ContentBootstrapper` script.
 2. Check the Console for bootstrap errors. On Android, `StreamingAssets` must be read with `UnityWebRequest`, not `System.IO.File`.
 3. Start `ChartSelectScene` again. The bootstrapper copies each bundled file that is missing. It also updates old bundled charts, but not the ones that you edited.
-4. Verify that `Assets/StreamingAssets/charts/` contains the `tutorial`, `signal-drift`, `signal-drift-easy`, and `signal-drift-hard` folders, each with a `*.rbchart.json` file and a `.wav` file.
+4. Verify that `Assets/StreamingAssets/charts/` contains the `tutorial`, `signal-drift`, `signal-drift-easy`, and `signal-drift-hard` folders, each with a `*.rbchart.json` file. The music is in `tutorial` and `signal-drift-music`.
 
 ## Tuning
 

@@ -25,8 +25,11 @@
   simulation, GREAT on each note wins with Just Reflect, and GOOD does not.
 - A script calculated the speed of the hands, if they do not cross: 0.75 screen
   widths in a second for the easy and the medium chart, and 1.25 for the hard chart.
-- The three charts have three copies of the same music (11 MB in the app). If more
-  songs get more than one level, let the charts of a folder share the music.
+- The three charts had three copies of the same music (11 MB in the app). Now they
+  share one file, and the app is 7 MB smaller. Each chart keeps its folder, because
+  the high scores and the edits of a player use the folder.
+- The shared music has its own folder. The `signal-drift` folder can have the music
+  from before 2026-12-24, if the player edited that chart.
 - The song list was in the order of the folder names, so the tutorial was last. Now the
   easiest song is first.
 - On 2026-12-25 the owner decided to remove "M2 Demo", a test song from M2. The tutorial
