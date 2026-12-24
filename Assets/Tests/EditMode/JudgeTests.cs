@@ -124,5 +124,40 @@ namespace ReflecBeatSimulator.Tests
             Assert.That(Judge.Worse(Judgment.Good, Judgment.Great), Is.EqualTo(Judgment.Good));
             Assert.That(Judge.Worse(Judgment.Just, Judgment.Just), Is.EqualTo(Judgment.Just));
         }
+
+        [TestCase(NoteType.Tap, TouchLayer.Line, true)]
+        [TestCase(NoteType.Long, TouchLayer.Line, true)]
+        [TestCase(NoteType.Vertical, TouchLayer.Line, true)]
+        [TestCase(NoteType.Top, TouchLayer.Line, false)]
+        [TestCase(NoteType.BigBang, TouchLayer.Line, true)]
+        [TestCase(NoteType.Tap, TouchLayer.Circles, false)]
+        [TestCase(NoteType.Long, TouchLayer.Circles, false)]
+        [TestCase(NoteType.Vertical, TouchLayer.Circles, false)]
+        [TestCase(NoteType.Top, TouchLayer.Circles, true)]
+        [TestCase(NoteType.BigBang, TouchLayer.Circles, true)]
+        public void JudgeTouch_HitsOnlyNotesOnTheSameLayer(string type, TouchLayer layer, bool hits)
+        {
+            var notes = new List<Note> { new Note { Type = type, X = 0.5f, Zone = 1, TimeSec = 1.0 } };
+            Assert.That(Judge.JudgeTouch(1.0, 0.5, notes, layer).HasValue, Is.EqualTo(hits));
+        }
+
+        [Test]
+        public void JudgeTouch_LayerSelectsBetweenTwoNotesAtTheSameTime()
+        {
+            var tap = new Note { Type = NoteType.Tap, X = 0.5f, TimeSec = 1.0 };
+            var top = new Note { Type = NoteType.Top, Zone = 1, TimeSec = 1.0 };
+            var notes = new List<Note> { tap, top };
+            Assert.That(Judge.JudgeTouch(1.0, 0.5, notes, TouchLayer.Line).Value.note, Is.SameAs(tap));
+            Assert.That(Judge.JudgeTouch(1.0, 0.5, notes, TouchLayer.Circles).Value.note, Is.SameAs(top));
+        }
+
+        [Test]
+        public void JudgeTouch_LayerDoesNotChangeTheGrade()
+        {
+            var notes = new List<Note> { new Note { Type = NoteType.Top, Zone = 1, TimeSec = 1.0 } };
+            foreach (double offset in new[] { 0.0, 0.05, 0.09 })
+                Assert.That(Judge.JudgeTouch(1.0 + offset, 0.5, notes, TouchLayer.Circles).Value.grade,
+                    Is.EqualTo(Judge.Grade(offset)));
+        }
     }
 }

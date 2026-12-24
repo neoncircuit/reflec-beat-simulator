@@ -22,10 +22,15 @@ namespace ReflecBeatSimulator.Core
         /// Finds the best unjudged note for a touch. Returns null if no candidate is within
         /// the time and spatial windows.
         /// </summary>
+        /// <param name="touchTime">Song time of the touch, in seconds.</param>
+        /// <param name="touchX">Normalized X of the touch on the playfield.</param>
+        /// <param name="candidates">Notes that are not judged yet.</param>
+        /// <param name="layer">Part of the playfield that the touch is on.</param>
         public static (Note note, Judgment grade)? JudgeTouch(
             double touchTime,
             double touchX,
-            IEnumerable<Note> candidates)
+            IEnumerable<Note> candidates,
+            TouchLayer layer = TouchLayer.Any)
         {
             Note best = null;
             double bestAbs = double.MaxValue;
@@ -36,6 +41,9 @@ namespace ReflecBeatSimulator.Core
                     continue;
 
                 if (!CanMatchType(note.Type))
+                    continue;
+
+                if (!IsOnLayer(note, layer))
                     continue;
 
                 double dt = Math.Abs(touchTime - note.TimeSec);
@@ -92,6 +100,14 @@ namespace ReflecBeatSimulator.Core
                 throw new ArgumentException("Release grading only applies to long notes.", nameof(note));
 
             return Grade(Math.Abs(releaseTime - note.EndTimeSec));
+        }
+
+        private static bool IsOnLayer(Note note, TouchLayer layer)
+        {
+            if (layer == TouchLayer.Any || note.Type == NoteType.BigBang)
+                return true;
+
+            return (note.Type == NoteType.Top) == (layer == TouchLayer.Circles);
         }
 
         private static bool IsInSpatialWindow(Note note, double touchX)

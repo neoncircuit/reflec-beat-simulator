@@ -10,6 +10,9 @@ namespace ReflecBeatSimulator.Gameplay
     {
         private const float DefaultSpriteWidth = 1.28f;
 
+        [Header("Center mark, in the color of the owner")]
+        [SerializeField] private SpriteRenderer _mark;
+
         [Header("Bounce (visual-only)")]
         [SerializeField] private bool _enableBounce = true;
         [SerializeField] private int _wallHits = 2;
@@ -28,6 +31,11 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>Distance between two dots, as a fraction of the approach.</summary>
         public const float TrailStep = 0.03f;
 
+        private const float TopNoteSize = 1.45f;
+        private const int FirstOrder = 2;
+        private const int OrderCount = 200;
+        private static int _nextOrder;
+
         private const float TrailMaxAlpha = 0.34f;
         private const float TrailMinScale = 0.3f;
 
@@ -43,6 +51,7 @@ namespace ReflecBeatSimulator.Gameplay
         private bool _isPlayingEffect;
         private int _wallsHit;
         private Color _baseColor;
+        private Color _ownerColor;
         private Coroutine _activeGlow;
 
         private const float HitEffectDuration = 0.12f;
@@ -69,38 +78,29 @@ namespace ReflecBeatSimulator.Gameplay
             _bounceDirection = visualX < 0.5f ? 1f : -1f;
             _enableBounce = _baseEnableBounce && !_isRival;
             _wallsHit = 0;
-            transform.localScale = Vector3.one * (_playfield.NoteWorldWidth / _spriteWidth);
+            // Top notes are larger, so that they almost fill their circle.
+            float size = IsTopNote() ? _playfield.NoteWorldWidth * TopNoteSize : _playfield.NoteWorldWidth;
+            transform.localScale = Vector3.one * (size / _spriteWidth);
 
+            _baseColor = DefaultVisualTheme.ColorForBody(note);
+            _ownerColor = DefaultVisualTheme.ColorForOwner(note);
+
+            // Each note gets its own pair of orders, so that a mark is never on top of another note.
+            _nextOrder = (_nextOrder + 2) % OrderCount;
             SpriteRenderer renderer = GetComponent<SpriteRenderer>();
             if (renderer != null)
-                renderer.color = ColorForType(note);
+            {
+                renderer.color = _baseColor;
+                renderer.sortingOrder = FirstOrder + _nextOrder;
+            }
 
-            ApplyTint(note);
-
-            if (renderer != null)
-                _baseColor = renderer.color;
+            if (_mark != null)
+            {
+                _mark.color = _ownerColor;
+                _mark.sortingOrder = FirstOrder + _nextOrder + 1;
+            }
 
             TintTrail();
-        }
-
-        private static Color ColorForType(Note note)
-        {
-            if (note == null)
-                return DefaultVisualTheme.NoteTap;
-
-            switch (note.Type)
-            {
-                case NoteType.Long:
-                    return DefaultVisualTheme.NoteLong;
-                case NoteType.Vertical:
-                    return DefaultVisualTheme.NoteVertical;
-                case NoteType.Top:
-                    return DefaultVisualTheme.NoteTop;
-                case NoteType.BigBang:
-                    return DefaultVisualTheme.NoteBigBang;
-                default:
-                    return DefaultVisualTheme.NoteTap;
-            }
         }
 
         /// <summary>Updates position based on the current song time. Call from GameController.Update.</summary>
@@ -194,7 +194,7 @@ namespace ReflecBeatSimulator.Gameplay
             for (int i = 0; i < _trail.Length; i++)
             {
                 float fade = 1f - (float)i / _trail.Length;
-                Color color = _baseColor;
+                Color color = _ownerColor;
                 color.a = TrailMaxAlpha * fade * fade;
                 _trail[i].color = color;
             }
@@ -302,21 +302,6 @@ namespace ReflecBeatSimulator.Gameplay
         private bool IsTopNote()
         {
             return _note != null && _note.Type == NoteType.Top;
-        }
-
-        private void ApplyTint(Note note)
-        {
-            if (note == null)
-                return;
-
-            SpriteRenderer renderer = GetComponent<SpriteRenderer>();
-            if (renderer == null)
-                return;
-
-            if (note.IsGold)
-                renderer.color = DefaultVisualTheme.NoteGold;
-            else if (note.IsRival)
-                renderer.color = DefaultVisualTheme.NoteRival;
         }
 
         private bool ShouldBounce()

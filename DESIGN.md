@@ -64,7 +64,7 @@ Trajectory (spawn point, travel path, approach speed) is derived by the engine f
 | `tap` | Tap when it crosses the judgment line | M1 |
 | `long` | `tick` + `durationTicks`; press at head, release at tail | M2 |
 | `vertical` | Falls straight down at fixed `x` | M2 |
-| `top` | Hit in one of 3 zones at the top of the player area (`zone: 0\|1\|2`) | M2 |
+| `top` | Hit in one of 3 circles above the judgment line (`zone: 0\|1\|2`) | M2 |
 | `bigbang` | Full-width; any touch in its window counts | M2 |
 
 ### 3.4 File format: `*.rbchart.json`

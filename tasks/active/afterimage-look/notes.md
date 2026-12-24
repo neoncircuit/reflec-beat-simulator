@@ -22,6 +22,19 @@
 Only gold notes that are not rival notes bounce. The owner asked for more on
 2026-12-24. "Signal Drift" now has 13, and the review in the tutorial has 2.
 
+## Colors, shapes, and layers
+
+The owner described the original game on 2026-12-24: line notes are red or blue for
+the side, and circle notes are green with a red or blue triangle.
+
+- Color shows whose note it is. Shape shows its type. The player is always blue.
+- The shapes are our own drawings from `M1SceneBuilder`. Do not copy original art.
+- A tap hits only the notes on its layer. Before, only the horizontal position of a
+  tap was used. The timing windows are not changed.
+
 ## Open
+
+- The border between the layers is halfway. A person must try it on a touch screen.
+- No bundled chart has a rival circle note yet, so the red triangle does not show.
 
 - The frame rate on a tablet is not known. Each note draws 9 more sprites.

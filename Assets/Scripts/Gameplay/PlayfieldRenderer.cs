@@ -95,6 +95,25 @@ namespace ReflecBeatSimulator.Gameplay
             return Mathf.Clamp01(world.x / _width + 0.5f);
         }
 
+        /// <summary>Returns the layer that a screen-pixel position is on.</summary>
+        public TouchLayer ScreenToLayer(Vector2 screenPosition, Camera camera)
+        {
+            if (camera == null)
+                camera = Camera.main;
+
+            if (camera == null)
+                return TouchLayer.Any;
+
+            float depth = Mathf.Abs(camera.transform.position.z);
+            return LayerAt(camera.ScreenToWorldPoint(new Vector3(screenPosition.x, screenPosition.y, depth)).y);
+        }
+
+        /// <summary>Returns the layer at a world height. The border is halfway between the line and the circles.</summary>
+        public TouchLayer LayerAt(float worldY)
+        {
+            return worldY > (_judgmentLineY + _topJudgmentLineY) * 0.5f ? TouchLayer.Circles : TouchLayer.Line;
+        }
+
         /// <summary>Returns the normalized X position for a top-note zone (0=left, 1=center, 2=right).</summary>
         public static float GetZoneX(int zone)
         {

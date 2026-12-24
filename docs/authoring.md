@@ -113,7 +113,7 @@ Every note has `tick` and `type`. Other fields depend on the type.
 | `tap` | `x` (0.0–1.0) | Tap when it reaches the judgment line. |
 | `vertical` | `x` (0.0–1.0) | Falls straight down at fixed `x`. |
 | `long` | `x` (0.0–1.0), `durationTicks` (int) | Press at the head, hold, release at the tail. |
-| `top` | `zone` (0, 1, or 2) | Hit in one of the three top zones. |
+| `top` | `zone` (0, 1, or 2) | Hit in one of the three circles above the line. |
 | `bigbang` | none | Full-width; any touch in the time window counts. |
 
 `x` is normalized across the judgment line: `0.0` is the left edge, `0.5` is center, `1.0` is the right edge.

@@ -36,7 +36,7 @@ namespace ReflecBeatSimulator.Tests
         private SpriteRenderer[] VisibleDots()
         {
             return _note.GetComponentsInChildren<SpriteRenderer>()
-                .Where(dot => dot.gameObject != _note.gameObject && dot.enabled)
+                .Where(dot => dot.name.StartsWith("Trail") && dot.enabled)
                 .ToArray();
         }
 
