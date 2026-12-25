@@ -23,6 +23,15 @@ namespace ReflecBeatSimulator.Core
         /// <summary>Smallest distance between the starts of two notes that arrive together.</summary>
         public const float MinChordGap = 0.12f;
 
+        /// <summary>A long note with a smaller sideways motion than this is not steep.</summary>
+        public const float MinSteepLong = 0.42f;
+
+        private const float MaxSteepLong = 0.6f;
+        // The circles are at about this part of the way to the line.
+        private const float CircleProgress = 0.79f;
+        // Half of a circle and half of the bar, with some space.
+        private const float CircleClearance = 0.1f;
+        private const double CircleClearSec = 0.3;
         private const float EdgeX = 0.06f;
         private const float MaxBounceLength = 1.25f;
         private const double SameMomentSec = 0.002;
@@ -44,6 +53,8 @@ namespace ReflecBeatSimulator.Core
             List<Note[]> moments = Moments(sorted.Where(n => !n.IsRival));
             var paths = new Dictionary<Note, NotePath>(sorted.Length);
 
+            Note[] circles = sorted.Where(n => !n.IsRival && n.Type == NoteType.Top).ToArray();
+            bool nextIsSteep = true;
             int canBounce = 0;
             for (int i = 0; i < moments.Count; i++)
             {
@@ -57,6 +68,16 @@ namespace ReflecBeatSimulator.Core
                 }
 
                 Note note = moment[0];
+                if (note.Type == NoteType.Long)
+                {
+                    // One of two long notes is steep. If a circle note is in the way, the next one is steep instead.
+                    NotePath steep = Slant(note.X, place, MinSteepLong, MaxSteepLong);
+                    bool isSteep = nextIsSteep && !circles.Any(c => BarCoversCircle(note, steep, c, approachTimeSec));
+                    paths[note] = isSteep ? steep : SinglePath(note, place);
+                    nextIsSteep = !isSteep;
+                    continue;
+                }
+
                 bool alone = (i == 0 || time - moments[i - 1][0].TimeSec >= MinBounceGapSec)
                     && (i == moments.Count - 1 || moments[i + 1][0].TimeSec - time >= MinBounceGapSec);
                 bool bounces = IsPlainTap(note) && alone && canBounce++ % BounceEvery == 0;
@@ -95,13 +116,22 @@ namespace ReflecBeatSimulator.Core
                 case NoteType.Tap:
                     return note.IsGold ? TwoWalls(x, place) : Slant(x, place, 0.15f, 0.55f);
                 case NoteType.Long:
-                    // The bar stays on the screen during the hold, so it must not cover much of the playfield.
+                    // The bar stays on the screen during the hold, so most bars must not cover much of the playfield.
                     return Slant(x, place, 0.08f, 0.2f);
                 case NoteType.Top:
                     return Slant(x, place, 0.1f, 0.3f);
                 default:
                     return NotePath.Straight(x);
             }
+        }
+
+        /// <summary>Returns true if the bar of a long note is across a circle near the time that the circle note arrives.</summary>
+        private static bool BarCoversCircle(Note longNote, NotePath path, Note circle, double approachTimeSec)
+        {
+            double early = (1f - CircleProgress) * approachTimeSec;
+            return circle.TimeSec >= longNote.TimeSec - early - CircleClearSec
+                && circle.TimeSec <= longNote.EndTimeSec - early + CircleClearSec
+                && Math.Abs(path.At(CircleProgress) - TargetX(circle)) < CircleClearance;
         }
 
         private static NotePath RivalPath(Note note, float? hitX)

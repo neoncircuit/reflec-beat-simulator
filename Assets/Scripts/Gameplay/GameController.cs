@@ -56,10 +56,10 @@ namespace ReflecBeatSimulator.Gameplay
         private float _lastHitX = 0.5f;
         private CpuRival _cpuRival;
 
-        private readonly List<NoteObject> _activeNotes = new List<NoteObject>();
         /// <summary>Opacity of a Just Reflect shot when the rival is dim.</summary>
         private const float DimShotOpacity = 0.5f;
 
+        private readonly List<NoteObject> _activeNotes = new List<NoteObject>();
         private readonly HashSet<Note> _judgedNotes = new HashSet<Note>();
         private readonly HashSet<Note> _spawnedNotes = new HashSet<Note>();
 
@@ -231,6 +231,9 @@ namespace ReflecBeatSimulator.Gameplay
                 ProcessCpuRival(songTime);
                 UpdateReflectShot(songTime);
             }
+
+            if (_playfield != null)
+                _playfield.UpdateWallSparks(songTime);
 
             if (!_isDuel)
                 RemoveRivalNotesAtTheirTarget(songTime);
@@ -591,8 +594,7 @@ namespace ReflecBeatSimulator.Gameplay
                     return;
 
                 _finished = true;
-                if (_reflectShot != null)
-                    _reflectShot.Stop();
+                StopVisualEffects();
                 _pauseUI?.gameObject.SetActive(false);
                 DuelOutcome outcome = _duelState.ResolveOutcome();
 
@@ -621,8 +623,7 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
 
             _finished = true;
-            if (_reflectShot != null)
-                _reflectShot.Stop();
+            StopVisualEffects();
             _pauseUI?.gameObject.SetActive(false);
             if (_audioSource != null)
                 _audioSource.Stop();
@@ -734,6 +735,14 @@ namespace ReflecBeatSimulator.Gameplay
             }
 
             _reflectShot.Launch(_lastHitX, songTime, _playfield.RivalOpacity < 1f ? DimShotOpacity : 1f);
+        }
+
+        private void StopVisualEffects()
+        {
+            if (_reflectShot != null)
+                _reflectShot.Stop();
+            if (_playfield != null)
+                _playfield.StopWallSparks();
         }
 
         private void UpdateReflectShot(double songTime)

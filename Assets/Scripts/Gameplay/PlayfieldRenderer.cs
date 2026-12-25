@@ -56,6 +56,7 @@ namespace ReflecBeatSimulator.Gameplay
         private LineRenderer _judgmentGlowRenderer;
         private readonly List<LineRenderer> _rivalCircleRenderers = new List<LineRenderer>();
         private LineRenderer _rivalLineRenderer;
+        private WallSparks _wallSparks;
         private LineRenderer _rivalGlowRenderer;
 
         private float PlayerSpawnY => HasRivalSide ? _rivalLineY : _spawnY;
@@ -115,6 +116,37 @@ namespace ReflecBeatSimulator.Gameplay
             }
 
             FlashRivalLine(DefaultVisualTheme.BounceFlash);
+        }
+
+        /// <summary>Shows a spark on a side wall.</summary>
+        /// <param name="worldY">World Y of the spark.</param>
+        /// <param name="rightWall">True for the right wall.</param>
+        /// <param name="color">Color of the spark.</param>
+        /// <param name="songTime">Song time now, in seconds.</param>
+        /// <param name="material">The material for the lines.</param>
+        public void PlayWallSpark(float worldY, bool rightWall, Color color, double songTime, Material material)
+        {
+            if (_wallSparks == null)
+                _wallSparks = WallSparks.Create(transform, material);
+
+            Vector3 position = GetWorldPosition(rightWall ? 1f : 0f);
+            position.y = worldY;
+            _wallSparks.Play(position, rightWall, color, songTime);
+        }
+
+        /// <summary>Moves the sparks on the side walls. Call it one time in each frame.</summary>
+        /// <param name="songTime">Song time now, in seconds.</param>
+        public void UpdateWallSparks(double songTime)
+        {
+            if (_wallSparks != null)
+                _wallSparks.UpdateSparks(songTime);
+        }
+
+        /// <summary>Removes the sparks from the side walls.</summary>
+        public void StopWallSparks()
+        {
+            if (_wallSparks != null)
+                _wallSparks.Stop();
         }
 
         /// <summary>Briefly flashes the rival's line, but not if the rival is dim.</summary>

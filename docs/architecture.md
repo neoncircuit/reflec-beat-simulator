@@ -78,6 +78,7 @@ A note moves like a puck in air hockey. `NotePath` is its sideways motion: a lin
 
 - A player note comes from where the rival hit the last note, and a rival note leaves from where the player hit the last note. If there was no such note, the place changes with each 4 beats.
 - One of three taps bounces off one wall. Only a tap with no other note in the 0.3 seconds before and after it can do this, and it hits the wall in the first two thirds of its path. Gold taps bounce off both walls.
+- One of two long notes comes at a large angle. A long note does not do this if its bar would be across a circle that the player must hit during the hold.
 - Notes that arrive together move in parallel, so that their paths do not cross.
 - `vertical` and `bigbang` notes do not move sideways.
 
@@ -146,6 +147,10 @@ Visual representation of a note. Initialized with its note data and playfield re
 ### `ReflectShot.cs`
 
 The gold puck that goes from the last player hit to the rival's line when the player uses Just Reflect. It bounces off one wall, and is behind the notes. The song time moves it. The damage counts when the player presses the button, but the HP bar of the rival goes down when the shot lands. **Dim** makes the shot weaker, and **Hide** does not show it.
+
+### `WallSparks.cs`
+
+A short spark on the side wall at the place where a note or a Just Reflect shot hits it. The trails are short, so the spark shows the bounce. `PlayfieldRenderer` owns the sparks, and the song time moves them. They are visual only.
 
 ### `PlayfieldRenderer.cs`
 

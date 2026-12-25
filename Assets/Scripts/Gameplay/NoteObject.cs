@@ -23,17 +23,17 @@ namespace ReflecBeatSimulator.Gameplay
         [SerializeField] private Material _trailMaterial;
 
         /// <summary>Number of light dots behind a moving note.</summary>
-        public const int TrailLength = 9;
+        public const int TrailLength = 5;
 
         /// <summary>Distance between two dots, as a fraction of the approach.</summary>
-        public const float TrailStep = 0.03f;
+        public const float TrailStep = 0.02f;
 
         private const float TopNoteSize = 1.45f;
         private const int FirstOrder = 2;
         private const int OrderCount = 200;
         private static int _nextOrder;
 
-        private const float TrailMaxAlpha = 0.34f;
+        private const float TrailMaxAlpha = 0.28f;
         private const float TrailMinScale = 0.3f;
 
         private const float TailWidth = 0.5f;
@@ -141,6 +141,9 @@ namespace ReflecBeatSimulator.Gameplay
             int wallsHit = _path.WallHitsAt(progress);
             if (wallsHit > _wallsHit)
             {
+                for (int i = _wallsHit; i < wallsHit; i++)
+                    _playfield.PlayWallSpark(GetPositionAt(_path.WallProgress(i)).y, _path.IsRightWall(i), _baseColor, songTime, _trailMaterial);
+
                 _wallsHit = wallsHit;
                 TriggerBounceGlow();
             }

@@ -47,6 +47,13 @@ screen, and three circles that are smaller and dimmer than the player's circles.
   is the same.
 - In a preview, rival notes go away at the line. Before, they stayed at the top.
 
+## Trails, long notes, and wall sparks
+
+On 2026-12-25 the owner approved shorter trails, some steep long notes, and a wall spark.
+
+- A trail has a third of its old length, so that the Just Reflect shot is easier to see.
+- The spark is our own design. Do not copy the effect of the original game.
+
 ## Just Reflect shot
 
 On 2026-12-25 the owner selected mock-up A: a gold puck that bounces off one wall.

@@ -84,6 +84,42 @@ namespace ReflecBeatSimulator.Tests
                     Assert.That(paths[pair[1]].At(progress) - paths[pair[0]].At(progress), Is.GreaterThan(0.1f), $"Tick {pair[0].Tick}");
         }
 
+        [TestCaseSource(nameof(BundledCharts))]
+        public void SomeLongNotesAreSteep(string chart)
+        {
+            List<Note> notes = Load(chart);
+            Dictionary<Note, NotePath> paths = NotePathPlanner.Plan(notes, Approach);
+            Note[] longs = notes.Where(n => n.Type == NoteType.Long && !n.IsRival).ToArray();
+            int steep = longs.Count(n => paths[n].Length >= NotePathPlanner.MinSteepLong - 0.001f);
+            Debug.Log($"LONGS {chart}: {longs.Length} long notes, {steep} are steep");
+            Assert.That(steep, Is.InRange(1, (longs.Length + 1) / 2));
+        }
+
+        [Test]
+        public void ALongNoteIsNotSteepIfItsBarIsAcrossACircleThatThePlayerMustHit([Values(0, 1, 2)] int zone)
+        {
+            var first = new Note { Type = NoteType.Long, X = 0.62f, TimeSec = 10.0, EndTimeSec = 11.5, Tick = 9600 };
+            var second = new Note { Type = NoteType.Long, X = 0.62f, TimeSec = 14.0, EndTimeSec = 15.0, Tick = 13440 };
+            var circle = new Note { Type = NoteType.Top, Zone = zone, TimeSec = 10.6, Tick = 10176 };
+            Dictionary<Note, NotePath> paths = NotePathPlanner.Plan(new[] { first, circle, second }, Approach);
+            // The steep bar goes across the center circle only.
+            bool firstIsSteep = zone != 1;
+            Assert.That(paths[first].Length >= NotePathPlanner.MinSteepLong - 0.001f, Is.EqualTo(firstIsSteep));
+            Assert.That(paths[second].Length >= NotePathPlanner.MinSteepLong - 0.001f, Is.EqualTo(!firstIsSteep));
+        }
+
+        [Test]
+        public void TheWallProgressAgreesWithThePath([Values(1, 2, 3)] int walls, [Values(false, true)] bool right)
+        {
+            var path = new NotePath(0.3f, 0.6f, walls, right);
+            for (int i = 0; i < walls; i++)
+            {
+                float wall = path.IsRightWall(i) ? 1f - NotePath.WallMargin : NotePath.WallMargin;
+                Assert.That(path.At(path.WallProgress(i)), Is.EqualTo(wall).Within(1e-4f));
+                Assert.That(path.WallHitsAt(path.WallProgress(i) + 0.001f), Is.EqualTo(i + 1));
+            }
+        }
+
         [Test]
         public void ARivalNoteLeavesFromWhereThePlayerHitTheLastNote()
         {
