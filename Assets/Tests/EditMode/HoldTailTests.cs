@@ -41,18 +41,20 @@ namespace ReflecBeatSimulator.Tests
 
         private float Length => Vector3.Distance(Tail.GetPosition(0), Tail.GetPosition(Tail.positionCount - 1));
 
+        /// <summary>Length of the path of a note. The note moves along it in 1 second.</summary>
+        private float Path => _playfield.GetSpawnPosition(0.4f).y - _playfield.JudgmentLineY;
+
         [Test]
         public void TheEndGetsToTheLineAtTheReleaseTime()
         {
             _note.UpdatePosition(Start);
             _note.MarkHeld();
 
-            // The path is 9 units and takes 1 second.
             foreach (double left in new[] { 0.6, 0.3, 0.1, 0.01 })
             {
                 _note.UpdatePosition(End - left);
                 Assert.That(Tail.enabled, Is.True);
-                Assert.That(Length, Is.EqualTo(9.0 * left).Within(1e-3));
+                Assert.That(Length, Is.EqualTo(Path * left).Within(1e-3));
                 Assert.That(Tail.GetPosition(0).y, Is.EqualTo(_playfield.JudgmentLineY).Within(1e-4f));
             }
 
@@ -66,7 +68,7 @@ namespace ReflecBeatSimulator.Tests
             Init(rival);
             _note.UpdatePosition(Start - 0.2);
             Assert.That(Vector3.Distance(Tail.GetPosition(0), _note.transform.position), Is.LessThan(1e-4f));
-            Assert.That(Length, Is.EqualTo(5.4f).Within(1e-3f));
+            Assert.That(Length, Is.EqualTo(Path * 0.6f).Within(1e-3f));
         }
 
         [Test]

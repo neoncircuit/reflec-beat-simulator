@@ -950,10 +950,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _width: 10
-  _judgmentLineY: -4
+  _judgmentLineY: -3.4
   _spawnY: 5
+  _bottomY: -5.5
   _noteWorldWidth: 0.75
-  _topJudgmentLineY: -2.5
+  _topJudgmentLineY: -1.6
   _topSpawnY: 5
   _topCircleRadius: 0.6
   _lineWidth: 0.07

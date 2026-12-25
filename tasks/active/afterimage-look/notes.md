@@ -37,6 +37,11 @@ the side, and circle notes are green with a red or blue triangle.
 
 ## Open
 
+- On 2026-12-25 the owner asked for the judgment line to be slightly above the bottom, not
+  at the bottom. It was at 10% of the screen height, but the walls stopped at the line,
+  so it looked like the floor. Now the line is at 16%, the circles are at 34%, and the
+  walls continue to the bottom of the screen. A note still needs the same time to reach
+  the line.
 - The border between the layers is halfway. A person must try it on a touch screen.
 
 - The frame rate on a tablet is not known. Each note draws 9 more sprites.

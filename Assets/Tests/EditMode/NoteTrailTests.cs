@@ -76,7 +76,7 @@ namespace ReflecBeatSimulator.Tests
         public void TheNoteIsOnTheLineAtItsHitTime()
         {
             _note.UpdatePosition(HitTime);
-            Assert.That(_note.transform.position.y, Is.EqualTo(-4f).Within(1e-4f));
+            Assert.That(_note.transform.position.y, Is.EqualTo(_playfieldObject.GetComponent<PlayfieldRenderer>().JudgmentLineY).Within(1e-4f));
         }
     }
 }

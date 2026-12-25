@@ -121,6 +121,8 @@ namespace ReflecBeatSimulator.Tests
             Assert.That(right, Is.Not.Null);
             Assert.That(left.GetComponent<LineRenderer>().GetPosition(0).x, Is.EqualTo(-5f).Within(1e-4f));
             Assert.That(right.GetComponent<LineRenderer>().GetPosition(0).x, Is.EqualTo(5f).Within(1e-4f));
+            foreach (Transform wall in new[] { left, right })
+                Assert.That(wall.GetComponent<LineRenderer>().GetPosition(0).y, Is.EqualTo(playfield.BottomY).And.LessThan(-4f), "The walls continue below the line.");
 
             Object.DestroyImmediate(playfield.gameObject);
         }

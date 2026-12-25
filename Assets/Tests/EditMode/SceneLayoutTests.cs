@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using ReflecBeatSimulator.Gameplay;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,6 +41,23 @@ namespace ReflecBeatSimulator.Tests
             }
 
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        }
+
+        /// <summary>
+        /// The owner asked for a judgment line that is above the bottom of the screen, with the circles above the line.
+        /// The walls continue below the line, so that it does not look like the floor.
+        /// </summary>
+        [Test]
+        public void JudgmentLineIsAboveTheBottomOfTheScreen()
+        {
+            EditorSceneManager.OpenScene("Assets/Scenes/GameplayScene.unity");
+            var playfield = Object.FindObjectOfType<PlayfieldRenderer>();
+            Camera camera = Object.FindObjectOfType<Camera>();
+            float HeightOnScreen(float worldY) => (worldY - camera.transform.position.y) / (2f * camera.orthographicSize) + 0.5f;
+
+            Assert.That(HeightOnScreen(playfield.JudgmentLineY), Is.InRange(0.13f, 0.20f));
+            Assert.That(HeightOnScreen(playfield.TopJudgmentLineY) - HeightOnScreen(playfield.JudgmentLineY), Is.InRange(0.15f, 0.25f));
+            Assert.That(HeightOnScreen(playfield.BottomY), Is.LessThan(0f), "The walls must go off the screen.");
         }
 
         [Test]
