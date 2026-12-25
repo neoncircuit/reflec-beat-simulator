@@ -16,7 +16,9 @@ namespace ReflecBeatSimulator.Gameplay
         public class GameSettings
         {
             [SerializeField] private double approachTimeSec = Constants.DefaultApproachTime;
+            // From before the Dim choice. It stays, so that an old file keeps its choice.
             [SerializeField] private bool hideRivalVisuals = false;
+            [SerializeField] private int rivalView = (int)RivalView.Show;
             [SerializeField] private bool autoplay = false;
             [SerializeField] private bool syncCheck = false;
 
@@ -26,10 +28,21 @@ namespace ReflecBeatSimulator.Gameplay
                 set => approachTimeSec = value;
             }
 
-            public bool HideRivalVisuals
+            /// <summary>How the rival looks during a song.</summary>
+            public RivalView RivalView
             {
-                get => hideRivalVisuals;
-                set => hideRivalVisuals = value;
+                get
+                {
+                    if (hideRivalVisuals)
+                        return RivalView.Hide;
+
+                    return rivalView == (int)RivalView.Dim ? RivalView.Dim : RivalView.Show;
+                }
+                set
+                {
+                    hideRivalVisuals = value == RivalView.Hide;
+                    rivalView = (int)value;
+                }
             }
 
             public bool Autoplay

@@ -39,7 +39,10 @@ gold notes moved sideways, and all other notes fell straight down.
 On 2026-12-25 the owner selected mock-up B: the rival has a line near the top of the
 screen, and three circles that are smaller and dimmer than the player's circles.
 
-- Songs without a rival do not show it. **Hide rival** hides it.
+- Songs without a rival do not show it.
+- The owner said that rival notes can distract. **Rival notes** has three choices: **Show**,
+  **Dim** (30% opacity, no flashes), and **Hide**. It replaces the **Hide rival** switch, and
+  an old settings file keeps its choice.
 - In a duel, a note has a path that is 8% shorter, so it looks slower. The approach time
   is the same.
 - In a preview, rival notes go away at the line. Before, they stayed at the top.

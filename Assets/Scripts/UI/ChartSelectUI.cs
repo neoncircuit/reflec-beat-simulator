@@ -16,7 +16,8 @@ namespace ReflecBeatSimulator.UI
         [SerializeField] private GameObject _chartButtonPrefab;
         [SerializeField] private Toggle _autoplayToggle;
         [SerializeField] private Toggle _syncCheckToggle;
-        [SerializeField] private Toggle _hideRivalToggle;
+        [SerializeField] private Button _rivalViewButton;
+        [SerializeField] private Text _rivalViewLabel;
         [SerializeField] private Button _calibrateButton;
         [SerializeField] private Button _playButton;
         [SerializeField] private Text _playLabel;
@@ -38,7 +39,8 @@ namespace ReflecBeatSimulator.UI
 
         public bool Autoplay => _autoplayToggle != null && _autoplayToggle.isOn;
         public bool SyncCheck => _syncCheckToggle != null && _syncCheckToggle.isOn;
-        public bool HideRivalVisuals => _hideRivalToggle != null && _hideRivalToggle.isOn;
+        /// <summary>The selected look of the rival.</summary>
+        public RivalView RivalView { get; private set; }
 
         public double ApproachTime
         {
@@ -56,7 +58,6 @@ namespace ReflecBeatSimulator.UI
             EnsureRootFade();
             BindToggleValue(_autoplayToggle);
             BindToggleValue(_syncCheckToggle);
-            BindToggleValue(_hideRivalToggle);
             UpdatePlayButton();
         }
 
@@ -70,6 +71,9 @@ namespace ReflecBeatSimulator.UI
 
             if (_calibrateButton != null)
                 _calibrateButton.onClick.AddListener(() => OnCalibrate?.Invoke());
+
+            if (_rivalViewButton != null)
+                _rivalViewButton.onClick.AddListener(NextRivalView);
 
             if (_approachTimePrevButton != null)
                 _approachTimePrevButton.onClick.AddListener(() => CycleApproachTime(-1));
@@ -87,6 +91,9 @@ namespace ReflecBeatSimulator.UI
 
             if (_calibrateButton != null)
                 _calibrateButton.onClick.RemoveAllListeners();
+
+            if (_rivalViewButton != null)
+                _rivalViewButton.onClick.RemoveAllListeners();
 
             if (_approachTimePrevButton != null)
                 _approachTimePrevButton.onClick.RemoveAllListeners();
@@ -106,10 +113,25 @@ namespace ReflecBeatSimulator.UI
             if (_syncCheckToggle != null)
                 _syncCheckToggle.isOn = settings.SyncCheck;
 
-            if (_hideRivalToggle != null)
-                _hideRivalToggle.isOn = settings.HideRivalVisuals;
+            SetRivalView(settings.RivalView);
 
             SetApproachTimeIndexFromValue(settings.ApproachTimeSec);
+        }
+
+        /// <summary>Goes to the next look of the rival: Show, Dim, Hide, and then Show again.</summary>
+        public void NextRivalView()
+        {
+            SetRivalView((RivalView)(((int)RivalView + 1) % 3));
+        }
+
+        private void SetRivalView(RivalView view)
+        {
+            RivalView = view;
+            if (_rivalViewLabel == null)
+                return;
+
+            _rivalViewLabel.text = view.ToString();
+            _rivalViewLabel.color = view == RivalView.Show ? DefaultVisualTheme.TextPrimary : DefaultVisualTheme.Accent;
         }
 
         private void CycleApproachTime(int delta)

@@ -156,7 +156,8 @@ a pause can still set a high score.
 
 - **Autoplay:** the game plays the notes. It does not save a high score.
 - **Sync check:** autoplay, and a line about the timing on the results panel.
-- **Hide rival:** does not show the rival notes, or the line and circles of the rival.
+- **Rival notes:** **Show**, **Dim**, or **Hide**. **Dim** makes the notes, the line, and the
+  circles of the rival weaker. **Hide** does not show them. The duel is the same.
 - **Note speed:** the time that a note takes to reach the line. A smaller value is
   faster.
 

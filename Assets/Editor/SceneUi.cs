@@ -209,7 +209,7 @@ namespace ReflecBeatSimulator.EditorTools
             Text speedValue = Label(speed, "Value", "1.00 s", TopRight, new Vector2(-72f, -12f), new Vector2(124f, 72f), 32, TextAnchor.MiddleCenter, DefaultVisualTheme.TextPrimary, bold: true);
             Button next = TextButton(speed, "NextButton", ">", TopRight, new Vector2(0f, -12f), new Vector2(72f, 72f), accent: false);
             Toggle autoplay = ToggleRow(settings, "AutoplayToggle", "Autoplay", 1);
-            Toggle hideRival = ToggleRow(settings, "HideRivalToggle", "Hide rival", 2);
+            Button rivalView = ChoiceRow(settings, "RivalView", "Rival notes", "Show", 2);
             Toggle syncCheck = ToggleRow(settings, "SyncCheckToggle", "Sync check", 3);
             Button calibrate = TextButton(settings, "CalibrateButton", "Calibrate timing", TopLeft, new Vector2(44f, -522f), new Vector2(columnWidth - 88f, 84f), accent: false);
 
@@ -222,7 +222,7 @@ namespace ReflecBeatSimulator.EditorTools
 
             var ui = root.AddComponent<ChartSelectUI>();
             Wire(ui, ("_titleText", title), ("_content", content), ("_chartButtonPrefab", CreateSongCard(cardPrefabPath)), ("_autoplayToggle", autoplay),
-                ("_syncCheckToggle", syncCheck), ("_hideRivalToggle", hideRival), ("_calibrateButton", calibrate), ("_playButton", play), ("_playLabel", playLabel),
+                ("_syncCheckToggle", syncCheck), ("_rivalViewButton", rivalView), ("_rivalViewLabel", rivalView.transform.Find("Value").GetComponent<Text>()), ("_calibrateButton", calibrate), ("_playButton", play), ("_playLabel", playLabel),
                 ("_approachTimeLabel", speedValue), ("_approachTimePrevButton", previous), ("_approachTimeNextButton", next));
             return ui;
         }
@@ -342,16 +342,32 @@ namespace ReflecBeatSimulator.EditorTools
 
         private Toggle ToggleRow(GameObject parent, string name, string label, int index)
         {
-            GameObject row = Row(parent, name, label, index);
-            Label(row, "Value", "Off", TopRight, Vector2.zero, new Vector2(180f, 96f), 32, TextAnchor.MiddleRight, DefaultVisualTheme.TextPrimary, bold: true);
-            // An invisible image makes the whole row a touch target.
-            var target = row.AddComponent<Image>();
-            target.color = Color.clear;
-            var toggle = row.AddComponent<Toggle>();
+            Image target = TouchRow(parent, name, label, "Off", index);
+            var toggle = target.gameObject.AddComponent<Toggle>();
             toggle.transition = Selectable.Transition.None;
             toggle.targetGraphic = target;
             toggle.isOn = false;
             return toggle;
+        }
+
+        /// <summary>A row that goes to the next choice at each tap.</summary>
+        private Button ChoiceRow(GameObject parent, string name, string label, string value, int index)
+        {
+            Image target = TouchRow(parent, name, label, value, index);
+            var button = target.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = target;
+            return button;
+        }
+
+        private Image TouchRow(GameObject parent, string name, string label, string value, int index)
+        {
+            GameObject row = Row(parent, name, label, index);
+            Label(row, "Value", value, TopRight, Vector2.zero, new Vector2(180f, 96f), 32, TextAnchor.MiddleRight, DefaultVisualTheme.TextPrimary, bold: true);
+            // An invisible image makes the whole row a touch target.
+            var target = row.AddComponent<Image>();
+            target.color = Color.clear;
+            return target;
         }
 
         private Button TextButton(GameObject parent, string name, string label, Vector2 anchor, Vector2 position, Vector2 size, bool accent)

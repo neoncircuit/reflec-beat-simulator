@@ -137,8 +137,8 @@ namespace ReflecBeatSimulator.Gameplay
             }
 
             _isDuel = !ChartSession.IsPreview && HasRivalNotes(_sessionNotes);
-            if (_playfield != null && HasRivalNotes(_sessionNotes) && !ChartSession.HideRivalVisuals)
-                _playfield.ShowRivalSide();
+            if (_playfield != null && HasRivalNotes(_sessionNotes) && ChartSession.RivalView != RivalView.Hide)
+                _playfield.ShowRivalSide(ChartSession.RivalView == RivalView.Dim);
 
             _lastRivalTimeSec = _sessionNotes.Where(n => n.IsRival).Select(n => n.TimeSec).DefaultIfEmpty(double.MinValue).Max();
             int scoreableNotes = HasRivalNotes(_sessionNotes)
@@ -251,7 +251,7 @@ namespace ReflecBeatSimulator.Gameplay
             if (_playfield == null)
                 return;
 
-            if (ChartSession.HideRivalVisuals && note.IsRival)
+            if (ChartSession.RivalView == RivalView.Hide && note.IsRival)
                 return;
 
             if (_notePool == null)

@@ -85,6 +85,11 @@ namespace ReflecBeatSimulator.Gameplay
 
             _baseColor = DefaultVisualTheme.ColorForBody(note);
             _ownerColor = DefaultVisualTheme.ColorForOwner(note);
+            if (_isRival)
+            {
+                _baseColor = _playfield.AsRival(_baseColor);
+                _ownerColor = _playfield.AsRival(_ownerColor);
+            }
 
             // Each note gets its own pair of orders, so that a mark is never on top of another note.
             _nextOrder = (_nextOrder + 2) % OrderCount;
@@ -162,7 +167,7 @@ namespace ReflecBeatSimulator.Gameplay
 
             bool missedStart = !IsHeld && !_isRival && Judge.IsTooLate(songTime - inputOffsetSec, _note.TimeSec);
             Color color = _ownerColor;
-            color.a = IsHeld ? TailHeldAlpha : missedStart ? TailMissedAlpha : TailAlpha;
+            color.a *= IsHeld ? TailHeldAlpha : missedStart ? TailMissedAlpha : TailAlpha;
             _tail.startColor = color;
             _tail.endColor = color;
         }
@@ -246,7 +251,7 @@ namespace ReflecBeatSimulator.Gameplay
             {
                 float fade = 1f - (float)i / _trail.Length;
                 Color color = _ownerColor;
-                color.a = TrailMaxAlpha * fade * fade;
+                color.a *= TrailMaxAlpha * fade * fade;
                 _trail[i].color = color;
             }
         }
