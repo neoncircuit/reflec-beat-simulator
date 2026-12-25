@@ -70,6 +70,14 @@ namespace ReflecBeatSimulator.Core
             return paths;
         }
 
+        /// <summary>Returns the path of a Just Reflect shot. It hits the far wall, and then the rival's line near the center.</summary>
+        /// <param name="startX">Normalized X on the player's line.</param>
+        public static NotePath ReflectPath(float startX)
+        {
+            bool right = startX < 0.5f;
+            return new NotePath(startX, right ? 0.35f : 0.65f, 1, right);
+        }
+
         /// <summary>Returns the normalized X of the target of a note.</summary>
         public static float TargetX(Note note)
         {

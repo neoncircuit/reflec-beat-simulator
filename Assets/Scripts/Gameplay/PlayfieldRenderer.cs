@@ -114,7 +114,16 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
             }
 
-            Color flash = DefaultVisualTheme.BounceFlash;
+            FlashRivalLine(DefaultVisualTheme.BounceFlash);
+        }
+
+        /// <summary>Briefly flashes the rival's line, but not if the rival is dim.</summary>
+        /// <param name="flash">The color of the flash.</param>
+        public void FlashRivalLine(Color flash)
+        {
+            if (!HasRivalSide || RivalOpacity < 1f)
+                return;
+
             FlashRenderer(_rivalLineRenderer, DefaultVisualTheme.Rival, flash, 0.1f);
             FlashRenderer(_rivalGlowRenderer, DefaultVisualTheme.RivalLineGlow, new Color(flash.r, flash.g, flash.b, 0.5f), 0.1f);
         }

@@ -47,6 +47,14 @@ screen, and three circles that are smaller and dimmer than the player's circles.
   is the same.
 - In a preview, rival notes go away at the line. Before, they stayed at the top.
 
+## Just Reflect shot
+
+On 2026-12-25 the owner selected mock-up A: a gold puck that bounces off one wall.
+
+- It is our own design. Do not copy the effect of the original game.
+- A shot that ends the duel does not show, because the results open at once.
+- The damage and the gauge are the same as before.
+
 ## Colors, shapes, and layers
 
 The owner described the original game on 2026-12-24: line notes are red or blue for

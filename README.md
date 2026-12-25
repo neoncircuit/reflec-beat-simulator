@@ -144,7 +144,7 @@ that time is a MISS.
 **Duel:** a chart with rival notes is a duel. The CPU plays the notes that move
 away from you, and each of its hits takes some of your HP. Your own hits fill the
 gauge. The gauge is the ring around the **Reflect** button.
-When the button turns yellow, press it to damage the rival. The duel ends
+When the button turns yellow, press it to send a gold puck that damages the rival. The duel ends
 when one side has no HP, or when the song ends.
 
 **Pause:** press the button below your score, the back button on Android, or Escape
