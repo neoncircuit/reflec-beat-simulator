@@ -72,6 +72,17 @@ TouchInput (Gameplay)
 
 ## Core scripts
 
+### `NotePath.cs` and `NotePathPlanner.cs`
+
+A note moves like a puck in air hockey. `NotePath` is its sideways motion: a line at a constant speed that reflects off the walls. `NotePathPlanner` selects the path of each note when a song starts:
+
+- A player note comes from where the rival hit the last note, and a rival note leaves from where the player hit the last note. If there was no such note, the place changes with each 4 beats.
+- One of three taps bounces off one wall. Only a tap with no other note in the 0.3 seconds before and after it can do this, and it hits the wall in the first two thirds of its path. Gold taps bounce off both walls.
+- Notes that arrive together move in parallel, so that their paths do not cross.
+- `vertical` and `bigbang` notes do not move sideways.
+
+The paths are visual only. Judgment uses the `x` and the time from the chart. The result depends only on the chart and the note speed, so a song looks the same each time.
+
 ### `ChartParser.cs`
 
 Parses `*.rbchart.json` into a `Chart` object. Validates the schema from `DESIGN.md` §3.4 and throws `RbChartException` on malformed input.
@@ -130,7 +141,7 @@ The pause part of `GameController`. `Pause()` stops the music and keeps the time
 
 ### `NoteObject.cs`
 
-Visual representation of a note. Initialized with its note data and playfield reference, then updated each frame to move from spawn point toward the judgment line. Rival notes travel in the opposite direction and are tinted red; gold notes are tinted yellow.
+Visual representation of a note. Initialized with its note data and playfield reference, then updated each frame to move along its `NotePath` toward the judgment line. Rival notes travel in the opposite direction and are tinted red; gold notes are tinted yellow.
 
 ### `PlayfieldRenderer.cs`
 

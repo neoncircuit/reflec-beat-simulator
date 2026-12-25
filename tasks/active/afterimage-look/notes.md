@@ -19,8 +19,20 @@
 
 ## Gold notes
 
-Only gold notes that are not rival notes bounce. The owner asked for more on
+Gold notes that are not rival notes bounce off both walls. The owner asked for more on
 2026-12-24. "Signal Drift" now has 13, and the review in the tutorial has 2.
+
+## Air hockey
+
+On 2026-12-25 the owner said that the game is like an air hockey simulator. Before, only
+gold notes moved sideways, and all other notes fell straight down.
+
+- `NotePathPlanner` selects the paths. See `docs/architecture.md`.
+- The chart format did not change. `DESIGN.md` already said that the path is not chart
+  data.
+- Few taps bounce in fast songs: 7 of 66 in "Signal Drift", and 17 of 83 in "Lantern
+  Waltz". To change this, use `BounceEvery` and `MinBounceGapSec`.
+- `BounceMath` is deleted. `NotePath` does its work.
 
 ## Colors, shapes, and layers
 
@@ -44,4 +56,5 @@ the side, and circle notes are green with a red or blue triangle.
   the line.
 - The border between the layers is halfway. A person must try it on a touch screen.
 
+- A person must try to read the angles and the bounces, at each note speed.
 - The frame rate on a tablet is not known. Each note draws 9 more sprites.
