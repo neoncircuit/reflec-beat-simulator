@@ -11,12 +11,14 @@ namespace ReflecBeatSimulator.Gameplay
     {
         [Header("Playfield Geometry")]
         [SerializeField] private float _width = 10f;
-        [SerializeField] private float _judgmentLineY = -4f;
+        [SerializeField] private float _judgmentLineY = -3.4f;
         [SerializeField] private float _spawnY = 5f;
+        [Tooltip("The walls and the background go down to here. It is below the screen, so that the line does not look like the floor.")]
+        [SerializeField] private float _bottomY = -5.5f;
         [SerializeField] private float _noteWorldWidth = 0.75f;
 
         [Header("Top Targets")]
-        [SerializeField] private float _topJudgmentLineY = -2.5f;
+        [SerializeField] private float _topJudgmentLineY = -1.6f;
         [SerializeField] private float _topSpawnY = 5f;
         [SerializeField] private float _topCircleRadius = 0.6f;
 
@@ -25,6 +27,8 @@ namespace ReflecBeatSimulator.Gameplay
         [SerializeField] private float _frameWidth = 0.05f;
 
         public float JudgmentLineY => _judgmentLineY;
+        /// <summary>World height of the lower end of the walls.</summary>
+        public float BottomY => _bottomY;
         public float TopJudgmentLineY => _topJudgmentLineY;
         public float NoteWorldWidth => _noteWorldWidth;
         public float Width => _width;
@@ -185,8 +189,9 @@ namespace ReflecBeatSimulator.Gameplay
             var panel = GameObject.CreatePrimitive(PrimitiveType.Quad);
             panel.name = "PlayfieldBackground";
             panel.transform.SetParent(transform, false);
-            panel.transform.localPosition = new Vector3(0f, (_spawnY + _judgmentLineY) * 0.5f, 1f);
-            panel.transform.localScale = new Vector3(_width, _spawnY - _judgmentLineY + 2.4f, 1f);
+            float top = _spawnY + 1.2f;
+            panel.transform.localPosition = new Vector3(0f, (top + _bottomY) * 0.5f, 1f);
+            panel.transform.localScale = new Vector3(_width, top - _bottomY, 1f);
 
             if (Application.isPlaying)
                 Destroy(panel.GetComponent<Collider>());
@@ -204,13 +209,13 @@ namespace ReflecBeatSimulator.Gameplay
             panelRenderer.sortingOrder = -10;
         }
 
-        /// <summary>The two walls that notes bounce off. They stop at the judgment line.</summary>
+        /// <summary>The two walls that notes bounce off. They continue below the judgment line.</summary>
         private void CreateFrame()
         {
             float half = _width * 0.5f;
             float top = _spawnY + 0.5f;
-            CreateFrameSegment("WallLeft", new Vector3(-half, _judgmentLineY, 0.2f), new Vector3(-half, top, 0.2f), _frameWidth, DefaultVisualTheme.Wall);
-            CreateFrameSegment("WallRight", new Vector3(half, _judgmentLineY, 0.2f), new Vector3(half, top, 0.2f), _frameWidth, DefaultVisualTheme.Wall);
+            CreateFrameSegment("WallLeft", new Vector3(-half, _bottomY, 0.2f), new Vector3(-half, top, 0.2f), _frameWidth, DefaultVisualTheme.Wall);
+            CreateFrameSegment("WallRight", new Vector3(half, _bottomY, 0.2f), new Vector3(half, top, 0.2f), _frameWidth, DefaultVisualTheme.Wall);
         }
 
         private void CreateFrameSegment(string name, Vector3 start, Vector3 end, float width, Color color)

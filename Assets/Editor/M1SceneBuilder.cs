@@ -357,7 +357,7 @@ namespace ReflecBeatSimulator.EditorTools
             var playfield = go.AddComponent<PlayfieldRenderer>();
             using (var so = new SerializedObject(playfield))
             {
-                so.FindProperty("_judgmentLineY").floatValue = -4f;
+                so.FindProperty("_judgmentLineY").floatValue = -3.4f;
                 so.FindProperty("_spawnY").floatValue = 5f;
                 so.ApplyModifiedProperties();
             }
