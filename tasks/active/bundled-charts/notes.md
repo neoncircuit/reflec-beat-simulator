@@ -48,4 +48,6 @@
 - "Lantern Waltz" is the second song: 3/4 time, 132 BPM, D major, and no rival. It
   fills the step between the easy and the medium "Signal Drift". In the bridge, each
   measure has a circle and then two vertical notes, as the step of a waltz. The owner
-  has not approved the song yet.
+  merged it on 2026-12-25, and then asked for an easy and a hard version.
+- The hard waltz adds the accompaniment for the left hand, as on a piano. The levels of
+  the bundled charts are now 1 to 7, with one chart for each level.

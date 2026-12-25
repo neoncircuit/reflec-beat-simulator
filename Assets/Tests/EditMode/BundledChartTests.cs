@@ -19,6 +19,8 @@ namespace ReflecBeatSimulator.Tests.EditMode
 
         private const string SharedMusic = "../signal-drift-music/signal-drift.wav";
 
+        private const string SharedWaltz = "../lantern-waltz-music/lantern-waltz.wav";
+
         private static string OldSignalDrift =>
             Path.Combine(Application.dataPath, "Tests/EditMode/Fixtures/signal-drift-before-phrases.json");
 
@@ -41,7 +43,9 @@ namespace ReflecBeatSimulator.Tests.EditMode
         }
 
         [TestCase("tutorial", "tutorial.wav")]
-        [TestCase("lantern-waltz", "lantern-waltz.wav")]
+        [TestCase("lantern-waltz", SharedWaltz)]
+        [TestCase("lantern-waltz-easy", SharedWaltz)]
+        [TestCase("lantern-waltz-hard", SharedWaltz)]
         [TestCase("signal-drift", SharedMusic)]
         [TestCase("signal-drift-easy", SharedMusic)]
         [TestCase("signal-drift-hard", SharedMusic)]
@@ -88,6 +92,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift")]
         [TestCase("signal-drift-easy")]
         [TestCase("signal-drift-hard")]
+        [TestCase("lantern-waltz")]
         public void OnlyUneditedOldChartsAreReplaced(string name)
         {
             string current = File.ReadAllText(Path.Combine(Root, name, name + ".rbchart.json")).Replace("\r\n", "\n");
@@ -312,7 +317,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
                 yield break;
             }
 
-            yield return json.Replace(SharedMusic, name + ".wav");
+            yield return json.Replace(SharedMusic, name + ".wav").Replace(SharedWaltz, name + ".wav");
             if (name != "signal-drift")
                 yield break;
 
@@ -347,6 +352,8 @@ namespace ReflecBeatSimulator.Tests.EditMode
 
         [TestCase("tutorial")]
         [TestCase("lantern-waltz")]
+        [TestCase("lantern-waltz-easy")]
+        [TestCase("lantern-waltz-hard")]
         [TestCase("signal-drift")]
         [TestCase("signal-drift-easy")]
         [TestCase("signal-drift-hard")]
@@ -368,7 +375,9 @@ namespace ReflecBeatSimulator.Tests.EditMode
         /// <summary>Each version has the same music and rival, and all the notes of the easier version.</summary>
         [TestCase("signal-drift-easy", "signal-drift")]
         [TestCase("signal-drift", "signal-drift-hard")]
-        public void AHarderSignalDriftOnlyAddsPlayerNotes(string easier, string harder)
+        [TestCase("lantern-waltz-easy", "lantern-waltz")]
+        [TestCase("lantern-waltz", "lantern-waltz-hard")]
+        public void AHarderVersionOnlyAddsPlayerNotes(string easier, string harder)
         {
             Chart few = Load(easier);
             Chart many = Load(harder);
@@ -379,11 +388,12 @@ namespace ReflecBeatSimulator.Tests.EditMode
         }
 
         /// <summary>The hard chart adds the beat for the other hand, so it must be possible with two hands.</summary>
-        [Test]
-        public void HardSignalDriftNeedsTwoHandsAtMost()
+        [TestCase("signal-drift")]
+        [TestCase("lantern-waltz")]
+        public void AHardVersionNeedsTwoHandsAtMost(string name)
         {
-            string[] full = Load("signal-drift").Notes.Select(Key).ToArray();
-            Note[] player = Load("signal-drift-hard").Notes.Where(n => !n.IsRival).ToArray();
+            string[] full = Load(name).Notes.Select(Key).ToArray();
+            Note[] player = Load(name + "-hard").Notes.Where(n => !n.IsRival).ToArray();
             foreach (Note added in player.Where(n => !full.Contains(Key(n))))
             {
                 Assert.That(added.Type, Is.EqualTo(NoteType.Vertical));

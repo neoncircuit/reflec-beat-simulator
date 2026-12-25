@@ -45,6 +45,8 @@ namespace ReflecBeatSimulator.Tests.EditMode
 
         [TestCase("tutorial")]
         [TestCase("lantern-waltz")]
+        [TestCase("lantern-waltz-easy")]
+        [TestCase("lantern-waltz-hard")]
         [TestCase("signal-drift-easy")]
         [TestCase("signal-drift")]
         [TestCase("signal-drift-hard")]
