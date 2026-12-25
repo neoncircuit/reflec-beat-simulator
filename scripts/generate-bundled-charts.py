@@ -41,12 +41,14 @@ class Song:
     # Path of the WAV file from the chart folder. None gives a file in the chart folder. An installed game
     # does not replace a shared file, so give the file a new name when the music changes.
     music: str | None = None
+    scale: list[int] = field(default_factory=lambda: SCALE)
+    beats: int = 4
     notes: list[dict] = field(default_factory=list)
     audio: np.ndarray = field(init=False)
 
     def __post_init__(self) -> None:
         """Allocate the audio buffer, with one second of tail after the music."""
-        length = self.seconds(self.measures * MEASURE) + 1.0
+        length = self.seconds(self.measures * self.beats * PPQ) + 1.0
         self.audio = np.zeros(int(length * SAMPLE_RATE))
 
     def seconds(self, tick: int) -> float:
@@ -82,6 +84,11 @@ def tone(midi: int, length: float, volume: float, harmonics: tuple[float, ...], 
 def lead(midi: int, length: float) -> np.ndarray:
     """Return the player melody sound."""
     return tone(midi, length, 0.30, (1.0, 0.5, 0.33, 0.2), 2.5 if length > 0.5 else 6.0)
+
+
+def music_box(midi: int, length: float) -> np.ndarray:
+    """Return the melody sound of the waltz. It rings longer than the note, but a held note ends with the hold."""
+    return tone(midi, length if length > 0.5 else 0.45, 0.34, (1.0, 0.12, 0.0, 0.28, 0.0, 0.08), 1.6 if length > 0.5 else 5.0)
 
 
 def answer(midi: int, length: float) -> np.ndarray:
@@ -132,7 +139,7 @@ def place(song: Song, tick: int, kind: str, degree: int, duration: int = 0,
     """Add one chart note and its sound. A mirror changes the position, but not the sound."""
     note: dict = {"tick": tick, "type": kind}
     if kind == "top":
-        zone = min(2, degree * 3 // len(SCALE))
+        zone = min(2, degree * 3 // len(song.scale))
         note["zone"] = 2 - zone if mirror else zone
     elif kind != "bigbang":
         x = x if x is not None else 0.14 + 0.12 * degree
@@ -146,11 +153,11 @@ def place(song: Song, tick: int, kind: str, degree: int, duration: int = 0,
     song.notes.append(note)
 
     length = song.seconds(tick + (duration or EIGHTH)) - song.seconds(tick)
-    voice = answer if rival else lead
-    song.add(tick, voice(SCALE[degree] - (12 if rival else 0), length))
+    voice = answer if rival else music_box if song.beats == 3 else lead
+    song.add(tick, voice(song.scale[degree] - (12 if rival else 0), length))
     if kind == "bigbang":
         for extra in (-24, -12, -5):
-            song.add(tick, tone(SCALE[degree] + extra, 1.0, 0.16, (1.0, 0.5, 0.3), 3.0))
+            song.add(tick, tone(song.scale[degree] + extra, 1.0, 0.16, (1.0, 0.5, 0.3), 3.0))
         song.add(tick, noise(0.6, 0.18, 6, 3))
 
 
@@ -320,6 +327,83 @@ def hard_demo() -> Song:
     return song
 
 
+# The waltz has three beats in a measure, so each line has six eighth notes. The
+# columns are: player notes, pitches (an index of WALTZ_SCALE), and the chord.
+# The note characters are the same as in DEMO_PATTERN.
+WALTZ_SCALE = [69, 71, 74, 76, 78, 81, 83]  # D major pentatonic, from A4
+WALTZ_CHORDS = {"D": (38, (0, 4, 7)), "Bm": (35, (0, 3, 7)), "G": (43, (0, 4, 7)), "A": (45, (0, 4, 7)),
+                "Em": (40, (0, 3, 7)), "F#m": (42, (0, 3, 7))}
+WALTZ_VERSE = """
+t.t.t. 2.3.4. D
+l..... 4..... Bm
+t.t.t. 6.5.4. G
+l..... 3..... A
+t.t.t. 2.3.4. D
+t.ttt. 6.545. Bm
+"""
+# A circle on the first beat, and then two vertical notes: the step of a waltz.
+WALTZ_BRIDGE = """
+o.v.v. 6.3.1. Em
+o.v.v. 5.3.0. A
+o.v.v. 4.2.0. D
+l..... 1..... Bm
+o.v.v. 1.3.6. Em
+o.v.v. 0.3.5. A
+o.v.v. 1.2.6. G
+T..... 3..... A
+"""
+WALTZ_CHORUS = """
+d.t.t. 1.4.5. G
+t.ttt. 5.432. A
+t.t.t. 4.5.4. F#m
+t.ttt. 4.321. Bm
+d.t.t. 1.4.5. G
+t.ttt. 5.656. A
+"""
+WALTZ_BREAK = """
+l..... 5..... D
+l..... 6..... G
+l..... 3..... Em
+t.t.t. 0.3.5. A
+"""
+WALTZ_PATTERN = (WALTZ_VERSE + "t...t. 2...1. G\nT..... 0..... A" + WALTZ_VERSE + "t.t.t. 1.2.3. G\nT..... 5..... A"
+                 + WALTZ_BRIDGE + WALTZ_CHORUS + "l..... 4..... D\nT..... 5..... D" + WALTZ_BREAK
+                 + WALTZ_CHORUS + "t.t.t. 4.3.2. D\nB..... 2..... D")
+
+
+def waltz() -> Song:
+    """Make the solo song: a slow waltz for one player, with a rest after each phrase."""
+    rows = [line.split() for line in WALTZ_PATTERN.split("\n") if line]
+    song = Song("Lantern Waltz", "lantern-waltz", "MEDIUM", 4, [(0, 132.0)], 2 + len(rows) + 1,
+                scale=WALTZ_SCALE, beats=3)
+    measure = 3 * PPQ
+    for i in range(6):
+        song.add(i * PPQ, tone(93 if i % 3 == 0 else 88, 0.06, 0.30, (1.0,), 40.0))
+
+    beat = song.seconds(PPQ)
+    for i, (kinds, degrees, chord) in enumerate(rows):
+        start = (2 + i) * measure
+        root, intervals = WALTZ_CHORDS[chord]
+        is_break = 32 <= i < 36
+        song.add(start, tone(root, beat * 2.6, 0.26, (1.0, 0.5, 0.25), 2.0))
+        for offbeat in (1, 2):
+            for interval in intervals:
+                song.add(start + offbeat * PPQ, tone(root + 12 + interval, beat * 0.7, 0.06, (1.0, 0.4, 0.2), 4.0))
+            if not is_break:
+                song.add(start + offbeat * PPQ, noise(0.09, 0.09, 40, 1))
+        if not is_break:
+            song.add(start, 0.8 * kick())
+
+        for slot, char in enumerate(kinds):
+            tick = start + slot * EIGHTH
+            if char == "d":
+                place(song, tick, "tap", int(degrees[slot]), x=0.26)
+                place(song, tick, "tap", int(degrees[slot]) + 3, x=0.74)
+            elif char != ".":
+                place(song, tick, DEMO_KINDS[char], int(degrees[slot]), 2 * PPQ if char == "l" else 0, gold=char == "T")
+    return song
+
+
 def write(song: Song) -> None:
     """Write the WAV file and the chart file of a song. Songs that share music write the same WAV file."""
     folder = CHARTS_ROOT / song.folder
@@ -356,3 +440,4 @@ if __name__ == "__main__":
     write(demo())
     write(easy_demo())
     write(hard_demo())
+    write(waltz())

@@ -76,6 +76,7 @@ Count the player notes and divide by the seconds from the first to the last note
 | Our "Tutorial" | 0.8 |
 | Our "Signal Drift (Easy)" | 1.2 |
 | Our "Signal Drift", before the tempo change | 1.8 |
+| Our "Lantern Waltz" | 2.0 |
 | Our "Signal Drift", after the tempo change | 2.9 |
 | Our "Signal Drift (Hard)", average | 3.0 |
 | Our "Signal Drift (Hard)", chorus | 4.1 |
@@ -145,7 +146,8 @@ player notes. It adds no note, and moves no note:
    [Choose the HP values](./authoring.md#choose-the-hp-values).
 
 The songs in the game have one chart in each folder. An easy version is thus a different
-folder with a copy of the music.
+folder, and the charts share one music file. See
+[Share music between charts](./authoring.md#share-music-between-charts).
 
 ## How the hard version was made
 
