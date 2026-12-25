@@ -41,6 +41,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         }
 
         [TestCase("tutorial", "tutorial.wav")]
+        [TestCase("lantern-waltz", "lantern-waltz.wav")]
         [TestCase("signal-drift", SharedMusic)]
         [TestCase("signal-drift-easy", SharedMusic)]
         [TestCase("signal-drift-hard", SharedMusic)]
@@ -259,6 +260,24 @@ namespace ReflecBeatSimulator.Tests.EditMode
             }
         }
 
+        /// <summary>The verse repeats after 8 measures, and the chorus after 12. Each phrase ends with a rest.</summary>
+        [Test]
+        public void LanternWaltzRepeatsItsPhrases()
+        {
+            const int measure = 3 * Constants.Ppq;
+            Chart chart = Load("lantern-waltz");
+            string[] Phrase(int start) => chart.Notes
+                .Where(n => n.Tick >= start * measure && n.Tick < (start + 6) * measure)
+                .Select(n => $"{n.Tick - start * measure} {n.Type} {n.X} {n.Zone} {n.DurationTicks}").ToArray();
+
+            Assert.That(Phrase(2), Is.Not.Empty.And.EqualTo(Phrase(10)));
+            Assert.That(Phrase(26), Is.Not.Empty.And.EqualTo(Phrase(38)));
+            Assert.That(chart.Notes.Any(n => n.IsRival), Is.False);
+            Assert.That(chart.Notes.Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
+            foreach (int last in new[] { 9, 17, 25, 33 })
+                Assert.That(chart.Notes.Count(n => n.Tick / measure == last), Is.EqualTo(1), $"measure {last}");
+        }
+
         /// <summary>A phrase that repeats must have the same rhythm and the same positions, or mirrored positions.</summary>
         [TestCase(2, 6, 3, false)]
         [TestCase(10, 14, 3, true)]
@@ -327,6 +346,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         }
 
         [TestCase("tutorial")]
+        [TestCase("lantern-waltz")]
         [TestCase("signal-drift")]
         [TestCase("signal-drift-easy")]
         [TestCase("signal-drift-hard")]

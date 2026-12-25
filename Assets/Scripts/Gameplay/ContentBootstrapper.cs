@@ -42,6 +42,8 @@ namespace ReflecBeatSimulator.Gameplay
         {
             "tutorial/tutorial.wav",
             "tutorial/tutorial.rbchart.json",
+            "lantern-waltz/lantern-waltz.wav",
+            "lantern-waltz/lantern-waltz.rbchart.json",
             SharedMusicFile,
             "signal-drift/signal-drift.rbchart.json",
             "signal-drift-easy/signal-drift-easy.rbchart.json",

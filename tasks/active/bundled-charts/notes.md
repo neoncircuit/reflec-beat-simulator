@@ -45,3 +45,7 @@
 - A check of the audio (outside the repository) found a sound at each note. The
   difference was constant within about 4 ms, before and after the tempo change.
   This does not replace a check by ear, and it says nothing about a device.
+- "Lantern Waltz" is the second song: 3/4 time, 132 BPM, D major, and no rival. It
+  fills the step between the easy and the medium "Signal Drift". In the bridge, each
+  measure has a circle and then two vertical notes, as the step of a waltz. The owner
+  has not approved the song yet.

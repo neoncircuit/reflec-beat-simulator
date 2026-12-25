@@ -78,7 +78,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
                 Directory.GetDirectories(root).Where(folder => Directory.GetFiles(folder, "*.rbchart.json").Length > 0));
 
             Assert.That(songs.Select(s => Path.GetFileName(s.Directory)),
-                Is.EqualTo(new[] { "tutorial", "signal-drift-easy", "signal-drift", "signal-drift-hard" }));
+                Is.EqualTo(new[] { "tutorial", "signal-drift-easy", "lantern-waltz", "signal-drift", "signal-drift-hard" }));
         }
     }
 }
