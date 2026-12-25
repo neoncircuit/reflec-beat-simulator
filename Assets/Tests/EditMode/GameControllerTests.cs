@@ -92,7 +92,7 @@ namespace ReflecBeatSimulator.Tests
             GameObject go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/TapNote.prefab"));
             _created.Add(go);
             NoteObject noteObject = go.GetComponent<NoteObject>();
-            noteObject.Initialize(note, _playfield, 1.0, note.X);
+            noteObject.Initialize(note, _playfield, 1.0, NotePath.Straight(note.X));
             ((List<NoteObject>)Get("_activeNotes")).Add(noteObject);
         }
 

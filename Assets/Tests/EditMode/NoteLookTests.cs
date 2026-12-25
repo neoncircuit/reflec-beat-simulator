@@ -41,7 +41,7 @@ namespace ReflecBeatSimulator.Tests
                 GameObject go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/{name}.prefab"));
                 _created.Add(go);
                 string type = name.Replace("Note", string.Empty).ToLowerInvariant();
-                go.GetComponent<NoteObject>().Initialize(new Note { Type = type, IsRival = rival, IsGold = gold }, playfield, 1.0, 0.5f);
+                go.GetComponent<NoteObject>().Initialize(new Note { Type = type, IsRival = rival, IsGold = gold }, playfield, 1.0, NotePath.Straight(0.5f));
                 Assert.That(Mark(go).color, Is.EqualTo(rival ? DefaultVisualTheme.Rival : DefaultVisualTheme.Player), name);
                 Assert.That(Mark(go).sortingOrder, Is.EqualTo(go.GetComponent<SpriteRenderer>().sortingOrder + 1), name);
             }
@@ -65,11 +65,11 @@ namespace ReflecBeatSimulator.Tests
             _created.Add(go);
             var note = go.GetComponent<NoteObject>();
 
-            note.Initialize(new Note { Type = NoteType.Top, Zone = 2, IsRival = true }, playfield, 1.0, 0.5f);
+            note.Initialize(new Note { Type = NoteType.Top, Zone = 2, IsRival = true }, playfield, 1.0, NotePath.Straight(PlayfieldRenderer.GetZoneX(2)));
             Assert.That(note.GetPositionAt(0f), Is.EqualTo(playfield.GetTopWorldPosition(2)));
             Assert.That(note.GetPositionAt(1f), Is.EqualTo(playfield.GetTopSpawnPosition(2)));
 
-            note.Initialize(new Note { Type = NoteType.Top, Zone = 2 }, playfield, 1.0, 0.5f);
+            note.Initialize(new Note { Type = NoteType.Top, Zone = 2 }, playfield, 1.0, NotePath.Straight(PlayfieldRenderer.GetZoneX(2)));
             Assert.That(note.GetPositionAt(1f), Is.EqualTo(playfield.GetTopWorldPosition(2)));
         }
 

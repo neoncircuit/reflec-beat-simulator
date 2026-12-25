@@ -13,9 +13,6 @@ namespace ReflecBeatSimulator.Gameplay
         [Header("Center mark, in the color of the owner")]
         [SerializeField] private SpriteRenderer _mark;
 
-        [Header("Bounce (visual-only)")]
-        [SerializeField] private bool _enableBounce = true;
-        [SerializeField] private int _wallHits = 2;
         [SerializeField] private float _spriteWidth = DefaultSpriteWidth;
 
         [Header("Bounce Glow")]
@@ -43,7 +40,6 @@ namespace ReflecBeatSimulator.Gameplay
         private const float TailAlpha = 0.5f;
         private const float TailHeldAlpha = 0.95f;
         private const float TailMissedAlpha = 0.18f;
-        private const int BouncingTailPoints = 33;
 
         private LineRenderer _tail;
         private SpriteRenderer[] _trail;
@@ -51,10 +47,8 @@ namespace ReflecBeatSimulator.Gameplay
         private PlayfieldRenderer _playfield;
         private NoteObjectPool _pool;
         private double _approachTime;
-        private float _visualX;
-        private float _bounceDirection = 1f;
+        private NotePath _path;
         private bool _isRival;
-        private bool _baseEnableBounce;
         private bool _isPlayingEffect;
         private int _wallsHit;
         private Color _baseColor;
@@ -68,22 +62,20 @@ namespace ReflecBeatSimulator.Gameplay
         public bool IsHeld { get; private set; }
         public Note Note => _note;
 
-        private void Awake()
-        {
-            _baseEnableBounce = _enableBounce;
-        }
-
         /// <summary>Initializes the note with its chart data and playfield context.</summary>
-        public void Initialize(Note note, PlayfieldRenderer playfield, double approachTime, float visualX, NoteObjectPool pool = null)
+        /// <param name="note">The chart data.</param>
+        /// <param name="playfield">The playfield that the note is on.</param>
+        /// <param name="approachTime">Time from the start of the path to the target, in seconds.</param>
+        /// <param name="path">The sideways motion of the note.</param>
+        /// <param name="pool">The pool that the note goes back to, or null.</param>
+        public void Initialize(Note note, PlayfieldRenderer playfield, double approachTime, NotePath path, NoteObjectPool pool = null)
         {
             _note = note;
             _pool = pool;
             _isRival = note != null && note.IsRival;
             _playfield = playfield;
             _approachTime = approachTime > 0.0 ? approachTime : Constants.DefaultApproachTime;
-            _visualX = visualX;
-            _bounceDirection = visualX < 0.5f ? 1f : -1f;
-            _enableBounce = _baseEnableBounce && !_isRival;
+            _path = path;
             _wallsHit = 0;
             // Top notes are larger, so that they almost fill their circle.
             float size = IsTopNote() ? _playfield.NoteWorldWidth * TopNoteSize : _playfield.NoteWorldWidth;
@@ -133,14 +125,11 @@ namespace ReflecBeatSimulator.Gameplay
             else
                 UpdateTrail(progress);
 
-            if (ShouldBounce())
+            int wallsHit = _path.WallHitsAt(progress);
+            if (wallsHit > _wallsHit)
             {
-                int wallsHit = BounceMath.CountWallHits(_visualX, progress, _wallHits, _bounceDirection);
-                if (wallsHit > _wallsHit)
-                {
-                    _wallsHit = wallsHit;
-                    TriggerBounceGlow();
-                }
+                _wallsHit = wallsHit;
+                TriggerBounceGlow();
             }
         }
 
@@ -164,11 +153,10 @@ namespace ReflecBeatSimulator.Gameplay
             if (!_tail.enabled)
                 return;
 
-            // A bar that bounces needs more points, to follow the path.
-            int points = ShouldBounce() ? BouncingTailPoints : 2;
-            _tail.positionCount = points;
-            for (int i = 0; i < points; i++)
-                _tail.SetPosition(i, GetPositionAt(Mathf.Lerp(headProgress, endProgress, i / (points - 1f))));
+            // Long notes do not bounce, so the bar is a straight line.
+            _tail.positionCount = 2;
+            _tail.SetPosition(0, GetPositionAt(headProgress));
+            _tail.SetPosition(1, GetPositionAt(endProgress));
 
             bool missedStart = !IsHeld && !_isRival && Judge.IsTooLate(songTime - inputOffsetSec, _note.TimeSec);
             Color color = _ownerColor;
@@ -200,14 +188,11 @@ namespace ReflecBeatSimulator.Gameplay
         public Vector3 GetPositionAt(float progress)
         {
             Vector3 position = Vector3.Lerp(GetSpawnPosition(), GetTargetPosition(), progress);
-            if (ShouldBounce())
-                position.x = _playfield.GetWorldPosition(
-                    BounceMath.BounceX(_visualX, progress, _wallHits, _bounceDirection)).x;
-
+            position.x = _playfield.GetWorldPosition(_path.At(progress)).x;
             return position;
         }
 
-        /// <summary>Puts the dots where the note was a short time ago. They show the bounce path.</summary>
+        /// <summary>Puts the dots where the note was a short time ago. They show the path.</summary>
         private void UpdateTrail(float progress)
         {
             if (_trailSprite == null)
@@ -370,20 +355,6 @@ namespace ReflecBeatSimulator.Gameplay
             return _note != null && _note.Type == NoteType.Top;
         }
 
-        private bool ShouldBounce()
-        {
-            if (!_enableBounce || _note == null)
-                return false;
-
-            // Only special (gold) notes bounce in the original; straight-shot types never do.
-            if (!_note.IsGold)
-                return false;
-
-            return _note.Type != NoteType.Top
-                && _note.Type != NoteType.BigBang
-                && _note.Type != NoteType.Vertical;
-        }
-
         private Vector3 GetSpawnPosition()
         {
             // Rival notes go away from the player: from the line or the circle, up to the rival.
@@ -391,9 +362,9 @@ namespace ReflecBeatSimulator.Gameplay
                 return _isRival ? _playfield.GetTopWorldPosition(_note.Zone) : _playfield.GetTopSpawnPosition(_note.Zone);
 
             if (_isRival)
-                return _playfield.GetRivalSpawnPosition(_visualX);
+                return _playfield.GetRivalSpawnPosition(_path.StartX);
 
-            return _playfield.GetSpawnPosition(_visualX);
+            return _playfield.GetSpawnPosition(_path.StartX);
         }
 
         private Vector3 GetTargetPosition()
@@ -402,9 +373,9 @@ namespace ReflecBeatSimulator.Gameplay
                 return _isRival ? _playfield.GetTopSpawnPosition(_note.Zone) : _playfield.GetTopWorldPosition(_note.Zone);
 
             if (_isRival)
-                return _playfield.GetRivalTargetPosition(_visualX);
+                return _playfield.GetRivalTargetPosition(_path.EndX);
 
-            return _playfield.GetWorldPosition(_visualX);
+            return _playfield.GetWorldPosition(_path.EndX);
         }
     }
 }

@@ -128,12 +128,12 @@ the line.
 
 | Note | How it looks | What to do |
 | --- | --- | --- |
-| Tap | A round note with a dot | Tap it at the line |
+| Tap | A round note with a dot | Tap it at the line. It comes at an angle, and can bounce off a wall |
 | Long | A square note with a bar behind it | Press at the line, and hold. Release when the end of the bar gets to the line |
 | Vertical | A round note with a bar | Tap it at the line. It falls straight down |
 | Top | A green circle with a triangle | Tap its circle: left, center, or right |
 | Big bang | An orange note | Tap anywhere |
-| Gold tap | A gold note with a dot | Tap it at the line. It bounces off the walls, and fills the gauge faster in a duel |
+| Gold tap | A gold note with a dot | Tap it at the line. It bounces off both walls, and fills the gauge faster in a duel |
 
 The center of a note and its trail show the owner: blue is you, and red is the rival.
 

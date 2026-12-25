@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using ReflecBeatSimulator.Core;
 using ReflecBeatSimulator.Gameplay;
@@ -21,9 +20,7 @@ namespace ReflecBeatSimulator.Tests
             var playfield = _playfieldObject.AddComponent<PlayfieldRenderer>();
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/TapNote.prefab");
             _note = Object.Instantiate(prefab).GetComponent<NoteObject>();
-            // EditMode tests do not call Awake.
-            typeof(NoteObject).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(_note, null);
-            _note.Initialize(new Note { TimeSec = HitTime, X = 0.3f, Type = NoteType.Tap, IsGold = true }, playfield, 1.0, 0.3f);
+            _note.Initialize(new Note { TimeSec = HitTime, X = 0.3f, Type = NoteType.Tap, IsGold = true }, playfield, 1.0, new NotePath(0.2f, 0.3f, 2));
         }
 
         [TearDown]

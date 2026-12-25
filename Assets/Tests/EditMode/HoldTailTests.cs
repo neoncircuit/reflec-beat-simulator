@@ -34,7 +34,7 @@ namespace ReflecBeatSimulator.Tests
         private void Init(bool rival)
         {
             var note = new Note { Type = NoteType.Long, X = 0.4f, TimeSec = Start, EndTimeSec = End, IsRival = rival };
-            _note.Initialize(note, _playfield, 1.0, 0.4f);
+            _note.Initialize(note, _playfield, 1.0, new NotePath(0.2f, 0.4f));
         }
 
         private LineRenderer Tail => _note.transform.Find("Tail").GetComponent<LineRenderer>();
@@ -42,7 +42,7 @@ namespace ReflecBeatSimulator.Tests
         private float Length => Vector3.Distance(Tail.GetPosition(0), Tail.GetPosition(Tail.positionCount - 1));
 
         /// <summary>Length of the path of a note. The note moves along it in 1 second.</summary>
-        private float Path => _playfield.GetSpawnPosition(0.4f).y - _playfield.JudgmentLineY;
+        private float Path => Vector3.Distance(_note.GetPositionAt(0f), _note.GetPositionAt(1f));
 
         [Test]
         public void TheEndGetsToTheLineAtTheReleaseTime()

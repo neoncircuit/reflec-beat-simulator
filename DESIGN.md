@@ -49,13 +49,13 @@ A chart is **a timed event list plus timing metadata**. Notes are stored in *mus
 
 ### 3.2 Playfield model
 
-Reflec Beat is not a fixed-lane game. Objects spawn at the far edge, travel in a straight line, and are tapped when they cross the **judgment line** near the player. Therefore a note stores only:
+Reflec Beat is not a fixed-lane game. Objects spawn at the far edge, move like a puck in air hockey (a straight line at a constant speed, which can reflect off the side walls), and are tapped when they cross the **judgment line** near the player. Therefore a note stores only:
 
 - `tick` — when it must be hit (musical time)
 - `x` — target position on the judgment line, normalised `0.0–1.0`
 - `type` — see below
 
-Trajectory (spawn point, travel path, approach speed) is derived by the engine from `tick`, `x`, and a global approach time — it is presentation, not chart data.
+Trajectory (spawn point, travel path, approach speed) is derived by the engine from `tick`, `x`, and a global approach time — it is presentation, not chart data. `NotePathPlanner` selects it: see `docs/architecture.md`.
 
 ### 3.3 Note types
 

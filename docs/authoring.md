@@ -133,6 +133,8 @@ Every note has `tick` and `type`. Other fields depend on the type.
 | `top` | `zone` (0, 1, or 2) | Hit in one of the three circles above the line. |
 | `bigbang` | none | Full-width; any touch in the time window counts. |
 
+`x` is where the note gets to the line. The game selects the path to it, so a chart does not contain angles or bounces. Notes move like a puck in air hockey: taps come at an angle, and some bounce off a wall. Long and `top` notes come at a small angle. `vertical` and `bigbang` notes do not move sideways.
+
 `x` is normalized across the judgment line: `0.0` is the left edge, `0.5` is center, `1.0` is the right edge.
 
 Every note can also carry two optional booleans:
@@ -356,7 +358,7 @@ If you omit the top-level `rival` block, these defaults are used:
 
 - Player notes still move toward the judgment line and are tapped normally.
 - A preview does not run the duel. Play the full chart from `ChartSelectScene` to see the rival, the HP, and the gauge.
-- Rival notes move upward to the spawn edge and are judged by the CPU. They start at the judgment line, and rival `top` notes start at their circle. Do not put a rival `top` note near a player `top` note: they use the same circles.
+- Rival notes move upward to the spawn edge and are judged by the CPU. They start at the judgment line, at the place of the last player hit, and go to their `x`. Rival `top` notes start at their circle. Do not put a rival `top` note near a player `top` note: they use the same circles.
 - Every player hit builds a **Just Reflect gauge**; gold notes build it faster.
 - When the gauge is full, the **Just Reflect** button becomes active. Pressing it empties the gauge and damages the rival.
 - If the player misses a note, or the CPU lands a rival hit, the player loses HP.
@@ -399,7 +401,7 @@ If the song ends first, the side with more HP wins.
 
 - Start with only a few rival notes and test the HP/gauge balance before adding more.
 - Keep rival note density lower than player note density; the CPU never misses, so too many rival notes can feel unfair.
-- Use gold notes sparingly. On the player side they bounce off the walls and accelerate gauge gain; on the rival side they deal extra damage. "Signal Drift" puts them on the last or strongest notes of its phrases.
+- Use gold notes sparingly. On the player side they bounce off both walls and accelerate gauge gain; on the rival side they deal extra damage. "Signal Drift" puts them on the last or strongest notes of its phrases.
 
 ---
 

@@ -183,8 +183,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _mark: {fileID: 2561371532309924783}
-  _enableBounce: 1
-  _wallHits: 2
   _spriteWidth: 1.28
   _bounceGlowDuration: 0.18
   _trailSprite: {fileID: 21300000, guid: b596cc5d0bc4b7904804137f6882669e, type: 3}

@@ -48,6 +48,7 @@ namespace ReflecBeatSimulator.Gameplay
         private NoteObjectPool _notePool;
 
         private List<Note> _sessionNotes;
+        private Dictionary<Note, NotePath> _paths;
         private bool _isDuel;
         private double _lastRivalTimeSec;
         private DuelState _duelState;
@@ -104,6 +105,9 @@ namespace ReflecBeatSimulator.Gameplay
                 : ChartSession.ApproachTime;
             if (_approachTime <= 0.0)
                 _approachTime = Constants.DefaultApproachTime;
+
+            // A preview uses the paths of the full chart, so that a section looks the same in it.
+            _paths = NotePathPlanner.Plan(_chart.Notes, _approachTime);
 
             double chartOffsetSec = _chart.Timing.AudioOffsetMs / 1000.0;
 
@@ -250,10 +254,12 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
             }
 
-            float visualX = GetVisualX(note);
+            NotePath path = _paths.TryGetValue(note, out NotePath planned)
+                ? planned
+                : NotePath.Straight(NotePathPlanner.TargetX(note));
             Vector3 spawnPos = note.Type == NoteType.Top
                 ? _playfield.GetTopSpawnPosition(note.Zone)
-                : _playfield.GetSpawnPosition(visualX);
+                : _playfield.GetSpawnPosition(path.StartX);
 
             NoteObject noteObject = _notePool.Get(note.Type, spawnPos);
             if (noteObject == null)
@@ -262,26 +268,8 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
             }
 
-            noteObject.Initialize(note, _playfield, _approachTime, visualX, _notePool);
+            noteObject.Initialize(note, _playfield, _approachTime, path, _notePool);
             _activeNotes.Add(noteObject);
-        }
-
-        private static float GetVisualX(Note note)
-        {
-            if (note.Type == NoteType.BigBang)
-                return 0.5f;
-
-            if (note.Type == NoteType.Top)
-            {
-                return note.Zone switch
-                {
-                    0 => 1f / 6f,
-                    2 => 5f / 6f,
-                    _ => 0.5f
-                };
-            }
-
-            return note.X;
         }
 
         private void UpdateNotePositions(double songTime)
@@ -427,7 +415,7 @@ namespace ReflecBeatSimulator.Gameplay
                         if (songTime >= note.EndTimeSec)
                         {
                             double releaseDsp = ToDspTime(note.EndTimeSec);
-                            HandleTouchEnded(new TouchData(touchId, GetVisualX(note), releaseDsp));
+                            HandleTouchEnded(new TouchData(touchId, NotePathPlanner.TargetX(note), releaseDsp));
                             _autoplayLongTouchIds.Remove(note);
                         }
                     }
@@ -444,7 +432,7 @@ namespace ReflecBeatSimulator.Gameplay
                 _syncReport?.RecordTimingDeltaMs((songTime - note.TimeSec) * 1000.0);
 
                 TouchLayer layer = note.Type == NoteType.Top ? TouchLayer.Circles : TouchLayer.Line;
-                HandleTouchBegan(new TouchData(syntheticTouchId, GetVisualX(note), dsp, layer));
+                HandleTouchBegan(new TouchData(syntheticTouchId, NotePathPlanner.TargetX(note), dsp, layer));
                 _autoplayDownSent.Add(note);
 
                 if (note.Type == NoteType.Long)
@@ -525,7 +513,7 @@ namespace ReflecBeatSimulator.Gameplay
                 }
                 else
                 {
-                    float visualX = GetVisualX(note);
+                    float visualX = NotePathPlanner.TargetX(note);
                     Vector3 pos = _playfield.GetWorldPosition(visualX);
                     pos.y += Constants.JudgmentTextWorldOffsetY;
                     judgmentWorldPos = pos;
