@@ -99,11 +99,7 @@ namespace ReflecBeatSimulator.Core
         private static NotePath RivalPath(Note note, float? hitX)
         {
             float x = TargetX(note);
-            // A rival circle note must start at its circle, so its end moves instead.
-            if (note.Type == NoteType.Top)
-                return new NotePath(x, Slant(x, PlaceOf(note), 0.1f, 0.3f).StartX);
-
-            if (note.Type != NoteType.Tap && note.Type != NoteType.Long)
+            if (note.Type != NoteType.Tap && note.Type != NoteType.Long && note.Type != NoteType.Top)
                 return NotePath.Straight(x);
 
             return hitX.HasValue ? new NotePath(hitX.Value, x) : Slant(x, PlaceOf(note), 0.15f, 0.55f);

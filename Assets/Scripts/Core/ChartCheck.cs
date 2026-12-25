@@ -43,7 +43,6 @@ namespace ReflecBeatSimulator.Core
             CheckEdges(player, problems);
             CheckTouches(player, problems);
             CheckHands(player, problems);
-            CheckRivalCircles(player, rival, problems);
             if (rival.Count > 0)
                 CheckDuel(all, chart.Rival ?? RivalConfig.Default, problems);
 
@@ -160,24 +159,6 @@ namespace ReflecBeatSimulator.Core
             var key = (hands.Left.X, hands.Right.X, isLeft);
             if (!options.TryGetValue(key, out Hands other) || hands.Left.FreeSec + hands.Right.FreeSec < other.Left.FreeSec + other.Right.FreeSec)
                 options[key] = hands;
-        }
-
-        private static void CheckRivalCircles(List<Note> player, List<Note> rival, List<ChartProblem> problems)
-        {
-            foreach (Note note in rival.Where(n => n.Type == NoteType.Top))
-            {
-                foreach (double approach in Constants.ApproachTimeOptions)
-                {
-                    bool isBusy = player.Any(p => p.Type == NoteType.Top && p.Zone == note.Zone
-                        && Math.Abs(note.TimeSec - approach - p.TimeSec) <= 2.0 * Constants.GoodWindow);
-                    if (!isBusy)
-                        continue;
-
-                    problems.Add(new ChartProblem(note,
-                        $"This rival note starts in a circle that the player uses at that moment (note speed {Number(approach)} s). Use a different circle."));
-                    break;
-                }
-            }
         }
 
         /// <summary>Plays the duel without mistakes. It must not end too soon, and the player must be able to win.</summary>

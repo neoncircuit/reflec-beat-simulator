@@ -137,6 +137,9 @@ namespace ReflecBeatSimulator.Gameplay
             }
 
             _isDuel = !ChartSession.IsPreview && HasRivalNotes(_sessionNotes);
+            if (_playfield != null && HasRivalNotes(_sessionNotes) && !ChartSession.HideRivalVisuals)
+                _playfield.ShowRivalSide();
+
             _lastRivalTimeSec = _sessionNotes.Where(n => n.IsRival).Select(n => n.TimeSec).DefaultIfEmpty(double.MinValue).Max();
             int scoreableNotes = HasRivalNotes(_sessionNotes)
                 ? CountPlayerNotes(_sessionNotes)
@@ -220,6 +223,9 @@ namespace ReflecBeatSimulator.Gameplay
 
             if (_isDuel)
                 ProcessCpuRival(songTime);
+
+            if (!_isDuel)
+                RemoveRivalNotesAtTheirTarget(songTime);
 
             CheckMisses(songTime);
             CheckFinish(songTime);
@@ -648,12 +654,28 @@ namespace ReflecBeatSimulator.Gameplay
             SyncDuelUI();
         }
 
+        /// <summary>Nobody plays the rival notes in a preview, so they must not stay on the rival's line.</summary>
+        private void RemoveRivalNotesAtTheirTarget(double songTime)
+        {
+            foreach (NoteObject noteObject in _activeNotes)
+            {
+                if (noteObject == null || noteObject.IsJudged || !noteObject.Note.IsRival || songTime < noteObject.Note.TimeSec)
+                    continue;
+
+                noteObject.MarkJudged();
+                if (_playfield != null)
+                    _playfield.FlashRivalHit(noteObject.Note);
+            }
+        }
+
         private void OnCpuJudgment(Note note, Judgment grade)
         {
             if (!_judgedNotes.Add(note))
                 return;
 
             _duelState?.OnCpuJudgment(note, grade);
+            if (_playfield != null)
+                _playfield.FlashRivalHit(note);
 
             foreach (var noteObject in _activeNotes)
             {

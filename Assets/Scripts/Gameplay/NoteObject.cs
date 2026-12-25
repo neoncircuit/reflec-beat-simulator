@@ -79,6 +79,8 @@ namespace ReflecBeatSimulator.Gameplay
             _wallsHit = 0;
             // Top notes are larger, so that they almost fill their circle.
             float size = IsTopNote() ? _playfield.NoteWorldWidth * TopNoteSize : _playfield.NoteWorldWidth;
+            if (IsTopNote() && _isRival)
+                size *= _playfield.RivalCircleScale;
             transform.localScale = Vector3.one * (size / _spriteWidth);
 
             _baseColor = DefaultVisualTheme.ColorForBody(note);
@@ -357,9 +359,9 @@ namespace ReflecBeatSimulator.Gameplay
 
         private Vector3 GetSpawnPosition()
         {
-            // Rival notes go away from the player: from the line or the circle, up to the rival.
+            // Rival notes go away from the player: from the line, up to the rival's line or circle.
             if (IsTopNote())
-                return _isRival ? _playfield.GetTopWorldPosition(_note.Zone) : _playfield.GetTopSpawnPosition(_note.Zone);
+                return _isRival ? _playfield.GetRivalSpawnPosition(_path.StartX) : _playfield.GetTopSpawnPosition(_note.Zone);
 
             if (_isRival)
                 return _playfield.GetRivalSpawnPosition(_path.StartX);
@@ -370,7 +372,7 @@ namespace ReflecBeatSimulator.Gameplay
         private Vector3 GetTargetPosition()
         {
             if (IsTopNote())
-                return _isRival ? _playfield.GetTopSpawnPosition(_note.Zone) : _playfield.GetTopWorldPosition(_note.Zone);
+                return _isRival ? _playfield.GetRivalCirclePosition(_note.Zone) : _playfield.GetTopWorldPosition(_note.Zone);
 
             if (_isRival)
                 return _playfield.GetRivalTargetPosition(_path.EndX);

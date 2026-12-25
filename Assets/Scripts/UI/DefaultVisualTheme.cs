@@ -37,6 +37,8 @@ namespace ReflecBeatSimulator.UI
         public static readonly Color JudgmentLineGlow = Rgb(0x5B7CFF, 0.28f);
         public static readonly Color Wall = Rgb(0x5B7CFF);
         public static readonly Color TopCircle = Rgb(0x2E8F63);
+        public static readonly Color RivalLineGlow = Rgb(0xFF4A5E, 0.3f);
+        public static readonly Color RivalCircle = Rgb(0xFF4A5E, 0.5f);
 
         // --- Notes. The color shows whose note it is, and the shape shows its type. ---
         public static readonly Color NoteGold = Accent;

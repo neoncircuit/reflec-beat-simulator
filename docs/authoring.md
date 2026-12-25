@@ -358,7 +358,7 @@ If you omit the top-level `rival` block, these defaults are used:
 
 - Player notes still move toward the judgment line and are tapped normally.
 - A preview does not run the duel. Play the full chart from `ChartSelectScene` to see the rival, the HP, and the gauge.
-- Rival notes move upward to the spawn edge and are judged by the CPU. They start at the judgment line, at the place of the last player hit, and go to their `x`. Rival `top` notes start at their circle. Do not put a rival `top` note near a player `top` note: they use the same circles.
+- Rival notes move upward to the red line of the rival and are judged by the CPU. They start at the judgment line, at the place of the last player hit, and go to their `x`. Rival `top` notes go to one of the three red circles of the rival.
 - Every player hit builds a **Just Reflect gauge**; gold notes build it faster.
 - When the gauge is full, the **Just Reflect** button becomes active. Pressing it empties the gauge and damages the rival.
 - If the player misses a note, or the CPU lands a rival hit, the player loses HP.
@@ -467,7 +467,6 @@ rules above, and these places:
 - A tick that is not on the grid of the beat. This is usually a typing error.
 - A step that no hand can make in time. The limit is an estimate: 3 screen widths in
   a second.
-- A rival `top` note that starts in a circle that the player uses at that moment.
 - A duel that the player cannot win, or that ends before 90% of the song, if the
   player makes no mistakes.
 

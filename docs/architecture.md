@@ -145,7 +145,7 @@ Visual representation of a note. Initialized with its note data and playfield re
 
 ### `PlayfieldRenderer.cs`
 
-Defines the playfield geometry: spawn position for a given normalized X, judgment-line position, and the three top-note zones.
+Defines the playfield geometry: spawn position for a given normalized X, judgment-line position, and the three top-note zones. If the song has rival notes and **Hide rival** is off, `ShowRivalSide()` adds the red line and circles of the rival. Player notes then start at that line, and it flashes when the rival hits a note.
 
 ### `TouchInput.cs`
 

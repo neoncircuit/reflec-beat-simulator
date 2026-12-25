@@ -957,6 +957,9 @@ MonoBehaviour:
   _topJudgmentLineY: -1.6
   _topSpawnY: 5
   _topCircleRadius: 0.6
+  _rivalLineY: 4.3
+  _rivalCircleY: 3.1
+  _rivalCircleRadius: 0.42
   _lineWidth: 0.07
   _frameWidth: 0.05
 --- !u!4 &403830965

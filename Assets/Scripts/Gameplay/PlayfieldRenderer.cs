@@ -22,6 +22,11 @@ namespace ReflecBeatSimulator.Gameplay
         [SerializeField] private float _topSpawnY = 5f;
         [SerializeField] private float _topCircleRadius = 0.6f;
 
+        [Header("Rival side, in a duel")]
+        [SerializeField] private float _rivalLineY = 4.3f;
+        [SerializeField] private float _rivalCircleY = 3.1f;
+        [SerializeField] private float _rivalCircleRadius = 0.42f;
+
         [Header("Visuals")]
         [SerializeField] private float _lineWidth = 0.07f;
         [SerializeField] private float _frameWidth = 0.05f;
@@ -30,6 +35,14 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>World height of the lower end of the walls.</summary>
         public float BottomY => _bottomY;
         public float TopJudgmentLineY => _topJudgmentLineY;
+        /// <summary>World height of the rival's line.</summary>
+        public float RivalLineY => _rivalLineY;
+        /// <summary>World height of the rival's circles.</summary>
+        public float RivalCircleY => _rivalCircleY;
+        /// <summary>Size of a rival circle, as a fraction of the size of a player circle.</summary>
+        public float RivalCircleScale => _rivalCircleRadius / _topCircleRadius;
+        /// <summary>True if the rival has a line and circles on the screen.</summary>
+        public bool HasRivalSide { get; private set; }
         public float NoteWorldWidth => _noteWorldWidth;
         public float Width => _width;
 
@@ -37,6 +50,11 @@ namespace ReflecBeatSimulator.Gameplay
         private readonly Dictionary<LineRenderer, Coroutine> _activeFlashes = new Dictionary<LineRenderer, Coroutine>();
         private LineRenderer _judgmentLineRenderer;
         private LineRenderer _judgmentGlowRenderer;
+        private readonly List<LineRenderer> _rivalCircleRenderers = new List<LineRenderer>();
+        private LineRenderer _rivalLineRenderer;
+        private LineRenderer _rivalGlowRenderer;
+
+        private float PlayerSpawnY => HasRivalSide ? _rivalLineY : _spawnY;
 
         private void Awake()
         {
@@ -44,6 +62,47 @@ namespace ReflecBeatSimulator.Gameplay
             CreateFrame();
             CreateJudgmentLine();
             CreateTopCircles();
+        }
+
+        /// <summary>
+        /// Shows the line and the circles of the rival. Player notes then start at the rival's line.
+        /// Call this before the first note is made.
+        /// </summary>
+        public void ShowRivalSide()
+        {
+            if (HasRivalSide)
+                return;
+
+            HasRivalSide = true;
+            _rivalGlowRenderer = CreateLine("RivalLineGlow", _rivalLineY, 0.05f, _lineWidth * 4f, DefaultVisualTheme.RivalLineGlow);
+            _rivalLineRenderer = CreateLine("RivalLine", _rivalLineY, 0f, _lineWidth, DefaultVisualTheme.Rival);
+            for (int zone = 0; zone < 3; zone++)
+                _rivalCircleRenderers.Add(CreateCircle($"RivalCircle{zone}", GetRivalCirclePosition(zone), _rivalCircleRadius, DefaultVisualTheme.RivalCircle));
+        }
+
+        /// <summary>Returns the world position of a rival circle.</summary>
+        public Vector3 GetRivalCirclePosition(int zone)
+        {
+            return new Vector3((GetZoneX(zone) - 0.5f) * _width, _rivalCircleY, 0f);
+        }
+
+        /// <summary>Briefly flashes the rival's line, or a rival circle for a circle note.</summary>
+        /// <param name="note">The rival note that was hit.</param>
+        public void FlashRivalHit(Note note)
+        {
+            if (!HasRivalSide)
+                return;
+
+            if (note.Type == NoteType.Top)
+            {
+                if (note.Zone >= 0 && note.Zone < _rivalCircleRenderers.Count)
+                    FlashRenderer(_rivalCircleRenderers[note.Zone], DefaultVisualTheme.RivalCircle, DefaultVisualTheme.BounceFlash, 0.1f);
+                return;
+            }
+
+            Color flash = DefaultVisualTheme.BounceFlash;
+            FlashRenderer(_rivalLineRenderer, DefaultVisualTheme.Rival, flash, 0.1f);
+            FlashRenderer(_rivalGlowRenderer, DefaultVisualTheme.RivalLineGlow, new Color(flash.r, flash.g, flash.b, 0.5f), 0.1f);
         }
 
         /// <summary>Returns the world position on the main judgment line for a normalized X.</summary>
@@ -55,7 +114,7 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>Returns the spawn position above the main judgment line for a normalized X.</summary>
         public Vector3 GetSpawnPosition(float normalizedX)
         {
-            return new Vector3((normalizedX - 0.5f) * _width, _spawnY, 0f);
+            return new Vector3((normalizedX - 0.5f) * _width, PlayerSpawnY, 0f);
         }
 
         /// <summary>Returns the rival spawn position at the main judgment line for a normalized X.</summary>
@@ -67,7 +126,7 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>Returns the rival target position above the main judgment line for a normalized X.</summary>
         public Vector3 GetRivalTargetPosition(float normalizedX)
         {
-            return new Vector3((normalizedX - 0.5f) * _width, _spawnY, 0f);
+            return new Vector3((normalizedX - 0.5f) * _width, PlayerSpawnY, 0f);
         }
 
         /// <summary>Returns the world position of the top target circle for the given zone.</summary>
@@ -79,7 +138,7 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>Returns the spawn position above the top target circle for the given zone.</summary>
         public Vector3 GetTopSpawnPosition(int zone)
         {
-            return new Vector3((GetZoneX(zone) - 0.5f) * _width, _topSpawnY, 0f);
+            return new Vector3((GetZoneX(zone) - 0.5f) * _width, HasRivalSide ? _rivalLineY : _topSpawnY, 0f);
         }
 
         /// <summary>
@@ -218,7 +277,7 @@ namespace ReflecBeatSimulator.Gameplay
             CreateFrameSegment("WallRight", new Vector3(half, _bottomY, 0.2f), new Vector3(half, top, 0.2f), _frameWidth, DefaultVisualTheme.Wall);
         }
 
-        private void CreateFrameSegment(string name, Vector3 start, Vector3 end, float width, Color color)
+        private LineRenderer CreateFrameSegment(string name, Vector3 start, Vector3 end, float width, Color color)
         {
             var go = new GameObject(name);
             go.transform.SetParent(transform, false);
@@ -233,64 +292,50 @@ namespace ReflecBeatSimulator.Gameplay
             renderer.endColor = color;
             renderer.SetPosition(0, start);
             renderer.SetPosition(1, end);
+            return renderer;
         }
 
         private void CreateJudgmentLine()
         {
-            var glowGo = new GameObject("JudgmentLineGlow");
-            glowGo.transform.SetParent(transform, false);
-            _judgmentGlowRenderer = glowGo.AddComponent<LineRenderer>();
-            _judgmentGlowRenderer.positionCount = 2;
-            _judgmentGlowRenderer.startWidth = _lineWidth * 4f;
-            _judgmentGlowRenderer.endWidth = _lineWidth * 4f;
-            _judgmentGlowRenderer.useWorldSpace = true;
-            _judgmentGlowRenderer.material = CreateSpriteMaterial();
-            _judgmentGlowRenderer.startColor = DefaultVisualTheme.JudgmentLineGlow;
-            _judgmentGlowRenderer.endColor = DefaultVisualTheme.JudgmentLineGlow;
-            _judgmentGlowRenderer.SetPosition(0, new Vector3(-_width * 0.5f, _judgmentLineY, 0.05f));
-            _judgmentGlowRenderer.SetPosition(1, new Vector3(_width * 0.5f, _judgmentLineY, 0.05f));
-
-            var lineGo = new GameObject("JudgmentLine");
-            lineGo.transform.SetParent(transform, false);
-            _judgmentLineRenderer = lineGo.AddComponent<LineRenderer>();
-            _judgmentLineRenderer.positionCount = 2;
-            _judgmentLineRenderer.startWidth = _lineWidth;
-            _judgmentLineRenderer.endWidth = _lineWidth;
-            _judgmentLineRenderer.useWorldSpace = true;
-            _judgmentLineRenderer.material = CreateSpriteMaterial();
-            _judgmentLineRenderer.startColor = DefaultVisualTheme.JudgmentLine;
-            _judgmentLineRenderer.endColor = DefaultVisualTheme.JudgmentLine;
-            _judgmentLineRenderer.SetPosition(0, new Vector3(-_width * 0.5f, _judgmentLineY, 0f));
-            _judgmentLineRenderer.SetPosition(1, new Vector3(_width * 0.5f, _judgmentLineY, 0f));
+            _judgmentGlowRenderer = CreateLine("JudgmentLineGlow", _judgmentLineY, 0.05f, _lineWidth * 4f, DefaultVisualTheme.JudgmentLineGlow);
+            _judgmentLineRenderer = CreateLine("JudgmentLine", _judgmentLineY, 0f, _lineWidth, DefaultVisualTheme.JudgmentLine);
         }
 
         private void CreateTopCircles()
         {
             for (int zone = 0; zone < 3; zone++)
+                _topCircleRenderers.Add(CreateCircle($"TopCircle{zone}", GetTopWorldPosition(zone), _topCircleRadius, DefaultVisualTheme.TopCircle));
+        }
+
+        /// <summary>Makes a horizontal line from wall to wall.</summary>
+        private LineRenderer CreateLine(string name, float y, float z, float width, Color color)
+        {
+            float half = _width * 0.5f;
+            return CreateFrameSegment(name, new Vector3(-half, y, z), new Vector3(half, y, z), width, color);
+        }
+
+        private LineRenderer CreateCircle(string name, Vector3 center, float radius, Color color)
+        {
+            var circleGo = new GameObject(name);
+            circleGo.transform.SetParent(transform, false);
+
+            var lineRenderer = circleGo.AddComponent<LineRenderer>();
+            lineRenderer.positionCount = 64;
+            lineRenderer.startWidth = _frameWidth;
+            lineRenderer.endWidth = _frameWidth;
+            lineRenderer.useWorldSpace = true;
+            lineRenderer.loop = true;
+            lineRenderer.material = CreateSpriteMaterial();
+            lineRenderer.startColor = color;
+            lineRenderer.endColor = color;
+
+            for (int i = 0; i < lineRenderer.positionCount; i++)
             {
-                Vector3 center = GetTopWorldPosition(zone);
-                var circleGo = new GameObject($"TopCircle{zone}");
-                circleGo.transform.SetParent(transform, false);
-
-                var lineRenderer = circleGo.AddComponent<LineRenderer>();
-                lineRenderer.positionCount = 64;
-                lineRenderer.startWidth = _frameWidth;
-                lineRenderer.endWidth = _frameWidth;
-                lineRenderer.useWorldSpace = true;
-                lineRenderer.loop = true;
-                lineRenderer.material = CreateSpriteMaterial();
-                lineRenderer.startColor = DefaultVisualTheme.TopCircle;
-                lineRenderer.endColor = DefaultVisualTheme.TopCircle;
-
-                for (int i = 0; i < lineRenderer.positionCount; i++)
-                {
-                    float angle = i * Mathf.PI * 2f / lineRenderer.positionCount;
-                    Vector3 point = center + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * _topCircleRadius;
-                    lineRenderer.SetPosition(i, point);
-                }
-
-                _topCircleRenderers.Add(lineRenderer);
+                float angle = i * Mathf.PI * 2f / lineRenderer.positionCount;
+                lineRenderer.SetPosition(i, center + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * radius);
             }
+
+            return lineRenderer;
         }
 
         private Material CreateSpriteMaterial()
