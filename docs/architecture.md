@@ -79,10 +79,15 @@ A note moves like a puck in air hockey. `NotePath` is its sideways motion: a lin
 - A player note comes from where the rival hit the last note, and a rival note leaves from where the player hit the last note. If there was no such note, the place changes with each 4 beats.
 - One of three taps bounces off one wall. Only a tap with no other note in the 0.3 seconds before and after it can do this, and it hits the wall in the first two thirds of its path. Gold taps bounce off both walls.
 - One of two long notes comes at a large angle. A long note does not do this if its bar would be across a circle that the player must hit during the hold.
+- Linked taps move in parallel and do not bounce, so that the line between them keeps its angle.
 - Notes that arrive together move in parallel, so that their paths do not cross.
 - `vertical` and `bigbang` notes do not move sideways.
 
 The paths are visual only. Judgment uses the `x` and the time from the chart. The result depends only on the chart and the note speed, so a song looks the same each time.
+
+### `NoteLinks.cs`
+
+Finds the player taps that have a line between them: taps on the same spot (0.5 seconds or less), and quick taps to a spot near it (0.36 seconds or less). Gold taps, other note types, and notes that arrive together have no links. `NoteObject` draws the line. A link is visual only and is not chart data.
 
 ### `ChartParser.cs`
 

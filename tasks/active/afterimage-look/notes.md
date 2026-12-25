@@ -54,6 +54,14 @@ On 2026-12-25 the owner approved shorter trails, some steep long notes, and a wa
 - A trail has a third of its old length, so that the Just Reflect shot is easier to see.
 - The spark is our own design. Do not copy the effect of the original game.
 
+## Linked notes
+
+On 2026-12-25 the owner selected mock-up B: a line between taps on the same spot, and
+between quick taps to a spot near it.
+
+- Taps on the same spot are rare in our songs, so links for only those were not useful.
+- The game finds the links. The chart format did not change.
+
 ## Just Reflect shot
 
 On 2026-12-25 the owner selected mock-up A: a gold puck that bounces off one wall.

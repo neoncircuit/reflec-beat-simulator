@@ -41,6 +41,12 @@ namespace ReflecBeatSimulator.Gameplay
         private const float TailHeldAlpha = 0.95f;
         private const float TailMissedAlpha = 0.18f;
 
+        private const float LinkWidth = 0.11f;
+        private const float LinkAlpha = 0.9f;
+
+        private LineRenderer _link;
+        private Note _nextNote;
+        private NotePath _nextPath;
         private LineRenderer _tail;
         private SpriteRenderer[] _trail;
         private Note _note;
@@ -82,6 +88,7 @@ namespace ReflecBeatSimulator.Gameplay
             _playfield = playfield;
             _approachTime = approachTime > 0.0 ? approachTime : Constants.DefaultApproachTime;
             _path = path;
+            _nextNote = null;
             _wallsHit = 0;
             // Top notes are larger, so that they almost fill their circle.
             float size = IsTopNote() ? _playfield.NoteWorldWidth * TopNoteSize : _playfield.NoteWorldWidth;
@@ -115,6 +122,15 @@ namespace ReflecBeatSimulator.Gameplay
             TintTrail();
         }
 
+        /// <summary>Draws a line from this note to the next one. Call it after <see cref="Initialize"/>.</summary>
+        /// <param name="next">The next note. It is on the same layer.</param>
+        /// <param name="nextPath">The sideways motion of the next note.</param>
+        public void SetLink(Note next, NotePath nextPath)
+        {
+            _nextNote = next;
+            _nextPath = nextPath;
+        }
+
         /// <summary>Updates position based on the current song time. Call from GameController.Update.</summary>
         /// <param name="songTime">Current song time, in seconds.</param>
         /// <param name="inputOffsetSec">Calibrated input offset. The start of a long note can be hit later by this time.</param>
@@ -133,6 +149,7 @@ namespace ReflecBeatSimulator.Gameplay
 
             float progress = ProgressOf(_note.TimeSec, songTime);
             transform.position = GetPositionAt(progress);
+            UpdateLink(songTime);
             if (_note.Type == NoteType.Long)
                 UpdateTail(progress, songTime, inputOffsetSec);
             else
@@ -181,16 +198,53 @@ namespace ReflecBeatSimulator.Gameplay
             _tail.endColor = color;
         }
 
+        /// <summary>Draws the line to the next note. It comes from the song time, so it does not need the object of that note.</summary>
+        private void UpdateLink(double songTime)
+        {
+            if (_nextNote == null)
+                return;
+
+            if (_link == null)
+            {
+                _link = CreateLine("Link");
+                _link.positionCount = 2;
+                _link.widthMultiplier = LinkWidth;
+            }
+
+            float nextProgress = ProgressOf(_nextNote.TimeSec, songTime);
+            Vector3 end = Vector3.Lerp(GetSpawnPosition(), GetTargetPosition(), nextProgress);
+            end.x = _playfield.GetWorldPosition(_nextPath.At(nextProgress)).x;
+            Color color = _ownerColor;
+            color.a *= LinkAlpha;
+            _link.enabled = true;
+            _link.startColor = color;
+            _link.endColor = color;
+            _link.SetPosition(0, transform.position);
+            _link.SetPosition(1, end);
+        }
+
+        private void HideLink()
+        {
+            if (_link != null)
+                _link.enabled = false;
+        }
+
         private void CreateTail()
         {
-            var go = new GameObject("Tail");
-            go.transform.SetParent(transform, false);
-            _tail = go.AddComponent<LineRenderer>();
-            _tail.useWorldSpace = true;
-            _tail.sharedMaterial = _trailMaterial;
+            _tail = CreateLine("Tail");
             _tail.widthMultiplier = _playfield.NoteWorldWidth * TailWidth;
+        }
+
+        private LineRenderer CreateLine(string lineName)
+        {
+            var go = new GameObject(lineName);
+            go.transform.SetParent(transform, false);
+            LineRenderer line = go.AddComponent<LineRenderer>();
+            line.useWorldSpace = true;
+            line.sharedMaterial = _trailMaterial;
             // Between the judgment line and the notes.
-            _tail.sortingOrder = 1;
+            line.sortingOrder = 1;
+            return line;
         }
 
         private void HideTail()
@@ -283,6 +337,7 @@ namespace ReflecBeatSimulator.Gameplay
             IsJudged = true;
             HideTrail();
             HideTail();
+            HideLink();
             StartCoroutine(HitEffectCoroutine());
         }
 
@@ -306,6 +361,7 @@ namespace ReflecBeatSimulator.Gameplay
             _wallsHit = 0;
             HideTrail();
             HideTail();
+            HideLink();
         }
 
         /// <summary>Locks the note at the judgment line while a long note is being held.</summary>
