@@ -43,6 +43,10 @@ namespace ReflecBeatSimulator.Gameplay
         public float RivalCircleScale => _rivalCircleRadius / _topCircleRadius;
         /// <summary>True if the rival has a line and circles on the screen.</summary>
         public bool HasRivalSide { get; private set; }
+        /// <summary>Opacity of the rival when it is dim.</summary>
+        public const float DimOpacity = 0.3f;
+        /// <summary>Opacity of the notes, the line, and the circles of the rival.</summary>
+        public float RivalOpacity { get; private set; } = 1f;
         public float NoteWorldWidth => _noteWorldWidth;
         public float Width => _width;
 
@@ -68,16 +72,25 @@ namespace ReflecBeatSimulator.Gameplay
         /// Shows the line and the circles of the rival. Player notes then start at the rival's line.
         /// Call this before the first note is made.
         /// </summary>
-        public void ShowRivalSide()
+        /// <param name="dim">True for weak colors and no flashes.</param>
+        public void ShowRivalSide(bool dim = false)
         {
             if (HasRivalSide)
                 return;
 
             HasRivalSide = true;
-            _rivalGlowRenderer = CreateLine("RivalLineGlow", _rivalLineY, 0.05f, _lineWidth * 4f, DefaultVisualTheme.RivalLineGlow);
-            _rivalLineRenderer = CreateLine("RivalLine", _rivalLineY, 0f, _lineWidth, DefaultVisualTheme.Rival);
+            RivalOpacity = dim ? DimOpacity : 1f;
+            _rivalGlowRenderer = CreateLine("RivalLineGlow", _rivalLineY, 0.05f, _lineWidth * 4f, AsRival(DefaultVisualTheme.RivalLineGlow));
+            _rivalLineRenderer = CreateLine("RivalLine", _rivalLineY, 0f, _lineWidth, AsRival(DefaultVisualTheme.Rival));
             for (int zone = 0; zone < 3; zone++)
-                _rivalCircleRenderers.Add(CreateCircle($"RivalCircle{zone}", GetRivalCirclePosition(zone), _rivalCircleRadius, DefaultVisualTheme.RivalCircle));
+                _rivalCircleRenderers.Add(CreateCircle($"RivalCircle{zone}", GetRivalCirclePosition(zone), _rivalCircleRadius, AsRival(DefaultVisualTheme.RivalCircle)));
+        }
+
+        /// <summary>Returns a color with the opacity of the rival.</summary>
+        public Color AsRival(Color color)
+        {
+            color.a *= RivalOpacity;
+            return color;
         }
 
         /// <summary>Returns the world position of a rival circle.</summary>
@@ -90,7 +103,8 @@ namespace ReflecBeatSimulator.Gameplay
         /// <param name="note">The rival note that was hit.</param>
         public void FlashRivalHit(Note note)
         {
-            if (!HasRivalSide)
+            // A flash would take the eye away from the player's notes.
+            if (!HasRivalSide || RivalOpacity < 1f)
                 return;
 
             if (note.Type == NoteType.Top)

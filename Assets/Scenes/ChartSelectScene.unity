@@ -655,7 +655,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Hide rival
+  m_Text: Rival notes
 --- !u!222 &361290707
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -835,7 +835,8 @@ MonoBehaviour:
   _chartButtonPrefab: {fileID: 5116253491445813842, guid: 3b6dce6edef26df40b46dc6d96caf54f, type: 3}
   _autoplayToggle: {fileID: 903351848}
   _syncCheckToggle: {fileID: 705317091}
-  _hideRivalToggle: {fileID: 1832662290}
+  _rivalViewButton: {fileID: 1832662290}
+  _rivalViewLabel: {fileID: 999257870}
   _calibrateButton: {fileID: 1263045450}
   _playButton: {fileID: 1737821833}
   _playLabel: {fileID: 571017016}
@@ -2020,7 +2021,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Off
+  m_Text: Show
 --- !u!222 &999257871
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3520,7 +3521,7 @@ GameObject:
   - component: {fileID: 1832662288}
   - component: {fileID: 1832662290}
   m_Layer: 0
-  m_Name: HideRivalToggle
+  m_Name: RivalView
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3595,7 +3596,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1832662286}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
@@ -3627,13 +3628,9 @@ MonoBehaviour:
     m_DisabledTrigger: Disabled
   m_Interactable: 1
   m_TargetGraphic: {fileID: 1832662288}
-  toggleTransition: 1
-  graphic: {fileID: 0}
-  m_Group: {fileID: 0}
-  onValueChanged:
+  m_OnClick:
     m_PersistentCalls:
       m_Calls: []
-  m_IsOn: 0
 --- !u!1 &1849480766
 GameObject:
   m_ObjectHideFlags: 0

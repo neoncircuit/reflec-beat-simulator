@@ -145,7 +145,7 @@ Visual representation of a note. Initialized with its note data and playfield re
 
 ### `PlayfieldRenderer.cs`
 
-Defines the playfield geometry: spawn position for a given normalized X, judgment-line position, and the three top-note zones. If the song has rival notes and **Hide rival** is off, `ShowRivalSide()` adds the red line and circles of the rival. Player notes then start at that line, and it flashes when the rival hits a note.
+Defines the playfield geometry: spawn position for a given normalized X, judgment-line position, and the three top-note zones. If the song has rival notes and **Rival notes** is not **Hide**, `ShowRivalSide()` adds the red line and circles of the rival. Player notes then start at that line, and it flashes when the rival hits a note.
 
 ### `TouchInput.cs`
 
@@ -173,11 +173,11 @@ Reads the title, artist, and level of each chart folder, and puts the easiest so
 
 ### `ChartSelectController.cs` + `ChartSelectUI.cs`
 
-Populate the song list with one card per discovered chart, plus the play settings (note speed, autoplay, hide rival, sync check). A tap on a card selects it, and the Play button starts it. Then the controller persists the current options via `SettingsStore`, loads the chart/audio into `ChartSession`, and loads `GameplayScene`. Chart labels include the stored best grade and achievement rate from `HighScoreStore`.
+Populate the song list with one card per discovered chart, plus the play settings (note speed, autoplay, rival notes, sync check). A tap on a card selects it, and the Play button starts it. Then the controller persists the current options via `SettingsStore`, loads the chart/audio into `ChartSession`, and loads `GameplayScene`. Chart labels include the stored best grade and achievement rate from `HighScoreStore`.
 
 ### `SettingsStore.cs`
 
-Persists user-facing gameplay settings (approach time, hide rival visuals, autoplay, sync check) to a JSON file under `Application.persistentDataPath`. Loaded by `ChartSelectUI` on startup and saved when a chart is selected.
+Persists user-facing gameplay settings (approach time, rival view, autoplay, sync check) to a JSON file under `Application.persistentDataPath`. Loaded by `ChartSelectUI` on startup and saved when a chart is selected.
 
 ### `HighScoreStore.cs`
 

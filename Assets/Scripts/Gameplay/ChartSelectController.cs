@@ -149,13 +149,13 @@ namespace ReflecBeatSimulator.Gameplay
                 ChartSession.ChartPath = directory;
                 ChartSession.Autoplay = _ui != null && _ui.Autoplay;
                 ChartSession.SyncCheck = _ui != null && _ui.SyncCheck;
-                ChartSession.HideRivalVisuals = _ui != null && _ui.HideRivalVisuals;
+                ChartSession.RivalView = _ui != null ? _ui.RivalView : RivalView.Show;
                 ChartSession.ApproachTime = _ui != null ? _ui.ApproachTime : Constants.DefaultApproachTime;
 
                 SettingsStore.Save(new SettingsStore.GameSettings
                 {
                     ApproachTimeSec = ChartSession.ApproachTime,
-                    HideRivalVisuals = ChartSession.HideRivalVisuals,
+                    RivalView = ChartSession.RivalView,
                     Autoplay = ChartSession.Autoplay,
                     SyncCheck = ChartSession.SyncCheck
                 });
