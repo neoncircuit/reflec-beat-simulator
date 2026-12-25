@@ -32,6 +32,8 @@ namespace ReflecBeatSimulator.Core
         // Half of a circle and half of the bar, with some space.
         private const float CircleClearance = 0.1f;
         private const double CircleClearSec = 0.3;
+        private const float MinTapSlant = 0.15f;
+        private const float MaxTapSlant = 0.55f;
         private const float EdgeX = 0.06f;
         private const float MaxBounceLength = 1.25f;
         private const double SameMomentSec = 0.002;
@@ -54,6 +56,7 @@ namespace ReflecBeatSimulator.Core
             var paths = new Dictionary<Note, NotePath>(sorted.Length);
 
             Note[] circles = sorted.Where(n => !n.IsRival && n.Type == NoteType.Top).ToArray();
+            Dictionary<Note, Note> links = NoteLinks.Find(sorted);
             bool nextIsSteep = true;
             int canBounce = 0;
             for (int i = 0; i < moments.Count; i++)
@@ -68,6 +71,16 @@ namespace ReflecBeatSimulator.Core
                 }
 
                 Note note = moment[0];
+                // The first note of a linked group already selected the path of this one.
+                if (paths.ContainsKey(note))
+                    continue;
+
+                if (links.ContainsKey(note))
+                {
+                    PlanLinked(note, links, place, paths);
+                    continue;
+                }
+
                 if (note.Type == NoteType.Long)
                 {
                     // One of two long notes is steep. If a circle note is in the way, the next one is steep instead.
@@ -114,7 +127,7 @@ namespace ReflecBeatSimulator.Core
             switch (note.Type)
             {
                 case NoteType.Tap:
-                    return note.IsGold ? TwoWalls(x, place) : Slant(x, place, 0.15f, 0.55f);
+                    return note.IsGold ? TwoWalls(x, place) : Slant(x, place, MinTapSlant, MaxTapSlant);
                 case NoteType.Long:
                     // The bar stays on the screen during the hold, so most bars must not cover much of the playfield.
                     return Slant(x, place, 0.08f, 0.2f);
@@ -140,7 +153,7 @@ namespace ReflecBeatSimulator.Core
             if (note.Type != NoteType.Tap && note.Type != NoteType.Long && note.Type != NoteType.Top)
                 return NotePath.Straight(x);
 
-            return hitX.HasValue ? new NotePath(hitX.Value, x) : Slant(x, PlaceOf(note), 0.15f, 0.55f);
+            return hitX.HasValue ? new NotePath(hitX.Value, x) : Slant(x, PlaceOf(note), MinTapSlant, MaxTapSlant);
         }
 
         /// <summary>Moves the starts of notes that arrive together by the same distance, so their paths do not cross.</summary>
@@ -164,6 +177,23 @@ namespace ReflecBeatSimulator.Core
                     paths[note] = new NotePath(TargetX(note) + shift, TargetX(note));
                 return;
             }
+        }
+
+        /// <summary>Moves the starts of linked notes by the same distance, so that the line between them keeps its angle.</summary>
+        private static void PlanLinked(Note first, Dictionary<Note, Note> links, float place, Dictionary<Note, NotePath> paths)
+        {
+            var group = new List<Note> { first };
+            while (links.TryGetValue(group[group.Count - 1], out Note next))
+                group.Add(next);
+
+            // The free space on each side of the group.
+            float left = Math.Max(0f, group.Min(TargetX) - EdgeX);
+            float right = Math.Max(0f, 1f - EdgeX - group.Max(TargetX));
+            float wanted = place - TargetX(first);
+            bool toRight = wanted > 0f ? right >= MinTapSlant || right >= left : left < MinTapSlant && right > left;
+            float shift = Math.Min(toRight ? right : left, Clamp(Math.Abs(wanted), MinTapSlant, MaxTapSlant));
+            foreach (Note note in group)
+                paths[note] = new NotePath(TargetX(note) + (toRight ? shift : -shift), TargetX(note));
         }
 
         private static bool ShiftFits(float x, float shift, float[] still)
@@ -241,7 +271,9 @@ namespace ReflecBeatSimulator.Core
             return 0.12f + 0.76f * (float)(step - Math.Floor(step));
         }
 
-        private static List<Note[]> Moments(IEnumerable<Note> sorted)
+        /// <summary>Puts notes that arrive together in one group.</summary>
+        /// <param name="sorted">Notes in the order of their times.</param>
+        internal static List<Note[]> Moments(IEnumerable<Note> sorted)
         {
             var moments = new List<Note[]>();
             var current = new List<Note>();

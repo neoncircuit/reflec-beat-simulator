@@ -135,6 +135,9 @@ the line.
 | Big bang | An orange note | Tap anywhere |
 | Gold tap | A gold note with a dot | Tap it at the line. It bounces off both walls, and fills the gauge faster in a duel |
 
+A line between taps shows a group: taps on the same spot, or quick taps that go to
+the next spot. Tap each note.
+
 The center of a note and its trail show the owner: blue is you, and red is the rival.
 
 **Grades:** JUST is within 33 ms of the correct time, GREAT is within 66 ms, and GOOD

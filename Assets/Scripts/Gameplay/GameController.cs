@@ -49,6 +49,7 @@ namespace ReflecBeatSimulator.Gameplay
 
         private List<Note> _sessionNotes;
         private Dictionary<Note, NotePath> _paths;
+        private Dictionary<Note, Note> _links;
         private bool _isDuel;
         private double _lastRivalTimeSec;
         private DuelState _duelState;
@@ -141,6 +142,8 @@ namespace ReflecBeatSimulator.Gameplay
                 _startDspTime = AudioPlayback.Schedule(_audioSource, _audioClip, _scheduleDelay);
             }
 
+            // Only the notes of this session, so that a line in a preview does not go to a note that never comes.
+            _links = NoteLinks.Find(_sessionNotes);
             _isDuel = !ChartSession.IsPreview && HasRivalNotes(_sessionNotes);
             if (_playfield != null && HasRivalNotes(_sessionNotes) && ChartSession.RivalView != RivalView.Hide)
                 _playfield.ShowRivalSide(ChartSession.RivalView == RivalView.Dim);
@@ -286,6 +289,8 @@ namespace ReflecBeatSimulator.Gameplay
             }
 
             noteObject.Initialize(note, _playfield, _approachTime, path, _notePool);
+            if (_links.TryGetValue(note, out Note next))
+                noteObject.SetLink(next, _paths[next]);
             _activeNotes.Add(noteObject);
         }
 
