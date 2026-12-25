@@ -143,6 +143,10 @@ The pause part of `GameController`. `Pause()` stops the music and keeps the time
 
 Visual representation of a note. Initialized with its note data and playfield reference, then updated each frame to move along its `NotePath` toward the judgment line. Rival notes travel in the opposite direction and are tinted red; gold notes are tinted yellow.
 
+### `ReflectShot.cs`
+
+The gold puck that goes from the last player hit to the rival's line when the player uses Just Reflect. It bounces off one wall, and is behind the notes. The song time moves it. The damage counts when the player presses the button, but the HP bar of the rival goes down when the shot lands. **Dim** makes the shot weaker, and **Hide** does not show it.
+
 ### `PlayfieldRenderer.cs`
 
 Defines the playfield geometry: spawn position for a given normalized X, judgment-line position, and the three top-note zones. If the song has rival notes and **Rival notes** is not **Hide**, `ShowRivalSide()` adds the red line and circles of the rival. Player notes then start at that line, and it flashes when the rival hits a note.

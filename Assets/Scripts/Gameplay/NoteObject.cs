@@ -62,6 +62,12 @@ namespace ReflecBeatSimulator.Gameplay
         public bool IsHeld { get; private set; }
         public Note Note => _note;
 
+        /// <summary>The round image of the trail.</summary>
+        public Sprite TrailSprite => _trailSprite;
+
+        /// <summary>The material of the trail.</summary>
+        public Material TrailMaterial => _trailMaterial;
+
         /// <summary>Initializes the note with its chart data and playfield context.</summary>
         /// <param name="note">The chart data.</param>
         /// <param name="playfield">The playfield that the note is on.</param>

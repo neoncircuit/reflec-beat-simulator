@@ -52,9 +52,14 @@ namespace ReflecBeatSimulator.Gameplay
         private bool _isDuel;
         private double _lastRivalTimeSec;
         private DuelState _duelState;
+        private ReflectShot _reflectShot;
+        private float _lastHitX = 0.5f;
         private CpuRival _cpuRival;
 
         private readonly List<NoteObject> _activeNotes = new List<NoteObject>();
+        /// <summary>Opacity of a Just Reflect shot when the rival is dim.</summary>
+        private const float DimShotOpacity = 0.5f;
+
         private readonly HashSet<Note> _judgedNotes = new HashSet<Note>();
         private readonly HashSet<Note> _spawnedNotes = new HashSet<Note>();
 
@@ -222,7 +227,10 @@ namespace ReflecBeatSimulator.Gameplay
                 ProcessAutoplay(songTime);
 
             if (_isDuel)
+            {
                 ProcessCpuRival(songTime);
+                UpdateReflectShot(songTime);
+            }
 
             if (!_isDuel)
                 RemoveRivalNotesAtTheirTarget(songTime);
@@ -494,6 +502,9 @@ namespace ReflecBeatSimulator.Gameplay
             if (!_judgedNotes.Add(note))
                 return;
 
+            if (!note.IsRival && grade != Judgment.Miss)
+                _lastHitX = NotePathPlanner.TargetX(note);
+
             _syncReport?.RecordJudged();
             if (grade == Judgment.Miss)
                 _syncReport?.RecordMiss();
@@ -580,6 +591,8 @@ namespace ReflecBeatSimulator.Gameplay
                     return;
 
                 _finished = true;
+                if (_reflectShot != null)
+                    _reflectShot.Stop();
                 _pauseUI?.gameObject.SetActive(false);
                 DuelOutcome outcome = _duelState.ResolveOutcome();
 
@@ -608,6 +621,8 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
 
             _finished = true;
+            if (_reflectShot != null)
+                _reflectShot.Stop();
             _pauseUI?.gameObject.SetActive(false);
             if (_audioSource != null)
                 _audioSource.Stop();
@@ -696,13 +711,47 @@ namespace ReflecBeatSimulator.Gameplay
 
             if (_duelState.ActivateJustReflect())
             {
+                double songTime = _songClock.Tick(Time.unscaledTimeAsDouble);
+                if (!_duelState.IsFinished)
+                    LaunchReflectShot(songTime);
+
                 SyncDuelUI();
                 if (_duelState.IsFinished)
-                {
-                    double songTime = _songClock.Tick(Time.unscaledTimeAsDouble);
                     CheckFinish(songTime);
-                }
             }
+        }
+
+        private void LaunchReflectShot(double songTime)
+        {
+            // The rival has no line to hit if the player hides it.
+            if (_playfield == null || !_playfield.HasRivalSide || _tapNotePrefab == null)
+                return;
+
+            if (_reflectShot == null)
+            {
+                NoteObject note = _tapNotePrefab.GetComponent<NoteObject>();
+                _reflectShot = ReflectShot.Create(_playfield, note.TrailSprite, note.TrailMaterial);
+            }
+
+            _reflectShot.Launch(_lastHitX, songTime, _playfield.RivalOpacity < 1f ? DimShotOpacity : 1f);
+        }
+
+        private void UpdateReflectShot(double songTime)
+        {
+            if (_reflectShot == null || !_reflectShot.UpdatePosition(songTime))
+                return;
+
+            _playfield.FlashRivalLine(DefaultVisualTheme.Accent);
+            SyncDuelUI();
+        }
+
+        /// <summary>
+        /// Returns the rival HP to show. The damage of a shot counts at once, but the bar goes down when the shot lands.
+        /// </summary>
+        private int ShownRivalHp()
+        {
+            bool isWaiting = _reflectShot != null && _reflectShot.IsInFlight && !_duelState.IsFinished;
+            return isWaiting ? Math.Min(_duelState.MaxRivalHp, _duelState.RivalHp + Constants.ReflectDamage) : _duelState.RivalHp;
         }
 
         private void SyncDuelUI()
@@ -711,7 +760,7 @@ namespace ReflecBeatSimulator.Gameplay
                 return;
 
             _duelUI.SetPlayerHp(_duelState.PlayerHp, _duelState.MaxPlayerHp);
-            _duelUI.SetRivalHp(_duelState.RivalHp, _duelState.MaxRivalHp);
+            _duelUI.SetRivalHp(ShownRivalHp(), _duelState.MaxRivalHp);
             _duelUI.SetGauge(_duelState.Gauge, Constants.MaxGauge);
         }
 
