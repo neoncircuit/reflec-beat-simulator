@@ -69,6 +69,23 @@ namespace ReflecBeatSimulator.Core
             return hits;
         }
 
+        /// <summary>Returns the point of the path, 0 to 1, where the note hits a wall.</summary>
+        /// <param name="index">0 for the first wall.</param>
+        public float WallProgress(int index)
+        {
+            if (index < 0 || index >= WallHits)
+                throw new ArgumentOutOfRangeException(nameof(index));
+
+            float length = Math.Abs(WallX(0) - StartX);
+            for (int i = 1; i <= index; i++)
+                length += Math.Abs(WallX(i) - WallX(i - 1));
+            return length / Length;
+        }
+
+        /// <summary>Returns true if a wall that the note hits is the right one.</summary>
+        /// <param name="index">0 for the first wall.</param>
+        public bool IsRightWall(int index) => RightWallFirst == (index % 2 == 0);
+
         private float Follow(float progress, out int hits)
         {
             hits = WallHits;
@@ -93,7 +110,7 @@ namespace ReflecBeatSimulator.Core
             return from + Math.Sign(EndX - from) * left;
         }
 
-        private float WallX(int index) => RightWallFirst == (index % 2 == 0) ? 1f - WallMargin : WallMargin;
+        private float WallX(int index) => IsRightWall(index) ? 1f - WallMargin : WallMargin;
 
         /// <inheritdoc/>
         public bool Equals(NotePath other) =>

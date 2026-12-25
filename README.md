@@ -129,7 +129,7 @@ the line.
 | Note | How it looks | What to do |
 | --- | --- | --- |
 | Tap | A round note with a dot | Tap it at the line. It comes at an angle, and can bounce off a wall |
-| Long | A square note with a bar behind it | Press at the line, and hold. Release when the end of the bar gets to the line |
+| Long | A square note with a bar behind it | Press at the line, and hold. It can come at a large angle. Release when the end of the bar gets to the line |
 | Vertical | A round note with a bar | Tap it at the line. It falls straight down |
 | Top | A green circle with a triangle | Tap its circle: left, center, or right |
 | Big bang | An orange note | Tap anywhere |

@@ -133,7 +133,7 @@ Every note has `tick` and `type`. Other fields depend on the type.
 | `top` | `zone` (0, 1, or 2) | Hit in one of the three circles above the line. |
 | `bigbang` | none | Full-width; any touch in the time window counts. |
 
-`x` is where the note gets to the line. The game selects the path to it, so a chart does not contain angles or bounces. Notes move like a puck in air hockey: taps come at an angle, and some bounce off a wall. Long and `top` notes come at a small angle. `vertical` and `bigbang` notes do not move sideways.
+`x` is where the note gets to the line. The game selects the path to it, so a chart does not contain angles or bounces. Notes move like a puck in air hockey: taps come at an angle, and some bounce off a wall. `top` notes come at a small angle. Some long notes come at a small angle, and some at a large angle. `vertical` and `bigbang` notes do not move sideways.
 
 `x` is normalized across the judgment line: `0.0` is the left edge, `0.5` is center, `1.0` is the right edge.
 

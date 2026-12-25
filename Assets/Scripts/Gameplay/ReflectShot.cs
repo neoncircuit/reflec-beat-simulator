@@ -32,6 +32,8 @@ namespace ReflecBeatSimulator.Gameplay
         private double _startSec;
         private float _opacity;
         private bool _isActive;
+        private int _wallsHit;
+        private Material _material;
 
         /// <summary>True from the launch until the shot gets to the rival's line.</summary>
         public bool IsInFlight { get; private set; }
@@ -44,6 +46,7 @@ namespace ReflecBeatSimulator.Gameplay
         {
             var shot = new GameObject("ReflectShot").AddComponent<ReflectShot>();
             shot._playfield = playfield;
+            shot._material = material;
             shot._tail = new SpriteRenderer[TailLength];
             for (int i = 0; i < TailLength; i++)
                 shot._tail[i] = shot.CreateDot("Tail", sprite, material, Mathf.Lerp(0.95f, 0.25f, (i + 1f) / TailLength), TailOrder);
@@ -73,6 +76,7 @@ namespace ReflecBeatSimulator.Gameplay
             _startSec = songTime;
             _opacity = opacity;
             _isActive = true;
+            _wallsHit = 0;
             IsInFlight = true;
             UpdatePosition(songTime);
         }
@@ -91,6 +95,13 @@ namespace ReflecBeatSimulator.Gameplay
                 bool landsNow = IsInFlight;
                 Stop();
                 return landsNow;
+            }
+
+            for (; _wallsHit < _path.WallHitsAt(progress); _wallsHit++)
+            {
+                Color color = DefaultVisualTheme.Accent;
+                color.a = _opacity;
+                _playfield.PlayWallSpark(GetPositionAt(_path.WallProgress(_wallsHit)).y, _path.IsRightWall(_wallsHit), color, songTime, _material);
             }
 
             for (int i = 0; i < _tail.Length; i++)
