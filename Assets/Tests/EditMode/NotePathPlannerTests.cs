@@ -37,8 +37,7 @@ namespace ReflecBeatSimulator.Tests
             foreach (Note note in notes)
             {
                 NotePath path = paths[note];
-                bool startsAtTheTarget = note.IsRival && note.Type == NoteType.Top;
-                Assert.That(startsAtTheTarget ? path.StartX : path.EndX, Is.EqualTo(NotePathPlanner.TargetX(note)).Within(1e-6f), $"Tick {note.Tick}");
+                Assert.That(path.EndX, Is.EqualTo(NotePathPlanner.TargetX(note)).Within(1e-6f), $"Tick {note.Tick}");
                 for (float progress = 0f; progress <= 1f; progress += 0.01f)
                     Assert.That(path.At(progress), Is.InRange(0.03f, 0.97f), $"Tick {note.Tick}");
             }

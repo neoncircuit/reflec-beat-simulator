@@ -202,7 +202,6 @@ def tutorial() -> Song:
 # SCALE. Player: t tap, T gold tap, d two taps, v vertical, l long (two beats),
 # o top, B bigbang. Rival: r tap, R gold tap, o top. "mirror" turns the player
 # positions of that measure around, but not the melody.
-# Keep rival tops away from player tops: both use the same three circles.
 DEMO_VERSE = """
 t.t.t.tt 1.3.4.31 ........ ........
 t.t.l... 2.3.4... ....r.r. ....4.3.

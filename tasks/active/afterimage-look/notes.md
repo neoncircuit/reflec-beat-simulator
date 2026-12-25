@@ -34,14 +34,23 @@ gold notes moved sideways, and all other notes fell straight down.
   Waltz". To change this, use `BounceEvery` and `MinBounceGapSec`.
 - `BounceMath` is deleted. `NotePath` does its work.
 
+## Rival side
+
+On 2026-12-25 the owner selected mock-up B: the rival has a line near the top of the
+screen, and three circles that are smaller and dimmer than the player's circles.
+
+- Songs without a rival do not show it. **Hide rival** hides it.
+- In a duel, a note has a path that is 8% shorter, so it looks slower. The approach time
+  is the same.
+- In a preview, rival notes go away at the line. Before, they stayed at the top.
+
 ## Colors, shapes, and layers
 
 The owner described the original game on 2026-12-24: line notes are red or blue for
 the side, and circle notes are green with a red or blue triangle.
 
 - Color shows whose note it is. Shape shows its type. The player is always blue.
-- Rival circle notes go up from the circle, away from the player, as all rival notes
-  do. "Signal Drift" has six.
+- Rival circle notes go up from the line to the circles of the rival. "Signal Drift" has six.
 - Long notes are square, and have a bar that shows how long to hold.
 - The shapes are our own drawings from `M1SceneBuilder`. Do not copy original art.
 - A tap hits only the notes on its layer. Before, only the horizontal position of a

@@ -151,6 +151,29 @@ namespace ReflecBeatSimulator.Tests
             Object.DestroyImmediate(playfield.gameObject);
         }
 
+        [Test]
+        public void TheRivalSideShowsOnlyWhenItIsAskedFor()
+        {
+            PlayfieldRenderer playfield = CreatePlayfield(width: 10f, judgmentLineY: -3.4f);
+            Assert.That(playfield.transform.Find("RivalLine"), Is.Null);
+            Assert.That(playfield.GetSpawnPosition(0.5f).y, Is.EqualTo(5f).Within(1e-4f));
+
+            playfield.ShowRivalSide();
+            playfield.ShowRivalSide();
+
+            int lines = 0;
+            foreach (Transform child in playfield.transform)
+                lines += child.name == "RivalLine" ? 1 : 0;
+            Assert.That(lines, Is.EqualTo(1));
+            Assert.That(playfield.transform.Find("RivalCircle2"), Is.Not.Null);
+            Assert.That(playfield.GetSpawnPosition(0.5f).y, Is.EqualTo(playfield.RivalLineY).Within(1e-4f));
+            Assert.That(playfield.GetTopSpawnPosition(1).y, Is.EqualTo(playfield.RivalLineY).Within(1e-4f));
+            Assert.That(playfield.GetRivalTargetPosition(0.5f).y, Is.EqualTo(playfield.RivalLineY).Within(1e-4f));
+            Assert.That(playfield.RivalCircleY, Is.InRange(playfield.TopJudgmentLineY, playfield.RivalLineY));
+
+            Object.DestroyImmediate(playfield.gameObject);
+        }
+
         private static PlayfieldRenderer CreatePlayfield(float width, float judgmentLineY, float spawnY = 5f,
             float topJudgmentLineY = -2.5f, float topSpawnY = 5f)
         {

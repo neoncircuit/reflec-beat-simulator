@@ -64,6 +64,21 @@ namespace ReflecBeatSimulator.Tests
             Assert.That(((Score)Get("_score")).MissCount, Is.EqualTo(misses));
         }
 
+        [TestCase(1.99, false)]
+        [TestCase(2.0, true)]
+        public void ARivalNoteInAPreviewGoesAwayAtItsTarget(double songTime, bool goesAway)
+        {
+            Spawn(new Note { Type = NoteType.Tap, X = 0.5f, TimeSec = 2.0, IsRival = true });
+            Spawn(new Note { Type = NoteType.Tap, X = 0.5f, TimeSec = 2.0 });
+
+            Call("RemoveRivalNotesAtTheirTarget", songTime);
+
+            var notes = (List<NoteObject>)Get("_activeNotes");
+            Assert.That(notes[0].IsJudged, Is.EqualTo(goesAway));
+            Assert.That(notes[1].IsJudged, Is.False, "The player's note stays.");
+            Assert.That(((HashSet<Note>)Get("_judgedNotes")).Count, Is.Zero, "A rival note does not count for the result.");
+        }
+
         [Test]
         public void AHeldNoteDoesNotTakeAnotherTouch()
         {

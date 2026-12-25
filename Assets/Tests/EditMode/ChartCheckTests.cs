@@ -151,18 +151,6 @@ namespace ReflecBeatSimulator.Tests.EditMode
         }
 
         [Test]
-        public void FindsARivalNoteThatStartsInABusyCircle()
-        {
-            const string rival = "\"rival\": { \"accuracy\": 0.95, \"rivalHp\": 10, \"playerHp\": 100 },";
-            // The rival note starts 1.0 s before its time, at tick 960.
-            string busy = Join(Top(960, 1), "{ \"tick\": 1920, \"type\": \"top\", \"zone\": 1, \"rival\": true }");
-            string free = Join(Top(960, 0), "{ \"tick\": 1920, \"type\": \"top\", \"zone\": 1, \"rival\": true }");
-
-            AssertOneProblem(MakeChart(busy, rival), 1920, "circle");
-            AssertNoProblem(MakeChart(free, rival));
-        }
-
-        [Test]
         public void FindsADuelThatThePlayerCannotWin()
         {
             string rivalNotes = string.Join(",", Enumerable.Range(1, 14).Select(i => $"{{ \"tick\": {i * 480}, \"type\": \"tap\", \"x\": 0.5, \"rival\": true }}"));
