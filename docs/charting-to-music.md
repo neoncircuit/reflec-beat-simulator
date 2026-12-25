@@ -75,9 +75,11 @@ Count the player notes and divide by the seconds from the first to the last note
 | The easiest dance game charts, on average ([research paper](https://arxiv.org/abs/1703.06891)) | Less than 1 |
 | Our "Tutorial" | 0.8 |
 | Our "Signal Drift (Easy)" | 1.2 |
+| Our "Lantern Waltz (Easy)" | 1.2 |
 | Our "Signal Drift", before the tempo change | 1.8 |
 | Our "Lantern Waltz" | 2.0 |
 | Our "Signal Drift", after the tempo change | 2.9 |
+| Our "Lantern Waltz (Hard)", average | 2.9 |
 | Our "Signal Drift (Hard)", average | 3.0 |
 | Our "Signal Drift (Hard)", chorus | 4.1 |
 | The limit of this game for one line of notes (200 ms apart) | 5 |

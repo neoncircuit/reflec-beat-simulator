@@ -29,22 +29,20 @@ namespace ReflecBeatSimulator.Gameplay
         public static bool HasFailed { get; private set; }
 
         /// <summary>
-        /// The music that all "Signal Drift" charts share. It has its own folder, because the folder of a chart that
-        /// the player edited can have older music. If the music changes, give the file a new name.
-        /// </summary>
-        private const string SharedMusicFile = "signal-drift-music/signal-drift.wav";
-
-        /// <summary>
         /// Relative paths inside StreamingAssets/charts/ of every bundled chart file. The music comes before its
         /// chart. If an update stops between the two, the old chart is still there, and the next start does it again.
+        /// Music that charts share has its own folder, because the folder of a chart that the player edited can have
+        /// older music. If shared music changes, give the file a new name.
         /// </summary>
         public static IReadOnlyList<string> BundledFiles { get; } = new[]
         {
             "tutorial/tutorial.wav",
             "tutorial/tutorial.rbchart.json",
-            "lantern-waltz/lantern-waltz.wav",
+            "lantern-waltz-music/lantern-waltz.wav",
             "lantern-waltz/lantern-waltz.rbchart.json",
-            SharedMusicFile,
+            "lantern-waltz-easy/lantern-waltz-easy.rbchart.json",
+            "lantern-waltz-hard/lantern-waltz-hard.rbchart.json",
+            "signal-drift-music/signal-drift.wav",
             "signal-drift/signal-drift.rbchart.json",
             "signal-drift-easy/signal-drift-easy.rbchart.json",
             "signal-drift-hard/signal-drift-hard.rbchart.json"
@@ -53,6 +51,7 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>SHA-256 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>
         private static readonly HashSet<string> OldChartHashes = new HashSet<string>
         {
+            "a828e42449609af4e179cb2eaa2204c6a79cb76cd4bcf30377d701a6437900cc", // DevSkim: ignore DS173237 - not a secret: lantern-waltz, before the shared music
             "258637d011a412e73c990e5bfe37cceb0a09d737293dcbe9765d4834780a3f99", // DevSkim: ignore DS173237 - not a secret: signal-drift, before the shared music
             "04fa42492339040260bcd67d962386ef8bb84df7c0fdf144b0c5c3d9a66c0333", // DevSkim: ignore DS173237 - not a secret: signal-drift-easy, before the shared music
             "6591dd86d06c13b5e57c903e66ba617dc12d68839c4bba796922cdff93a5c77c", // DevSkim: ignore DS173237 - not a secret: signal-drift-hard, before the shared music
@@ -62,9 +61,10 @@ namespace ReflecBeatSimulator.Gameplay
             "58642976dce81c8e577cb666a526915dad4e9aad68feeb60772008ab8a142dbe" // DevSkim: ignore DS173237 - not a secret: tutorial, before the gold notes
         };
 
-        /// <summary>The music files that each "Signal Drift" chart had before the charts shared one file.</summary>
+        /// <summary>The music files that these charts had in their own folders before the charts shared one file.</summary>
         private static readonly string[] OldMusicFiles =
         {
+            "lantern-waltz/lantern-waltz.wav",
             "signal-drift/signal-drift.wav",
             "signal-drift-easy/signal-drift-easy.wav",
             "signal-drift-hard/signal-drift-hard.wav"
@@ -73,6 +73,7 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>SHA-256 of each version of the old music files.</summary>
         private static readonly HashSet<string> OldMusicHashes = new HashSet<string>
         {
+            "d0b2956c6106f45b08f3339f4ba6aa4dc18d4abfa9bcb0f8c606ee17a35f36d1", // DevSkim: ignore DS173237 - not a secret: lantern-waltz music
             "142038485fb396188c955ef3fe77d5675bbeda8aa8833b1afd56b669a678ae2b", // DevSkim: ignore DS173237 - not a secret: signal-drift music
             "bfebb075bf908e0ddf000d1c375ff6bf014f5453befdad1b30d0b02b0aac3e9a" // DevSkim: ignore DS173237 - not a secret: signal-drift music, before the phrases that repeat
         };

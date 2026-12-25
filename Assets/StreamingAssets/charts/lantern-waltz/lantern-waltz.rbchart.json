@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "meta": {"title": "Lantern Waltz", "artist": "Original", "charter": "simulator", "audioFile": "lantern-waltz.wav", "difficulty": "MEDIUM", "level": 4},
+  "meta": {"title": "Lantern Waltz", "artist": "Original", "charter": "simulator", "audioFile": "../lantern-waltz-music/lantern-waltz.wav", "difficulty": "MEDIUM", "level": 4},
   "timing": {"ppq": 480, "audioOffsetMs": 0, "bpmChanges": [{"tick": 0, "bpm": 132.0}]},
   "notes": [
     {"tick": 2880, "type": "tap", "x": 0.38},

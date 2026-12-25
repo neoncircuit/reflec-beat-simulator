@@ -280,20 +280,25 @@ EASY_CHORUS = "x.x.x... x.x..... x.x.x... x...x... "
 EASY_MASK = EASY_VERSE * 2 + EASY_BRIDGE * 2 + EASY_BREAK + EASY_CHORUS * 2 + "x......."
 
 
+def keep_notes(song: Song, mask: str) -> None:
+    """Remove the player notes that a mask does not keep. The mask has one line for each measure from measure 2."""
+    kept = [note for note in song.notes if note.get("rival")]
+    for i, line in enumerate(mask.split()):
+        for slot, char in enumerate(line):
+            tick = (2 + i) * song.beats * PPQ + slot * EIGHTH
+            at_tick = [note for note in song.notes if note["tick"] == tick and not note.get("rival")]
+            if char == "x" and at_tick:
+                kept.append(at_tick[0])  # Two notes together become one.
+    song.notes = kept
+
+
 def easy_demo() -> Song:
     """Make the easy chart of the duel demo: the same music and rival, with fewer player notes."""
     song = demo()
     song.title, song.folder, song.difficulty, song.level = "Signal Drift (Easy)", "signal-drift-easy", "EASY", 3
     song.rival = {"accuracy": 0.9, "rivalHp": 300, "playerHp": 550}
 
-    kept = [note for note in song.notes if note.get("rival")]
-    for i, line in enumerate(EASY_MASK.split()):
-        for slot, char in enumerate(line):
-            tick = (2 + i) * MEASURE + slot * EIGHTH
-            at_tick = [note for note in song.notes if note["tick"] == tick and not note.get("rival")]
-            if char == "x" and at_tick:
-                kept.append(at_tick[0])  # Two notes together become one.
-    song.notes = kept
+    keep_notes(song, EASY_MASK)
     return song
 
 
@@ -310,20 +315,25 @@ HARD_BEAT = (HARD_VERSE + "..4..... " + HARD_VERSE + "5.1..... " + HARD_BRIDGE +
 HARD_MIRROR = range(12, 16)
 
 
+def add_beat(song: Song, beat: str, mirror: range = range(0)) -> None:
+    """Add vertical notes for the other hand. The beat has one line for each measure from measure 2."""
+    for i, line in enumerate(beat.split()):
+        for slot, char in enumerate(line):
+            if char == ".":
+                continue
+            x = 0.14 + 0.12 * int(char)
+            # The music already has the sound, so this adds only the note.
+            song.notes.append({"tick": (2 + i) * song.beats * PPQ + slot * EIGHTH, "type": "vertical",
+                               "x": round(1.0 - x if i in mirror else x, 2)})
+
+
 def hard_demo() -> Song:
     """Make the hard chart of the duel demo: all the notes of the full chart, and the beat for the other hand."""
     song = demo()
     song.title, song.folder, song.difficulty, song.level = "Signal Drift (Hard)", "signal-drift-hard", "HARD", 7
     song.rival = {"accuracy": 0.9, "rivalHp": 740, "playerHp": 650}
 
-    for i, line in enumerate(HARD_BEAT.split()):
-        for slot, char in enumerate(line):
-            if char == ".":
-                continue
-            x = 0.14 + 0.12 * int(char)
-            # The music already has the sound, so this adds only the note.
-            song.notes.append({"tick": (2 + i) * MEASURE + slot * EIGHTH, "type": "vertical",
-                               "x": round(1.0 - x if i in HARD_MIRROR else x, 2)})
+    add_beat(song, HARD_BEAT, HARD_MIRROR)
     return song
 
 
@@ -375,7 +385,7 @@ def waltz() -> Song:
     """Make the solo song: a slow waltz for one player, with a rest after each phrase."""
     rows = [line.split() for line in WALTZ_PATTERN.split("\n") if line]
     song = Song("Lantern Waltz", "lantern-waltz", "MEDIUM", 4, [(0, 132.0)], 2 + len(rows) + 1,
-                scale=WALTZ_SCALE, beats=3)
+                music="../lantern-waltz-music/lantern-waltz.wav", scale=WALTZ_SCALE, beats=3)
     measure = 3 * PPQ
     for i in range(6):
         song.add(i * PPQ, tone(93 if i % 3 == 0 else 88, 0.06, 0.30, (1.0,), 40.0))
@@ -401,6 +411,42 @@ def waltz() -> Song:
                 place(song, tick, "tap", int(degrees[slot]) + 3, x=0.74)
             elif char != ".":
                 place(song, tick, DEMO_KINDS[char], int(degrees[slot]), 2 * PPQ if char == "l" else 0, gold=char == "T")
+    return song
+
+
+# The notes that the easy waltz keeps: at most beats 1 and 3, so that there is time
+# between the notes. The bridge keeps the circle and the first vertical note, and the
+# chorus has all three beats in two measures.
+WALTZ_EASY_VERSE = "x...x. x..... " * 4
+WALTZ_EASY_CHORUS = "x.x.x. x..... x...x. x..... x.x.x. x..... "
+WALTZ_EASY_MASK = (WALTZ_EASY_VERSE * 2 + "x.x... x.x... x.x... x..... " * 2 + WALTZ_EASY_CHORUS + "x..... x..... "
+                   + "x..... x..... x..... x...x. " + WALTZ_EASY_CHORUS + "x...x. x.....")
+
+
+def easy_waltz() -> Song:
+    """Make the easy chart of the waltz: the same music, with fewer notes."""
+    song = waltz()
+    song.title, song.folder, song.difficulty, song.level = "Lantern Waltz (Easy)", "lantern-waltz-easy", "EASY", 2
+    keep_notes(song, WALTZ_EASY_MASK)
+    return song
+
+
+# The notes that the hard waltz adds, as in HARD_BEAT. The left hand plays the bass
+# and the chords, as on a piano, and the right hand plays the melody. In the second half
+# of the bridge, the hands change. The last measure of a phrase stays a rest.
+WALTZ_HARD_VERSE = "0..... ..1.1. 1..... ..1.1. 0..... 1...1. "
+WALTZ_HARD_BRIDGE = "1..... 1..... 1..... ..5.5. 5..... 4..... 4..... ...... "
+WALTZ_HARD_CHORUS = "....1. 1..... 1...1. 1..... ....1. 1...1. "
+WALTZ_HARD_BREAK = "..2.2. ..3.3. ..6.6. 4..... "
+WALTZ_HARD_BEAT = (WALTZ_HARD_VERSE + "0..... ...... " + WALTZ_HARD_VERSE + "5..... ...... " + WALTZ_HARD_BRIDGE
+                   + WALTZ_HARD_CHORUS + "..1.1. ...... " + WALTZ_HARD_BREAK + WALTZ_HARD_CHORUS + "0..... ......")
+
+
+def hard_waltz() -> Song:
+    """Make the hard chart of the waltz: all the notes of the full chart, and the accompaniment for the other hand."""
+    song = waltz()
+    song.title, song.folder, song.difficulty, song.level = "Lantern Waltz (Hard)", "lantern-waltz-hard", "HARD", 6
+    add_beat(song, WALTZ_HARD_BEAT)
     return song
 
 
@@ -441,3 +487,5 @@ if __name__ == "__main__":
     write(easy_demo())
     write(hard_demo())
     write(waltz())
+    write(easy_waltz())
+    write(hard_waltz())
