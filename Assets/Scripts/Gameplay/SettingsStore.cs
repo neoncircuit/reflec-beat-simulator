@@ -19,6 +19,7 @@ namespace ReflecBeatSimulator.Gameplay
             // From before the Dim choice. It stays, so that an old file keeps its choice.
             [SerializeField] private bool hideRivalVisuals = false;
             [SerializeField] private int rivalView = (int)RivalView.Show;
+            [SerializeField] private bool straightNotes = false;
             [SerializeField] private bool autoplay = false;
             [SerializeField] private bool syncCheck = false;
 
@@ -43,6 +44,13 @@ namespace ReflecBeatSimulator.Gameplay
                     hideRivalVisuals = value == RivalView.Hide;
                     rivalView = (int)value;
                 }
+            }
+
+            /// <summary>True if notes go straight to the target, without angles and bounces.</summary>
+            public bool StraightNotes
+            {
+                get => straightNotes;
+                set => straightNotes = value;
             }
 
             public bool Autoplay
