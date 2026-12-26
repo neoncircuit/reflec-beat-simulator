@@ -202,7 +202,7 @@ namespace ReflecBeatSimulator.EditorTools
 
             const float columnWidth = 546f;
             GameObject settings = Shape(root, "PlaySettings", _assets.Rounded, TopRight, new Vector2(-96f, -200f), new Vector2(columnWidth, 736f), DefaultVisualTheme.Surface).gameObject;
-            Label(settings, "SettingsTitle", "Play settings", TopLeft, new Vector2(44f, -36f), new Vector2(400f, 50f), 36, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
+            Text settingsTitle = Label(settings, "SettingsTitle", "Play settings", TopLeft, new Vector2(44f, -36f), new Vector2(400f, 50f), 36, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
 
             GameObject speed = Row(settings, "NoteSpeed", "Note speed", 0);
             Button previous = TextButton(speed, "PrevButton", "<", TopRight, new Vector2(-196f, -12f), new Vector2(72f, 72f), accent: false);
@@ -212,7 +212,7 @@ namespace ReflecBeatSimulator.EditorTools
             Button rivalView = ChoiceRow(settings, "RivalView", "Rival notes", "Show", 2);
             Button notePaths = ChoiceRow(settings, "NotePaths", "Note paths", "Angled", 3);
             Toggle syncCheck = ToggleRow(settings, "SyncCheckToggle", "Sync check", 4);
-            Button calibrate = TextButton(settings, "CalibrateButton", "Calibrate timing", TopLeft, new Vector2(44f, -618f), new Vector2(columnWidth - 88f, 84f), accent: false);
+            Button calibrate = TextButton(root, "CalibrateButton", "Calibrate timing", TopRight, new Vector2(-140f, -818f), new Vector2(columnWidth - 88f, 84f), accent: false);
 
             Button play = TextButton(root, "PlayButton", "Play", BottomRight, new Vector2(-96f, 72f), new Vector2(columnWidth, 128f), accent: true);
             Text playLabel = play.GetComponentInChildren<Text>();
@@ -226,6 +226,10 @@ namespace ReflecBeatSimulator.EditorTools
                 ("_syncCheckToggle", syncCheck), ("_rivalViewButton", rivalView), ("_rivalViewLabel", rivalView.transform.Find("Value").GetComponent<Text>()),
                 ("_notePathsButton", notePaths), ("_notePathsLabel", notePaths.transform.Find("Value").GetComponent<Text>()), ("_calibrateButton", calibrate), ("_playButton", play), ("_playLabel", playLabel),
                 ("_approachTimeLabel", speedValue), ("_approachTimePrevButton", previous), ("_approachTimeNextButton", next));
+
+            var layout = root.AddComponent<ChartSelectLayout>();
+            Wire(layout, ("_settings", settings.transform), ("_settingsTitle", settingsTitle.rectTransform), ("_calibrateButton", calibrate.transform), ("_playButton", play.transform));
+            WireList(layout, "_rows", speed.transform, autoplay.transform, rivalView.transform, notePaths.transform, syncCheck.transform);
             return ui;
         }
 
@@ -445,6 +449,19 @@ namespace ReflecBeatSimulator.EditorTools
             rect.anchoredPosition = position;
             rect.sizeDelta = size;
             return go;
+        }
+
+        private static void WireList(Object target, string field, params Object[] values)
+        {
+            using (var so = new SerializedObject(target))
+            {
+                SerializedProperty list = so.FindProperty(field);
+                list.arraySize = values.Length;
+                for (int i = 0; i < values.Length; i++)
+                    list.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         private static void Wire(Object target, params (string field, Object value)[] references)

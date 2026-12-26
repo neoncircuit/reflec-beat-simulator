@@ -99,3 +99,10 @@ the side, and circle notes are green with a red or blue triangle.
 
 - A person must try to read the angles and the bounces, at each note speed.
 - The frame rate on a tablet is not known. Each note draws 9 more sprites.
+
+## Phone layout of the song menu
+
+On a phone in landscape, the Play button covered some of the play settings. On 2026-12-26 the
+owner approved a second layout for short screens, and recommended landscape for phones. The
+tablet layout stays the same. The other screens fit on a phone. On a phone of 6.5 inches the
+playfield is 68 mm wide, and a green circle is 8 mm. This was not tried on a real phone.
