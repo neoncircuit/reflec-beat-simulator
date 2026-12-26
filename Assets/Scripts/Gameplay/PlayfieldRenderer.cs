@@ -27,6 +27,12 @@ namespace ReflecBeatSimulator.Gameplay
         [SerializeField] private float _rivalCircleY = 3.1f;
         [SerializeField] private float _rivalCircleRadius = 0.42f;
 
+        [Header("Tablet: a narrow playfield, so that the notes have a longer way to go")]
+        [SerializeField] private float _tabletWidth = 7f;
+        [SerializeField] private float _tabletNoteWorldWidth = 0.6f;
+        [SerializeField] private float _tabletTopCircleRadius = 0.45f;
+        [SerializeField] private float _tabletRivalCircleRadius = 0.33f;
+
         [Header("Visuals")]
         [SerializeField] private float _lineWidth = 0.07f;
         [SerializeField] private float _frameWidth = 0.05f;
@@ -47,8 +53,12 @@ namespace ReflecBeatSimulator.Gameplay
         public const float DimOpacity = 0.3f;
         /// <summary>Opacity of the notes, the line, and the circles of the rival.</summary>
         public float RivalOpacity { get; private set; } = 1f;
+        /// <summary>World width of a note on the line.</summary>
         public float NoteWorldWidth => _noteWorldWidth;
+        /// <summary>World distance between the two walls.</summary>
         public float Width => _width;
+        /// <summary>World radius of a player circle.</summary>
+        public float TopCircleRadius => _topCircleRadius;
 
         private readonly List<LineRenderer> _topCircleRenderers = new List<LineRenderer>();
         private readonly Dictionary<LineRenderer, Coroutine> _activeFlashes = new Dictionary<LineRenderer, Coroutine>();
@@ -62,8 +72,34 @@ namespace ReflecBeatSimulator.Gameplay
 
         private float PlayerSpawnY => HasRivalSide ? _rivalLineY : _spawnY;
 
+        /// <summary>
+        /// A screen with a larger ratio of width to height than this is a phone. The song menu has the same limit:
+        /// its canvas is 1920 units wide.
+        /// </summary>
+        public const float MaxTabletAspect = 1920f / ChartSelectLayout.MinTabletHeight;
+
+        /// <summary>
+        /// Makes the playfield narrow and the notes smaller on a tablet. A phone keeps the wide playfield, because
+        /// small notes are hard to touch there. Call this before the lines and the notes are made.
+        /// </summary>
+        /// <param name="screenWidth">Width of the screen in pixels.</param>
+        /// <param name="screenHeight">Height of the screen in pixels.</param>
+        public void UseSizeForScreen(int screenWidth, int screenHeight)
+        {
+            // The game is always in landscape, but a device can report the sides before it turns the screen.
+            float aspect = Mathf.Max(screenWidth, screenHeight) / (float)Mathf.Max(1, Mathf.Min(screenWidth, screenHeight));
+            if (aspect > MaxTabletAspect)
+                return;
+
+            _width = _tabletWidth;
+            _noteWorldWidth = _tabletNoteWorldWidth;
+            _topCircleRadius = _tabletTopCircleRadius;
+            _rivalCircleRadius = _tabletRivalCircleRadius;
+        }
+
         private void Awake()
         {
+            UseSizeForScreen(Screen.width, Screen.height);
             CreateBackground();
             CreateFrame();
             CreateJudgmentLine();

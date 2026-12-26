@@ -174,6 +174,34 @@ namespace ReflecBeatSimulator.Tests
             Object.DestroyImmediate(playfield.gameObject);
         }
 
+        /// <summary>A tablet gets the narrow playfield, and a phone keeps the large notes.</summary>
+        [TestCase(2048, 1536, 7f, 0.6f, TestName = "PlayfieldSize_Tablet4To3")]
+        [TestCase(1280, 800, 7f, 0.6f, TestName = "PlayfieldSize_Tablet16To10")]
+        [TestCase(800, 1280, 7f, 0.6f, TestName = "PlayfieldSize_TabletBeforeItTurns")]
+        [TestCase(1920, 1080, 10f, 0.75f, TestName = "PlayfieldSize_Phone16To9")]
+        [TestCase(2400, 1080, 10f, 0.75f, TestName = "PlayfieldSize_Phone20To9")]
+        public void TheScreenShapeGivesThePlayfieldSize(int screenWidth, int screenHeight, float width, float noteWidth)
+        {
+            var go = new GameObject("Playfield");
+            try
+            {
+                var playfield = go.AddComponent<PlayfieldRenderer>();
+                playfield.UseSizeForScreen(screenWidth, screenHeight);
+
+                Assert.That(playfield.Width, Is.EqualTo(width));
+                Assert.That(playfield.NoteWorldWidth, Is.EqualTo(noteWidth));
+                // The walls, the circles, and the notes stay on the screen, which is 10 units high.
+                Assert.That(playfield.Width, Is.LessThan(10f * Mathf.Max(screenWidth, screenHeight) / Mathf.Min(screenWidth, screenHeight)));
+                Assert.That(playfield.TopCircleRadius * 2f, Is.LessThan(playfield.Width / 3f), "The circles stay apart.");
+                // A touch must hit all of the note that the player sees.
+                Assert.That(Constants.TapHitHalfWidth * playfield.Width, Is.GreaterThanOrEqualTo(playfield.NoteWorldWidth * 0.5f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
         private static PlayfieldRenderer CreatePlayfield(float width, float judgmentLineY, float spawnY = 5f,
             float topJudgmentLineY = -2.5f, float topSpawnY = 5f)
         {
@@ -181,6 +209,8 @@ namespace ReflecBeatSimulator.Tests
             var playfield = go.AddComponent<PlayfieldRenderer>();
 
             SetPrivateField(playfield, "_width", width);
+            // Awake uses this one if the window of the test has the shape of a tablet.
+            SetPrivateField(playfield, "_tabletWidth", width);
             SetPrivateField(playfield, "_judgmentLineY", judgmentLineY);
             SetPrivateField(playfield, "_spawnY", spawnY);
             SetPrivateField(playfield, "_topJudgmentLineY", topJudgmentLineY);

@@ -113,3 +113,13 @@ On 2026-12-26 the owner selected version B (Beam) from a mock-up: a flash, a bea
 and short rays. JUST is the largest, then GREAT, then GOOD. A miss keeps the small ring, and
 rival hits do not change, because the owner said that the rival can distract. The frame rate on
 a device is not known.
+
+## Size of the playfield
+
+- On 2026-12-26 the owner said that the gameplay looks zoomed in. The playfield was wide and
+  short: the distance between the two lines was 0.77 of its width.
+- The owner selected version B from a mock-up. On a tablet, the distance is now 1.1 of the width.
+  The notes are 20% smaller, and the player circles are 25% smaller.
+- A phone keeps the old size, because the notes are only about 5 mm there.
+- The shape of the screen selects the size, so a 16:9 window in the Editor shows the phone size.
+- Nobody has touched the smaller notes on a device yet.

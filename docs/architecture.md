@@ -167,6 +167,8 @@ A flash, a beam, and rays where the player hits a note. The size and the color s
 
 Defines the playfield geometry: spawn position for a given normalized X, judgment-line position, and the three top-note zones. If the song has rival notes and **Rival notes** is not **Hide**, `ShowRivalSide()` adds the red line and circles of the rival. Player notes then start at that line, and it flashes when the rival hits a note.
 
+On a tablet, the playfield is 7 units wide, and the notes and the circles are smaller. The notes thus have a longer way to go for the width of the playfield. On a phone, the playfield stays 10 units wide, because small notes are hard to touch. `UseSizeForScreen()` selects the size from the shape of the screen, with the same limit as `ChartSelectLayout`. The touch area of a note is a fraction of the width, so it changes with the playfield.
+
 ### `TouchInput.cs`
 
 Captures touch (Enhanced Touch Support) and mouse input, normalizes screen X to `[0, 1]`, and records DSP time for each touch begin/end. Emits `TouchData` events.
