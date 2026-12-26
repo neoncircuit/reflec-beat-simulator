@@ -238,7 +238,10 @@ namespace ReflecBeatSimulator.Gameplay
             }
 
             if (_playfield != null)
+            {
                 _playfield.UpdateWallSparks(songTime);
+                _playfield.UpdateHitBursts(songTime);
+            }
 
             if (!_isDuel)
                 RemoveRivalNotesAtTheirTarget(songTime);
@@ -536,7 +539,7 @@ namespace ReflecBeatSimulator.Gameplay
                     judgmentWorldPos = pos;
 
                     _playfield.FlashTopCircle(note.Zone, grade);
-                    _hitFeedback?.Play(_playfield.GetTopWorldPosition(note.Zone), ColorForGrade(grade));
+                    PlayHitEffect(_playfield.GetTopWorldPosition(note.Zone), grade);
                 }
                 else
                 {
@@ -548,7 +551,7 @@ namespace ReflecBeatSimulator.Gameplay
                     _playfield.FlashJudgmentLine(grade);
                     Vector3 feedbackPos = _playfield.GetWorldPosition(visualX);
                     feedbackPos.z = -0.1f;
-                    _hitFeedback?.Play(feedbackPos, ColorForGrade(grade));
+                    PlayHitEffect(feedbackPos, grade);
                 }
             }
 
@@ -564,6 +567,15 @@ namespace ReflecBeatSimulator.Gameplay
                     break;
                 }
             }
+        }
+
+        /// <summary>A miss shows only a small ring, so that it does not look like a reward.</summary>
+        private void PlayHitEffect(Vector3 position, Judgment grade)
+        {
+            if (grade != Judgment.Miss)
+                _playfield.PlayHitBurst(position, ColorForGrade(grade), grade);
+            else if (_hitFeedback != null)
+                _hitFeedback.Play(position, ColorForGrade(grade));
         }
 
         private void ForceLongNoteMiss(Note note)
@@ -749,7 +761,10 @@ namespace ReflecBeatSimulator.Gameplay
             if (_reflectShot != null)
                 _reflectShot.Stop();
             if (_playfield != null)
+            {
                 _playfield.StopWallSparks();
+                _playfield.StopHitBursts();
+            }
         }
 
         private void UpdateReflectShot(double songTime)

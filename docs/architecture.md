@@ -159,6 +159,10 @@ The gold puck that goes from the last player hit to the rival's line when the pl
 
 A short spark on the side wall at the place where a note or a Just Reflect shot hits it. The trails are short, so the spark shows the bounce. `PlayfieldRenderer` owns the sparks, and the song time moves them. They are visual only.
 
+### `HitBurst.cs`
+
+A flash, a beam, and rays where the player hits a note. The size and the color show the grade. The beam goes up, so that the player can see it above the finger, and it is behind the notes. It makes its two sprites in code. The song time moves the bursts, so they stop during a pause. A miss shows the ring of `HitFeedbackEffect` instead. Rival hits have no burst.
+
 ### `PlayfieldRenderer.cs`
 
 Defines the playfield geometry: spawn position for a given normalized X, judgment-line position, and the three top-note zones. If the song has rival notes and **Rival notes** is not **Hide**, `ShowRivalSide()` adds the red line and circles of the rival. Player notes then start at that line, and it flashes when the rival hits a note.

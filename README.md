@@ -146,7 +146,7 @@ The center of a note and its trail show the owner: blue is you, and red is the r
 
 **Grades:** JUST is within 33 ms of the correct time, GREAT is within 66 ms, and GOOD
 is within 100 ms. A note that you do not hit in
-that time is a MISS.
+that time is a MISS. Each hit makes a burst of light. A better grade makes a larger burst.
 
 **Duel:** a chart with rival notes is a duel. The CPU plays the notes that move
 away from you, and each of its hits takes some of your HP. Your own hits fill the

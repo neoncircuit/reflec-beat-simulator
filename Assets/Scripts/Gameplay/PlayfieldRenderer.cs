@@ -57,6 +57,7 @@ namespace ReflecBeatSimulator.Gameplay
         private readonly List<LineRenderer> _rivalCircleRenderers = new List<LineRenderer>();
         private LineRenderer _rivalLineRenderer;
         private WallSparks _wallSparks;
+        private HitBurst _hitBurst;
         private LineRenderer _rivalGlowRenderer;
 
         private float PlayerSpawnY => HasRivalSide ? _rivalLineY : _spawnY;
@@ -132,6 +133,33 @@ namespace ReflecBeatSimulator.Gameplay
             Vector3 position = GetWorldPosition(rightWall ? 1f : 0f);
             position.y = worldY;
             _wallSparks.Play(position, rightWall, color, songTime);
+        }
+
+        /// <summary>Shows a burst of light at the place of a hit. A miss has no burst.</summary>
+        /// <param name="position">World position of the hit.</param>
+        /// <param name="color">Color of the burst.</param>
+        /// <param name="grade">Grade of the hit. A better grade makes a larger burst.</param>
+        public void PlayHitBurst(Vector3 position, Color color, Judgment grade)
+        {
+            if (_hitBurst == null)
+                _hitBurst = HitBurst.Create(transform);
+
+            _hitBurst.Play(position, color, grade);
+        }
+
+        /// <summary>Moves the hit bursts. Call it one time in each frame, after the judgments.</summary>
+        /// <param name="songTime">Song time now, in seconds.</param>
+        public void UpdateHitBursts(double songTime)
+        {
+            if (_hitBurst != null)
+                _hitBurst.UpdateBursts(songTime);
+        }
+
+        /// <summary>Removes the hit bursts.</summary>
+        public void StopHitBursts()
+        {
+            if (_hitBurst != null)
+                _hitBurst.Stop();
         }
 
         /// <summary>Moves the sparks on the side walls. Call it one time in each frame.</summary>
