@@ -181,7 +181,7 @@ Static container used to pass the selected chart, audio clip, and autoplay flag 
 
 ### `ContentBootstrapper.cs`
 
-Runs on first launch (or when its version marker is stale, a file is missing, or a bundled chart is an old version that nobody edited) and copies the bundled charts and their music from `StreamingAssets/charts/` into `Application.persistentDataPath/charts/`. An old chart is replaced together with its music, and the music is copied first. If a copy fails, it stops, and the next start tries again. The charts of a song share the music in `signal-drift-music/` or `lantern-waltz-music/`. After an update, the old copies of that music are deleted if no chart uses them and the player did not change them. The "M2 Demo" song is not bundled now: its installed folder is deleted, but only if the player did not change or add a file in it. Uses `UnityWebRequest` on Android.
+Runs on first launch (or when its version marker is stale, a file is missing, or a bundled chart is an old version that nobody edited) and copies the bundled charts and their music from `StreamingAssets/charts/` into `Application.persistentDataPath/charts/`. An old chart is replaced together with its music, and the music is copied first. If a copy fails, it stops, and the next start tries again. The charts of a song share the music in `signal-drift-music/`, `lantern-waltz-music/`, or `night-relay-music/`. After an update, the old copies of that music are deleted if no chart uses them and the player did not change them. The "M2 Demo" song is not bundled now: its installed folder is deleted, but only if the player did not change or add a file in it. Uses `UnityWebRequest` on Android.
 
 ### `ChartRepository.cs`
 

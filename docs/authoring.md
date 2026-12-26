@@ -41,8 +41,8 @@ charts/my-song-hard/my-song-hard.rbchart.json
 ```
 
 In both charts, `audioFile` is `"../my-song-music/my-song.ogg"`. Use `/`, not `\`. The
-charts of "Signal Drift" and "Lantern Waltz" do this. The music must be in the `charts` folder. When
-you give the charts to another person, include the music folder.
+charts of "Signal Drift", "Lantern Waltz", and "Night Relay" do this. The music must be in the
+`charts` folder. When you give the charts to another person, include the music folder.
 
 ### What about official Reflec Beat charts?
 

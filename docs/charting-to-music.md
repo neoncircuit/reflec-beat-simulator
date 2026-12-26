@@ -83,8 +83,10 @@ Count the player notes and divide by the seconds from the first to the last note
 | Our "Signal Drift", after the tempo change | 2.9 |
 | Our "Lantern Waltz (Hard)", average | 2.9 |
 | Our "Signal Drift (Hard)", average | 3.0 |
+| Our "Night Relay (Hard)", average | 3.6 |
 | Our "Signal Drift (Hard)", chorus | 4.1 |
 | The limit of this game for one line of notes (200 ms apart) | 5 |
+| Our "Night Relay (Hard)", last 4 measures | 5.1 |
 | The hardest dance game charts, on average (same paper) | More than 7 |
 
 A dance game uses the feet, so these are not equal levels. Use them only to compare.
@@ -170,6 +172,34 @@ change, so each new note must be on a sound that is already there:
    the screen at that moment. Two fingers must be sufficient at all times.
 
 A person has not played it yet. The level (7) is thus only an estimate.
+
+## The shape of a first hard chart
+
+Two hard charts with the same average can feel different. A player who comes from a medium
+chart needs time to start, and a rest before the most difficult part. Use this shape:
+
+1. **Start easy.** The first phrase has the same notes as the medium chart.
+2. **Go up in steps.** The verse is busier than the intro, and the chorus is busier than the verse.
+3. **Give a real rest** before the last part. Use about half of the notes of the chorus. Long
+   notes are good here: one hand holds, and the other hand has a few easy notes.
+4. **Have one peak, and keep it short.** Less than 10 seconds is enough.
+5. **Get most of the difficulty from two hands together**, not from fast notes for one hand. Two
+   notes at the same tick are easier to read than two notes that are very near in time.
+
+"Night Relay (Hard)" uses this shape. It keeps all 134 notes of the medium chart, and adds 68:
+
+| Section | Notes in each second, medium | Notes in each second, hard |
+| --- | --- | --- |
+| Intro | 1.4 | 1.4 |
+| Verse | 2.1 | 3.2 |
+| First rise | 2.8 | 4.2 |
+| Chorus | 2.7 | 4.0 |
+| Break (the rest) | 0.9 | 1.9 |
+| Second rise | 2.8 | 4.2 |
+| Last chorus, first half | 2.8 | 4.2 |
+| Last chorus, second half (the peak, 6 seconds) | 3.0 | 5.1 |
+
+A person has not played it yet. The shape is thus advice, and the level (8) is an estimate.
 
 ## Checklist
 

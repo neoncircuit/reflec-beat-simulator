@@ -50,7 +50,7 @@
   measure has a circle and then two vertical notes, as the step of a waltz. The owner
   merged it on 2026-12-25, and then asked for an easy and a hard version.
 - The hard waltz adds the accompaniment for the left hand, as on a piano. The levels of
-  the bundled charts are 1 to 7.
+  the bundled charts are 1 to 8.
 - "Night Relay" is the third song: 170 BPM, E minor, and a duel. The owner selected it
   from two samples on 2026-12-26, listened to the full song, and then asked for the chart.
   `scripts/night_relay_music.py` makes the music. The other script makes the chart from
@@ -61,3 +61,8 @@
 - The rival has 30 notes, all in the rests of the melody. They are on the arpeggio, so the
   music has no extra sounds for them. HP is 620 (player) and 690 (rival). In a simulation,
   GREAT on each note wins with Just Reflect, and GOOD does not.
+- "Night Relay (Hard)" adds 68 `vertical` notes, all on a beat, to the 134 notes of the medium
+  chart. The owner asked for it on 2026-12-26, with a shape that helps a player to start with
+  hard charts: an easy start, a rest, and one short peak. HP is 650 (player) and 960 (rival).
+  In the break, some added notes are at the same time as a rival note.
+- The two charts share `night-relay-music/`. The music did not change.
