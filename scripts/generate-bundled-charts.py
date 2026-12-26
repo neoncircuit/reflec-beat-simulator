@@ -522,7 +522,8 @@ def night_relay() -> Song:
                + RELAY_CHORUS + RELAY_FINAL_END)
     rows = [line.split() for line in pattern.split("\n") if line]
     song = Song("Night Relay", "night-relay", "MEDIUM", 5, [(0, night_relay_music.BPM)], 2 + len(rows),
-                rival={"accuracy": 0.9, "rivalHp": 690, "playerHp": 620}, samples=night_relay_music.render())
+                rival={"accuracy": 0.9, "rivalHp": 690, "playerHp": 620},
+                music="../night-relay-music/night-relay.wav", samples=night_relay_music.render())
     ending: night_relay_music.Row = [88] + [None] * 7
     for i, ((player, rival, rival_positions), melody) in enumerate(zip(rows, [*night_relay_music.MELODY, ending], strict=True)):
         for slot in range(8):
@@ -562,6 +563,27 @@ def add_relay_note(song: Song, tick: int, char: str, melody: night_relay_music.R
     if char == "T":
         note["gold"] = True
     song.notes.append(note)
+
+
+# The notes that the hard chart adds, as in HARD_BEAT. The number of notes in each second makes
+# a curve: the intro is easy, the first chorus is busy, the break is a rest with only a few
+# notes for the free hand, and only the last four measures are the most difficult part.
+RELAY_HARD_VERSE = "..5...5. 5....... ..1...1. 5....... ..5...5. 1....... 1...1... ..5..... "
+RELAY_HARD_RISE = "..5...5. ..6...6. ..4...4. ..5.1... "
+RELAY_HARD_CHORUS = "......1. ..5...5. ......5. ..5.5.6. ......1. ..1...1. ..4...2. ..1...1. "
+RELAY_HARD_BREAK = "....1... ....1... ..5...1. ....1.1. "
+RELAY_HARD_FINAL = "......1. ..5.5.5. ......5. ..5.5.6. ..1.1.1. ..1.1.1. ..5.5.2. 1.1.1... "
+RELAY_HARD_BEAT = ("........ " * 4 + RELAY_HARD_VERSE + RELAY_HARD_RISE + RELAY_HARD_CHORUS + RELAY_HARD_BREAK
+                   + RELAY_HARD_RISE + RELAY_HARD_FINAL + "........")
+
+
+def hard_night_relay() -> Song:
+    """Make the hard chart of Night Relay: all the notes of the medium chart, and the beat for the other hand."""
+    song = night_relay()
+    song.title, song.folder, song.difficulty, song.level = "Night Relay (Hard)", "night-relay-hard", "HARD", 8
+    song.rival = {"accuracy": 0.9, "rivalHp": 960, "playerHp": 650}
+    add_beat(song, RELAY_HARD_BEAT, RELAY_MIRROR)
+    return song
 
 
 def write(song: Song) -> None:
@@ -607,3 +629,4 @@ if __name__ == "__main__":
     write(easy_waltz())
     write(hard_waltz())
     write(night_relay())
+    write(hard_night_relay())

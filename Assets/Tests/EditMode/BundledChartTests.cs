@@ -21,6 +21,8 @@ namespace ReflecBeatSimulator.Tests.EditMode
 
         private const string SharedWaltz = "../lantern-waltz-music/lantern-waltz.wav";
 
+        private const string SharedRelay = "../night-relay-music/night-relay.wav";
+
         private static string OldSignalDrift =>
             Path.Combine(Application.dataPath, "Tests/EditMode/Fixtures/signal-drift-before-phrases.json");
 
@@ -49,7 +51,8 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift", SharedMusic)]
         [TestCase("signal-drift-easy", SharedMusic)]
         [TestCase("signal-drift-hard", SharedMusic)]
-        [TestCase("night-relay", "night-relay.wav")]
+        [TestCase("night-relay", SharedRelay)]
+        [TestCase("night-relay-hard", SharedRelay)]
         public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
         {
             Chart chart = Load(name);
@@ -336,6 +339,23 @@ namespace ReflecBeatSimulator.Tests.EditMode
             }
         }
 
+        /// <summary>The hard chart starts easy, has a rest before the last part, and has one short peak at the end.</summary>
+        [Test]
+        public void HardNightRelayHasARestAndAShortPeak()
+        {
+            const int measure = 4 * Constants.Ppq;
+            Note[] player = Load("night-relay-hard").Notes.Where(n => !n.IsRival).ToArray();
+            double Rate(int start, int measures) => player.Count(n => n.Tick >= start * measure && n.Tick < (start + measures) * measure)
+                / (measures * 4 * 60.0 / 170.0);
+
+            double intro = Rate(2, 4), chorus = Rate(18, 8), rest = Rate(26, 4), peak = Rate(38, 4);
+            Assert.That(intro, Is.LessThan(2.0));
+            Assert.That(rest, Is.LessThan(0.5 * chorus));
+            Assert.That(peak, Is.GreaterThan(chorus).And.LessThan(5.5));
+            for (int start = 2; start < 38; start += 4)
+                Assert.That(Rate(start, 4), Is.LessThan(peak), $"measure {start}");
+        }
+
         /// <summary>The rival answers in the rests, so no rival note is at the same time as a player note.</summary>
         [Test]
         public void NightRelayTakesTurns()
@@ -418,6 +438,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift", "signal-drift-hard")]
         [TestCase("lantern-waltz-easy", "lantern-waltz")]
         [TestCase("lantern-waltz", "lantern-waltz-hard")]
+        [TestCase("night-relay", "night-relay-hard")]
         public void AHarderVersionOnlyAddsPlayerNotes(string easier, string harder)
         {
             Chart few = Load(easier);
@@ -431,6 +452,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         /// <summary>The hard chart adds the beat for the other hand, so it must be possible with two hands.</summary>
         [TestCase("signal-drift")]
         [TestCase("lantern-waltz")]
+        [TestCase("night-relay")]
         public void AHardVersionNeedsTwoHandsAtMost(string name)
         {
             string[] full = Load(name).Notes.Select(Key).ToArray();
@@ -486,6 +508,11 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("night-relay", Judgment.Good, true, DuelOutcome.Lose)]
         [TestCase("night-relay", Judgment.Great, false, DuelOutcome.Lose)]
         [TestCase("night-relay", Judgment.Miss, true, DuelOutcome.Lose)]
+        [TestCase("night-relay-hard", Judgment.Just, true, DuelOutcome.Win)]
+        [TestCase("night-relay-hard", Judgment.Great, true, DuelOutcome.Win)]
+        [TestCase("night-relay-hard", Judgment.Good, true, DuelOutcome.Lose)]
+        [TestCase("night-relay-hard", Judgment.Great, false, DuelOutcome.Lose)]
+        [TestCase("night-relay-hard", Judgment.Miss, true, DuelOutcome.Lose)]
         public void DuelIsBalanced(string name, Judgment grade, bool useReflect, DuelOutcome expected)
         {
             Chart chart = Load(name);
