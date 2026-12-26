@@ -66,3 +66,7 @@
   hard charts: an easy start, a rest, and one short peak. HP is 650 (player) and 960 (rival).
   In the break, some added notes are at the same time as a rival note.
 - The two charts share `night-relay-music/`. The music did not change.
+- "Night Relay (Easy)" keeps 75 of the 134 player notes, and all 30 rival notes. The owner asked
+  for it on 2026-12-26. There is one beat or more between two notes, but a beat is only 353 ms at
+  170 BPM, so most measures have two notes. HP is 580 (player) and 390 (rival). In a simulation,
+  GOOD on each note wins with Just Reflect. The level (3) is an estimate.

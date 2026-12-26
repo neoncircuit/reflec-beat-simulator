@@ -565,6 +565,26 @@ def add_relay_note(song: Song, tick: int, char: str, melody: night_relay_music.R
     song.notes.append(note)
 
 
+# The notes that the easy chart keeps, as in EASY_MASK. Most measures have beats 1 and 3. There is
+# always one beat or more between two notes, which is 353 ms at this tempo.
+RELAY_EASY_INTRO = "x....... x...x... x.....x. ........ "
+RELAY_EASY_VERSE = "x...x... ....x... " * 3 + "x...x... x...x... "
+RELAY_EASY_RISE = "x...x... x...x... x...x... x...x.x. "
+RELAY_EASY_CHORUS = "x.....x. x...x... " * 3
+RELAY_EASY_MASK = (RELAY_EASY_INTRO + RELAY_EASY_VERSE + RELAY_EASY_RISE + RELAY_EASY_CHORUS + "x...x... x.....x. "
+                   + "x....... x....... x...x... x....... " + RELAY_EASY_RISE + RELAY_EASY_CHORUS
+                   + "x...x... x...x.x. x.......")
+
+
+def easy_night_relay() -> Song:
+    """Make the easy chart of Night Relay: the same music and rival, with fewer player notes."""
+    song = night_relay()
+    song.title, song.folder, song.difficulty, song.level = "Night Relay (Easy)", "night-relay-easy", "EASY", 3
+    song.rival = {"accuracy": 0.9, "rivalHp": 390, "playerHp": 580}
+    keep_notes(song, RELAY_EASY_MASK)
+    return song
+
+
 # The notes that the hard chart adds, as in HARD_BEAT. The number of notes in each second makes
 # a curve: the intro is easy, the first chorus is busy, the break is a rest with only a few
 # notes for the free hand, and only the last four measures are the most difficult part.
@@ -629,4 +649,5 @@ if __name__ == "__main__":
     write(easy_waltz())
     write(hard_waltz())
     write(night_relay())
+    write(easy_night_relay())
     write(hard_night_relay())
