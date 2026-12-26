@@ -62,6 +62,12 @@ between quick taps to a spot near it.
 - Taps on the same spot are rare in our songs, so links for only those were not useful.
 - The game finds the links. The chart format did not change.
 
+## Straight notes
+
+On 2026-12-26 the owner asked for a setting to learn a song without angles: **Note paths**,
+**Angled** (default) or **Straight**. In a duel, a rival note can be in the same column as a
+player note. The player can use **Dim** or **Hide** for this.
+
 ## Just Reflect shot
 
 On 2026-12-25 the owner selected mock-up A: a gold puck that bounces off one wall.

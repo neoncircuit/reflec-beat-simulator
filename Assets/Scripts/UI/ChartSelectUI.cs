@@ -18,6 +18,8 @@ namespace ReflecBeatSimulator.UI
         [SerializeField] private Toggle _syncCheckToggle;
         [SerializeField] private Button _rivalViewButton;
         [SerializeField] private Text _rivalViewLabel;
+        [SerializeField] private Button _notePathsButton;
+        [SerializeField] private Text _notePathsLabel;
         [SerializeField] private Button _calibrateButton;
         [SerializeField] private Button _playButton;
         [SerializeField] private Text _playLabel;
@@ -41,6 +43,9 @@ namespace ReflecBeatSimulator.UI
         public bool SyncCheck => _syncCheckToggle != null && _syncCheckToggle.isOn;
         /// <summary>The selected look of the rival.</summary>
         public RivalView RivalView { get; private set; }
+
+        /// <summary>True if the player selected straight note paths.</summary>
+        public bool StraightNotes { get; private set; }
 
         public double ApproachTime
         {
@@ -75,6 +80,9 @@ namespace ReflecBeatSimulator.UI
             if (_rivalViewButton != null)
                 _rivalViewButton.onClick.AddListener(NextRivalView);
 
+            if (_notePathsButton != null)
+                _notePathsButton.onClick.AddListener(NextNotePaths);
+
             if (_approachTimePrevButton != null)
                 _approachTimePrevButton.onClick.AddListener(() => CycleApproachTime(-1));
 
@@ -95,6 +103,9 @@ namespace ReflecBeatSimulator.UI
             if (_rivalViewButton != null)
                 _rivalViewButton.onClick.RemoveAllListeners();
 
+            if (_notePathsButton != null)
+                _notePathsButton.onClick.RemoveAllListeners();
+
             if (_approachTimePrevButton != null)
                 _approachTimePrevButton.onClick.RemoveAllListeners();
 
@@ -114,6 +125,7 @@ namespace ReflecBeatSimulator.UI
                 _syncCheckToggle.isOn = settings.SyncCheck;
 
             SetRivalView(settings.RivalView);
+            SetStraightNotes(settings.StraightNotes);
 
             SetApproachTimeIndexFromValue(settings.ApproachTimeSec);
         }
@@ -124,14 +136,31 @@ namespace ReflecBeatSimulator.UI
             SetRivalView((RivalView)(((int)RivalView + 1) % 3));
         }
 
+        /// <summary>Changes the note paths from Angled to Straight, or back.</summary>
+        public void NextNotePaths()
+        {
+            SetStraightNotes(!StraightNotes);
+        }
+
         private void SetRivalView(RivalView view)
         {
             RivalView = view;
-            if (_rivalViewLabel == null)
+            ShowChoice(_rivalViewLabel, view.ToString(), view == RivalView.Show);
+        }
+
+        private void SetStraightNotes(bool straight)
+        {
+            StraightNotes = straight;
+            ShowChoice(_notePathsLabel, straight ? "Straight" : "Angled", !straight);
+        }
+
+        private static void ShowChoice(Text label, string choice, bool isDefault)
+        {
+            if (label == null)
                 return;
 
-            _rivalViewLabel.text = view.ToString();
-            _rivalViewLabel.color = view == RivalView.Show ? DefaultVisualTheme.TextPrimary : DefaultVisualTheme.Accent;
+            label.text = choice;
+            label.color = isDefault ? DefaultVisualTheme.TextPrimary : DefaultVisualTheme.Accent;
         }
 
         private void CycleApproachTime(int delta)

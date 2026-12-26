@@ -161,6 +161,9 @@ a pause can still set a high score.
 - **Sync check:** autoplay, and a line about the timing on the results panel.
 - **Rival notes:** **Show**, **Dim**, or **Hide**. **Dim** makes the notes, the line, and the
   circles of the rival weaker. **Hide** does not show them. The duel is the same.
+- **Note paths:** **Angled** or **Straight**. **Straight** makes each note go directly to
+  its target, without angles and bounces. Use it to learn a song. The timing and the
+  score are the same.
 - **Note speed:** the time that a note takes to reach the line. A smaller value is
   faster.
 

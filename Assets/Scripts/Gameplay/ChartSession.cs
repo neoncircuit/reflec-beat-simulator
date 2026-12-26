@@ -18,6 +18,9 @@ namespace ReflecBeatSimulator.Gameplay
         public static double ApproachTime { get; set; } = Constants.DefaultApproachTime;
         public static RivalView RivalView { get; set; }
 
+        /// <summary>True if notes go straight to the target, without angles and bounces.</summary>
+        public static bool StraightNotes { get; set; }
+
         public static bool IsPreview { get; set; }
         public static double PreviewStartSec { get; set; }
         public static double PreviewEndSec { get; set; }
@@ -47,6 +50,7 @@ namespace ReflecBeatSimulator.Gameplay
             SyncCheck = false;
             ApproachTime = Constants.DefaultApproachTime;
             RivalView = RivalView.Show;
+            StraightNotes = false;
             IsPreview = false;
             PreviewStartSec = 0.0;
             PreviewEndSec = 0.0;

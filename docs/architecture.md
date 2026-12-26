@@ -83,6 +83,8 @@ A note moves like a puck in air hockey. `NotePath` is its sideways motion: a lin
 - Notes that arrive together move in parallel, so that their paths do not cross.
 - `vertical` and `bigbang` notes do not move sideways.
 
+If **Note paths** is **Straight**, `NotePathPlanner.PlanStraight` gives each note a straight path instead. The Just Reflect shot still bounces.
+
 The paths are visual only. Judgment uses the `x` and the time from the chart. The result depends only on the chart and the note speed, so a song looks the same each time.
 
 ### `NoteLinks.cs`

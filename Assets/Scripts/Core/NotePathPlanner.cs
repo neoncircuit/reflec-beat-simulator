@@ -104,6 +104,16 @@ namespace ReflecBeatSimulator.Core
             return paths;
         }
 
+        /// <summary>Returns a straight path for each note, for a player who wants to learn a song without angles.</summary>
+        /// <param name="notes">All notes of the chart.</param>
+        public static Dictionary<Note, NotePath> PlanStraight(IEnumerable<Note> notes)
+        {
+            if (notes == null)
+                throw new ArgumentNullException(nameof(notes));
+
+            return notes.ToDictionary(n => n, n => NotePath.Straight(TargetX(n)));
+        }
+
         /// <summary>Returns the path of a Just Reflect shot. It hits the far wall, and then the rival's line near the center.</summary>
         /// <param name="startX">Normalized X on the player's line.</param>
         public static NotePath ReflectPath(float startX)

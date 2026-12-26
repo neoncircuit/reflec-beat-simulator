@@ -113,7 +113,9 @@ namespace ReflecBeatSimulator.Gameplay
                 _approachTime = Constants.DefaultApproachTime;
 
             // A preview uses the paths of the full chart, so that a section looks the same in it.
-            _paths = NotePathPlanner.Plan(_chart.Notes, _approachTime);
+            _paths = ChartSession.StraightNotes
+                ? NotePathPlanner.PlanStraight(_chart.Notes)
+                : NotePathPlanner.Plan(_chart.Notes, _approachTime);
 
             double chartOffsetSec = _chart.Timing.AudioOffsetMs / 1000.0;
 

@@ -201,7 +201,7 @@ namespace ReflecBeatSimulator.EditorTools
             RectTransform content = SongList(root);
 
             const float columnWidth = 546f;
-            GameObject settings = Shape(root, "PlaySettings", _assets.Rounded, TopRight, new Vector2(-96f, -200f), new Vector2(columnWidth, 640f), DefaultVisualTheme.Surface).gameObject;
+            GameObject settings = Shape(root, "PlaySettings", _assets.Rounded, TopRight, new Vector2(-96f, -200f), new Vector2(columnWidth, 736f), DefaultVisualTheme.Surface).gameObject;
             Label(settings, "SettingsTitle", "Play settings", TopLeft, new Vector2(44f, -36f), new Vector2(400f, 50f), 36, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
 
             GameObject speed = Row(settings, "NoteSpeed", "Note speed", 0);
@@ -210,8 +210,9 @@ namespace ReflecBeatSimulator.EditorTools
             Button next = TextButton(speed, "NextButton", ">", TopRight, new Vector2(0f, -12f), new Vector2(72f, 72f), accent: false);
             Toggle autoplay = ToggleRow(settings, "AutoplayToggle", "Autoplay", 1);
             Button rivalView = ChoiceRow(settings, "RivalView", "Rival notes", "Show", 2);
-            Toggle syncCheck = ToggleRow(settings, "SyncCheckToggle", "Sync check", 3);
-            Button calibrate = TextButton(settings, "CalibrateButton", "Calibrate timing", TopLeft, new Vector2(44f, -522f), new Vector2(columnWidth - 88f, 84f), accent: false);
+            Button notePaths = ChoiceRow(settings, "NotePaths", "Note paths", "Angled", 3);
+            Toggle syncCheck = ToggleRow(settings, "SyncCheckToggle", "Sync check", 4);
+            Button calibrate = TextButton(settings, "CalibrateButton", "Calibrate timing", TopLeft, new Vector2(44f, -618f), new Vector2(columnWidth - 88f, 84f), accent: false);
 
             Button play = TextButton(root, "PlayButton", "Play", BottomRight, new Vector2(-96f, 72f), new Vector2(columnWidth, 128f), accent: true);
             Text playLabel = play.GetComponentInChildren<Text>();
@@ -222,7 +223,8 @@ namespace ReflecBeatSimulator.EditorTools
 
             var ui = root.AddComponent<ChartSelectUI>();
             Wire(ui, ("_titleText", title), ("_content", content), ("_chartButtonPrefab", CreateSongCard(cardPrefabPath)), ("_autoplayToggle", autoplay),
-                ("_syncCheckToggle", syncCheck), ("_rivalViewButton", rivalView), ("_rivalViewLabel", rivalView.transform.Find("Value").GetComponent<Text>()), ("_calibrateButton", calibrate), ("_playButton", play), ("_playLabel", playLabel),
+                ("_syncCheckToggle", syncCheck), ("_rivalViewButton", rivalView), ("_rivalViewLabel", rivalView.transform.Find("Value").GetComponent<Text>()),
+                ("_notePathsButton", notePaths), ("_notePathsLabel", notePaths.transform.Find("Value").GetComponent<Text>()), ("_calibrateButton", calibrate), ("_playButton", play), ("_playLabel", playLabel),
                 ("_approachTimeLabel", speedValue), ("_approachTimePrevButton", previous), ("_approachTimeNextButton", next));
             return ui;
         }
