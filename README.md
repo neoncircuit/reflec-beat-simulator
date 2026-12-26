@@ -120,6 +120,10 @@ locked setting has drifted.
 
 ## How to play
 
+**Screen:** hold the device in landscape orientation (sideways). The game does not turn to
+portrait. A tablet is best, because the notes and the circles are larger. On a phone, landscape
+is the recommended orientation.
+
 Notes move toward the judgment line. Hit each note when it reaches the line.
 
 The playfield has two layers: the line, and the three green circles above it. A tap
