@@ -15,6 +15,8 @@ from pathlib import Path
 
 import numpy as np
 
+import night_relay_music
+
 PPQ = 480
 EIGHTH = PPQ // 2
 MEASURE = PPQ * 4
@@ -43,6 +45,8 @@ class Song:
     music: str | None = None
     scale: list[int] = field(default_factory=lambda: SCALE)
     beats: int = 4
+    # Finished 16-bit samples from a different script. None uses the sounds that are added to this song.
+    samples: np.ndarray | None = None
     notes: list[dict] = field(default_factory=list)
     audio: np.ndarray = field(init=False)
 
@@ -449,12 +453,126 @@ def hard_waltz() -> Song:
     return song
 
 
+# Night Relay. One line for each measure from measure 2: player notes, rival notes, and
+# rival positions (as in SCALE). The note characters are the same as in DEMO_PATTERN.
+# The pitches come from night_relay_music.MELODY, so a player note without a melody note
+# is an error. The rival plays only between the notes of the player, where the arpeggio
+# of the music has a sound. There are no two player notes on adjacent eighth notes: at
+# 170 BPM they are 176 ms apart, and the limit is 200 ms.
+RELAY_INTRO = """
+t..t..t. ........ ........
+t...t... ......r. ......5.
+t..t..T. ........ ........
+........ r.r.r.r. 1.3.5.3.
+"""
+RELAY_VERSE = """
+t.t.t.t. ........ ........
+..t.T... ......rr ......42
+t.t.t.t. ........ ........
+..t.t... ......rr ......24
+t.t.t.t. ........ ........
+..t.T... ......rr ......42
+v.v.v.v. ........ ........
+l...T... ......r. ......3.
+"""
+RELAY_RISE = """
+v.v.v.v. ........ ........
+v.v.v.v. ........ ........
+o.o.o.o. ........ ........
+t.t.t.T. ........ ........
+"""
+# The first four measures are the same in the two choruses.
+RELAY_CHORUS = """
+d..t..t. ........ ........
+t.t.t.t. .......r .......3
+d..t..T. ........ ........
+t.t.t.t. .......r .......1
+"""
+RELAY_CHORUS_END = """
+d..t..T. ........ ........
+t.t.t.t. .......r .......3
+o.o.o.o. ........ ........
+l...t.T. ..r..... ..5.....
+"""
+RELAY_BREAK = """
+l....... ..o.o.r. ..2.6.3.
+l....... ..o.o.r. ..2.6.3.
+l...l... ..r...r. ..1...1.
+l....... ..r.r.R. ..5.3.1.
+"""
+RELAY_FINAL_END = """
+d..t..T. ........ ........
+d.t.t.t. .......r .......3
+o.o.o.o. ........ ........
+v.v.v.T. ........ ........
+B....... ........ ........
+"""
+RELAY_MIRROR = range(28, 32)  # The second rise has the positions of the first one in a mirror.
+
+
+def relay_position(midi: int) -> float:
+    """Return the x position of a melody pitch: low sounds are on the left, and high sounds are on the right."""
+    pitches = sorted({pitch for row in night_relay_music.MELODY for pitch in row if pitch is not None})
+    return 0.14 + 0.72 * pitches.index(midi) / (len(pitches) - 1)
+
+
+def night_relay() -> Song:
+    """Make the fast duel: the player has the melody, and the rival answers in its rests."""
+    pattern = (RELAY_INTRO + RELAY_VERSE + RELAY_RISE + RELAY_CHORUS + RELAY_CHORUS_END + RELAY_BREAK + RELAY_RISE
+               + RELAY_CHORUS + RELAY_FINAL_END)
+    rows = [line.split() for line in pattern.split("\n") if line]
+    song = Song("Night Relay", "night-relay", "MEDIUM", 5, [(0, night_relay_music.BPM)], 2 + len(rows),
+                rival={"accuracy": 0.9, "rivalHp": 690, "playerHp": 620}, samples=night_relay_music.render())
+    ending: night_relay_music.Row = [88] + [None] * 7
+    for i, ((player, rival, rival_positions), melody) in enumerate(zip(rows, [*night_relay_music.MELODY, ending], strict=True)):
+        for slot in range(8):
+            tick = (2 + i) * MEASURE + slot * EIGHTH
+            if player[slot] != ".":
+                add_relay_note(song, tick, player[slot], melody, slot, i in RELAY_MIRROR)
+            if rival[slot] != ".":
+                degree = int(rival_positions[slot])
+                position = {"zone": degree * 3 // 7} if rival[slot] == "o" else {"x": round(0.14 + 0.12 * degree, 2)}
+                gold = {"gold": True} if rival[slot] == "R" else {}
+                song.notes.append({"tick": tick, "type": DEMO_KINDS[rival[slot]], **position, "rival": True, **gold})
+    return song
+
+
+def add_relay_note(song: Song, tick: int, char: str, melody: night_relay_music.Row, slot: int, mirror: bool) -> None:
+    """Add one player note of Night Relay. The music already has the sound, so this adds only the note."""
+    pitch = melody[slot]
+    if pitch is None:
+        raise ValueError(f"There is no melody note at tick {tick}.")
+    x = relay_position(pitch)
+    x = round(1.0 - x if mirror else x, 2)
+    if char == "d":  # Two taps: the melody, and an accent for the other hand.
+        song.notes.append({"tick": tick, "type": "tap", "x": x})
+        song.notes.append({"tick": tick, "type": "tap", "x": round(x + 0.4 if x < 0.5 else x - 0.4, 2)})
+        return
+    note: dict = {"tick": tick, "type": DEMO_KINDS[char]}
+    if char == "o":
+        # The pitches of one measure are near each other, so the range of the measure gives the circle.
+        low, high = min(p for p in melody if p is not None), max(p for p in melody if p is not None)
+        zone = min(2, (pitch - low) * 3 // (high - low))
+        note["zone"] = 2 - zone if mirror else zone
+    elif char != "B":
+        note["x"] = x
+    if char == "l":
+        # The hold ends half a beat before the next note.
+        note["durationTicks"] = (night_relay_music.slots_to_next(melody, slot) - 1) * EIGHTH
+    if char == "T":
+        note["gold"] = True
+    song.notes.append(note)
+
+
 def write(song: Song) -> None:
     """Write the WAV file and the chart file of a song. Songs that share music write the same WAV file."""
     folder = CHARTS_ROOT / song.folder
     folder.mkdir(parents=True, exist_ok=True)
-    samples = np.tanh(song.audio)
-    samples = np.round(samples / np.max(np.abs(samples)) * 0.89 * 32767).astype("<i2")
+    if song.samples is not None:
+        samples = song.samples
+    else:
+        samples = np.tanh(song.audio)
+        samples = np.round(samples / np.max(np.abs(samples)) * 0.89 * 32767).astype("<i2")
     music = song.music or f"{song.folder}.wav"
     music_path = (folder / music).resolve()
     music_path.parent.mkdir(exist_ok=True)
@@ -488,3 +606,4 @@ if __name__ == "__main__":
     write(waltz())
     write(easy_waltz())
     write(hard_waltz())
+    write(night_relay())

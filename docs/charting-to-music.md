@@ -78,6 +78,8 @@ Count the player notes and divide by the seconds from the first to the last note
 | Our "Lantern Waltz (Easy)" | 1.2 |
 | Our "Signal Drift", before the tempo change | 1.8 |
 | Our "Lantern Waltz" | 2.0 |
+| Our "Night Relay", average | 2.4 |
+| Our "Night Relay", first chorus | 2.7 |
 | Our "Signal Drift", after the tempo change | 2.9 |
 | Our "Lantern Waltz (Hard)", average | 2.9 |
 | Our "Signal Drift (Hard)", average | 3.0 |
