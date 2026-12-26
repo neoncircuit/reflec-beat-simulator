@@ -30,13 +30,13 @@ JDK_DIR="/usr/lib/jvm/java-11-openjdk-amd64"
 # project moves to a different Unity version, change all of them.
 SUPPORTED_UNITY="2022.3.62f3 (96770f904ca7)"
 MODULE_URL="https://download.unity3d.com/download_unity/96770f904ca7/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-2022.3.62f3.pkg"
-MODULE_SHA256="2ea8d01e7fe58c398e8a66887f441a3b85a24619b6c073e3dc6952a052fddbc4"
+MODULE_SHA256="2ea8d01e7fe58c398e8a66887f441a3b85a24619b6c073e3dc6952a052fddbc4" # DevSkim: ignore DS173237 - not a secret: public checksum
 NDK_NAME="android-ndk-r23b"
 NDK_URL="https://dl.google.com/android/repository/$NDK_NAME-linux.zip"
-NDK_SHA256="c6e97f9c8cfe5b7be0a9e6c15af8e7a179475b7ded23e2d1c1fa0945d6fb4382"
+NDK_SHA256="c6e97f9c8cfe5b7be0a9e6c15af8e7a179475b7ded23e2d1c1fa0945d6fb4382" # DevSkim: ignore DS173237 - not a secret: public checksum
 SDK_TOOLS_VERSION="6.0"
 SDK_TOOLS_URL="https://dl.google.com/android/repository/commandlinetools-linux-8092744_latest.zip"
-SDK_TOOLS_SHA256="d71f75333d79c9c6ef5c39d3456c6c58c613de30e6a751ea0dbd433e8f8b9cbf"
+SDK_TOOLS_SHA256="d71f75333d79c9c6ef5c39d3456c6c58c613de30e6a751ea0dbd433e8f8b9cbf" # DevSkim: ignore DS173237 - not a secret: public checksum
 SDK_PACKAGES=("platform-tools" "build-tools;34.0.0" "platforms;android-34")
 
 # download URL SHA256 FILE
