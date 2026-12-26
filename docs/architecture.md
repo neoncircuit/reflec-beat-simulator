@@ -191,6 +191,8 @@ Reads the title, artist, and level of each chart folder, and puts the easiest so
 
 Populate the song list with one card per discovered chart, plus the play settings (note speed, autoplay, rival notes, sync check). A tap on a card selects it, and the Play button starts it. Then the controller persists the current options via `SettingsStore`, loads the chart/audio into `ChartSession`, and loads `GameplayScene`. Chart labels include the stored best grade and achievement rate from `HighScoreStore`.
 
+`ChartSelectLayout` changes the menu for short screens, such as a phone in landscape: the settings panel moves up, and **Calibrate timing** moves above the song list. A tablet keeps the layout of the scene.
+
 ### `SettingsStore.cs`
 
 Persists user-facing gameplay settings (approach time, rival view, autoplay, sync check) to a JSON file under `Application.persistentDataPath`. Loaded by `ChartSelectUI` on startup and saved when a chart is selected.

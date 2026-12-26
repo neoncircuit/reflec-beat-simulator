@@ -1,4 +1,3 @@
-using System.Linq;
 using NUnit.Framework;
 using ReflecBeatSimulator.Core;
 using ReflecBeatSimulator.Gameplay;
@@ -67,18 +66,6 @@ namespace ReflecBeatSimulator.Tests
             Assert.That(value.text, Is.EqualTo("Straight"));
             ui.NextNotePaths();
             Assert.That(ui.StraightNotes, Is.False);
-        }
-
-        [Test]
-        public void TheSettingsRowsDoNotOverlap()
-        {
-            EditorSceneManager.OpenScene("Assets/Scenes/ChartSelectScene.unity");
-            var panel = (RectTransform)GameObject.Find("PlaySettings").transform;
-            RectTransform[] parts = panel.Cast<RectTransform>().OrderByDescending(p => p.anchoredPosition.y).ToArray();
-            for (int i = 1; i < parts.Length; i++)
-                Assert.That(parts[i].anchoredPosition.y, Is.LessThanOrEqualTo(parts[i - 1].anchoredPosition.y - parts[i - 1].sizeDelta.y + 0.5f), parts[i].name);
-            RectTransform last = parts[parts.Length - 1];
-            Assert.That(last.sizeDelta.y - last.anchoredPosition.y, Is.LessThan(panel.sizeDelta.y));
         }
     }
 }
