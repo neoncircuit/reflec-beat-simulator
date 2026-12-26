@@ -11,7 +11,7 @@
 Do the tasks in this order.
 
 - [ ] Dev build for the Android emulator — `active/emulator-dev-build/`.
-  The code is done. The owner must build the APK.
+  The APK builds in a cloud session. The owner must start it.
 - [ ] Checks on the Android emulator — `active/emulator-checks/`. Needs the
   dev build.
 - [ ] Checks on a Galaxy Tab in Samsung Remote Test Lab —
@@ -47,11 +47,9 @@ checks (see `docs/device-verification.md`).
   (`AGENTS.md`, guardrail 6).
 - The release build stays ARM64 only, with the locked settings in
   `docs/build-and-sign.md`.
-- Android builds and the emulator run on the owner's PC. The cloud container
-  has no Android build support.
+- Release builds and the emulator run on the owner's PC. A cloud session can build
+  the dev APK (`docs/build-and-sign.md`), but it cannot run an emulator.
 
 ## Blockers
 
 - `emulator-checks` needs Android Studio, which is not on the owner's PC yet.
-- `emulator-checks` also needs the dev APK from `emulator-dev-build`. The owner must
-  build it on the PC.

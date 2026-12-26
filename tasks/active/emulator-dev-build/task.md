@@ -2,7 +2,7 @@
 
 - **Sprint:** sprint-004
 - **Milestone:** M8
-- **Status:** In progress. The code is done. The owner must build the APK.
+- **Status:** In progress. The APK builds. The owner must start it.
 
 ## Goal
 
@@ -18,7 +18,8 @@ change.
   when the build fails. `BuildConfig.AssertLocked()` still passes.
 - [x] The dev APK has its own file name, so it cannot be used as the release
 - [x] EditMode tests pass (135 of 135, 2026-12-23)
-- [ ] The dev APK builds on the owner's PC and starts on the emulator
+- [x] The dev APK builds (cloud session, 2026-12-26)
+- [ ] The dev APK starts on the emulator, or on a device
 
 ## Steps
 
@@ -26,9 +27,9 @@ change.
   script option for it
 - [x] Agent: add EditMode tests for the settings that can be tested
 - [x] Agent: describe the dev build in `docs/build-and-sign.md`
-- [ ] Owner: build the dev APK on the PC with
-  `./scripts/build-android.sh --emulator`. The cloud container does not have
-  Android build support.
+- [x] Agent: add `scripts/setup-android-linux.sh`, so that a cloud session can
+  build the dev APK
+- [ ] Owner: install the dev APK and start it
 
 ## Blockers
 

@@ -119,6 +119,32 @@ adb uninstall com.neoncircuit.reflecbeat
 
 This also deletes the app data on that device (charts, settings, and scores).
 
+### Build in a cloud session
+
+A Linux cloud session can build the dev APK. The network settings of the
+environment must allow `download.unity3d.com` and `dl.google.com`.
+
+1. Install the Android tools as root. The script accepts the Android SDK license:
+
+   ```sh
+   ./scripts/setup-android-linux.sh
+   ```
+
+2. Build in a copy of the repo. The build makes the scenes again and changes
+   `Library/` to Android, so do not build in your working copy. The copy has only
+   the committed files:
+
+   ```sh
+   copy="$(mktemp -d)"
+   git archive HEAD | tar -x -C "$copy"
+   "$copy/scripts/build-android.sh" --emulator
+   ```
+
+The APK is in `Build/Android/` in the copy. It also installs on an ARM64 phone or
+tablet. Each new cloud machine makes a new debug key. Thus, uninstall the APK of an
+earlier session before you install a new one. Keep the release keystore out of cloud
+sessions, and build the release APK on the PC.
+
 ### Version bumps
 
 Before each release-worthy APK, bump **both** in `BuildConfig.cs`:

@@ -23,3 +23,14 @@ Result (2026-12-23):
   "APK exists" check.
 - Not tested: a real Android build of either type. The cloud container has no
   Android build support. The 6 new EditMode tests cover the settings only.
+
+Cloud build (2026-12-26, the owner asked for it):
+
+- The dev APK builds in a cloud session: 54 MB, ARM64 and x86_64, Android 5.1 or
+  later. `docs/build-and-sign.md` has the steps.
+- Unity has the Android module only as a macOS or Windows installer. The contents of the
+  macOS file also work in the Linux editor.
+- Unity does not give `JAVA_TOOL_OPTIONS` to Gradle, so Gradle did not find the proxy.
+  Maven Central refused requests (HTTP 429), so Gradle uses the Google mirror.
+- Not tested: the APK did not run on a device or an emulator. The cloud machine
+  has no `/dev/kvm`.
