@@ -76,6 +76,7 @@ Count the player notes and divide by the seconds from the first to the last note
 | Our "Tutorial" | 0.8 |
 | Our "Signal Drift (Easy)" | 1.2 |
 | Our "Lantern Waltz (Easy)" | 1.2 |
+| Our "Night Relay (Easy)" | 1.3 |
 | Our "Signal Drift", before the tempo change | 1.8 |
 | Our "Lantern Waltz" | 2.0 |
 | Our "Night Relay", average | 2.4 |

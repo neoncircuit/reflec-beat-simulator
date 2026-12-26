@@ -48,6 +48,7 @@ namespace ReflecBeatSimulator.Gameplay
             "signal-drift-hard/signal-drift-hard.rbchart.json",
             "night-relay-music/night-relay.wav",
             "night-relay/night-relay.rbchart.json",
+            "night-relay-easy/night-relay-easy.rbchart.json",
             "night-relay-hard/night-relay-hard.rbchart.json"
         };
 

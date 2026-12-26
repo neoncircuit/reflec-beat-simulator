@@ -52,6 +52,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift-easy", SharedMusic)]
         [TestCase("signal-drift-hard", SharedMusic)]
         [TestCase("night-relay", SharedRelay)]
+        [TestCase("night-relay-easy", SharedRelay)]
         [TestCase("night-relay-hard", SharedRelay)]
         public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
         {
@@ -418,6 +419,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift-easy")]
         [TestCase("signal-drift-hard")]
         [TestCase("night-relay")]
+        [TestCase("night-relay-easy")]
         public void PlayerNotesAreNotAmbiguous(string name)
         {
             Note[] notes = Load(name).Notes.Where(n => !n.IsRival).OrderBy(n => n.TimeSec).ToArray();
@@ -438,6 +440,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift", "signal-drift-hard")]
         [TestCase("lantern-waltz-easy", "lantern-waltz")]
         [TestCase("lantern-waltz", "lantern-waltz-hard")]
+        [TestCase("night-relay-easy", "night-relay")]
         [TestCase("night-relay", "night-relay-hard")]
         public void AHarderVersionOnlyAddsPlayerNotes(string easier, string harder)
         {
@@ -478,11 +481,12 @@ namespace ReflecBeatSimulator.Tests.EditMode
             Assert.That(addsANoteInAHold, Is.True);
         }
 
-        [Test]
-        public void EasySignalDriftHasOneBeatBetweenNotes()
+        [TestCase("signal-drift")]
+        [TestCase("night-relay")]
+        public void AnEasyDuelHasOneBeatBetweenNotes(string name)
         {
-            Chart full = Load("signal-drift");
-            Chart easy = Load("signal-drift-easy");
+            Chart full = Load(name);
+            Chart easy = Load(name + "-easy");
             Note[] player = easy.Notes.Where(n => !n.IsRival).OrderBy(n => n.Tick).ToArray();
             Assert.That(player.Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
             Assert.That(player.Length, Is.LessThan(0.6 * full.Notes.Count(n => !n.IsRival)));
@@ -508,6 +512,10 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("night-relay", Judgment.Good, true, DuelOutcome.Lose)]
         [TestCase("night-relay", Judgment.Great, false, DuelOutcome.Lose)]
         [TestCase("night-relay", Judgment.Miss, true, DuelOutcome.Lose)]
+        [TestCase("night-relay-easy", Judgment.Just, true, DuelOutcome.Win)]
+        [TestCase("night-relay-easy", Judgment.Good, true, DuelOutcome.Win)]
+        [TestCase("night-relay-easy", Judgment.Great, false, DuelOutcome.Lose)]
+        [TestCase("night-relay-easy", Judgment.Miss, true, DuelOutcome.Lose)]
         [TestCase("night-relay-hard", Judgment.Just, true, DuelOutcome.Win)]
         [TestCase("night-relay-hard", Judgment.Great, true, DuelOutcome.Win)]
         [TestCase("night-relay-hard", Judgment.Good, true, DuelOutcome.Lose)]
