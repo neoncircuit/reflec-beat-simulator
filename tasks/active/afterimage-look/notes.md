@@ -106,3 +106,10 @@ On a phone in landscape, the Play button covered some of the play settings. On 2
 owner approved a second layout for short screens, and recommended landscape for phones. The
 tablet layout stays the same. The other screens fit on a phone. On a phone of 6.5 inches the
 playfield is 68 mm wide, and a green circle is 8 mm. This was not tried on a real phone.
+
+## Hit burst
+
+On 2026-12-26 the owner selected version B (Beam) from a mock-up: a flash, a beam that goes up,
+and short rays. JUST is the largest, then GREAT, then GOOD. A miss keeps the small ring, and
+rival hits do not change, because the owner said that the rival can distract. The frame rate on
+a device is not known.

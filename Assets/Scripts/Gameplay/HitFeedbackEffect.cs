@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ReflecBeatSimulator.Gameplay
 {
     /// <summary>
-    /// Spawns a brief expanding ring at the judgment line when a note is hit.
+    /// Spawns a brief expanding ring when the player misses a note. A hit shows a <see cref="HitBurst"/>.
     /// This is a visual-only effect; it does not affect judgment or scoring.
     /// </summary>
     public sealed class HitFeedbackEffect : MonoBehaviour
@@ -58,7 +58,7 @@ namespace ReflecBeatSimulator.Gameplay
                 _activeCoroutines[i] = null;
         }
 
-        /// <summary>Plays a hit ring at the given world position with the given color.</summary>
+        /// <summary>Plays a ring at the given world position with the given color.</summary>
         public void Play(Vector3 position, Color color)
         {
             int index = _nextIndex;
