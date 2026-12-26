@@ -50,6 +50,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift-easy")]
         [TestCase("signal-drift")]
         [TestCase("signal-drift-hard")]
+        [TestCase("night-relay")]
         public void BundledChartsHaveNoProblems(string name)
         {
             string path = Path.Combine(Application.streamingAssetsPath, "charts", name, name + ".rbchart.json");

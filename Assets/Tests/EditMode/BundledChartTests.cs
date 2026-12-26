@@ -49,6 +49,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift", SharedMusic)]
         [TestCase("signal-drift-easy", SharedMusic)]
         [TestCase("signal-drift-hard", SharedMusic)]
+        [TestCase("night-relay", "night-relay.wav")]
         public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
         {
             Chart chart = Load(name);
@@ -308,6 +309,45 @@ namespace ReflecBeatSimulator.Tests.EditMode
             }
         }
 
+        /// <summary>The start of the chorus repeats, and the second rise is the mirror of the first.</summary>
+        [Test]
+        public void NightRelayRepeatsItsPhrases()
+        {
+            const int measure = 4 * Constants.Ppq;
+            Chart chart = Load("night-relay");
+            Note[] Phrase(int start) => chart.Notes
+                .Where(n => !n.IsRival && n.Tick >= start * measure && n.Tick < (start + 4) * measure)
+                .OrderBy(n => n.Tick).ThenBy(n => n.X).ToArray();
+            string[] Keys(int start) => Phrase(start)
+                .Select(n => $"{n.Tick - start * measure} {n.Type} {n.X} {n.Zone} {n.IsGold}").ToArray();
+
+            Assert.That(Keys(18), Is.Not.Empty.And.EqualTo(Keys(34)));
+
+            Note[] rise = Phrase(14);
+            Note[] mirror = Phrase(30);
+            Assert.That(mirror.Length, Is.EqualTo(rise.Length).And.GreaterThan(0));
+            for (int i = 0; i < rise.Length; i++)
+            {
+                Assert.That(mirror[i].Tick - 30 * measure, Is.EqualTo(rise[i].Tick - 14 * measure));
+                if (rise[i].Type == NoteType.Top)
+                    Assert.That(mirror[i].Zone, Is.EqualTo(2 - rise[i].Zone));
+                else
+                    Assert.That(mirror[i].X, Is.EqualTo(1.0 - rise[i].X).Within(1e-6));
+            }
+        }
+
+        /// <summary>The rival answers in the rests, so no rival note is at the same time as a player note.</summary>
+        [Test]
+        public void NightRelayTakesTurns()
+        {
+            Chart chart = Load("night-relay");
+            int[] player = chart.Notes.Where(n => !n.IsRival).Select(n => n.Tick).ToArray();
+            int[] rival = chart.Notes.Where(n => n.IsRival).Select(n => n.Tick).ToArray();
+            Assert.That(rival, Is.Not.Empty);
+            Assert.That(rival.Intersect(player), Is.Empty);
+            Assert.That(chart.Notes.Where(n => !n.IsRival).Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
+        }
+
         /// <summary>Undoes each change to a bundled chart, newest first.</summary>
         private static IEnumerable<string> OldVersions(string name, string json)
         {
@@ -357,6 +397,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift")]
         [TestCase("signal-drift-easy")]
         [TestCase("signal-drift-hard")]
+        [TestCase("night-relay")]
         public void PlayerNotesAreNotAmbiguous(string name)
         {
             Note[] notes = Load(name).Notes.Where(n => !n.IsRival).OrderBy(n => n.TimeSec).ToArray();
@@ -440,7 +481,12 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift-easy", Judgment.Good, true, DuelOutcome.Win)]
         [TestCase("signal-drift-easy", Judgment.Great, false, DuelOutcome.Lose)]
         [TestCase("signal-drift-easy", Judgment.Miss, true, DuelOutcome.Lose)]
-        public void SignalDriftDuelIsBalanced(string name, Judgment grade, bool useReflect, DuelOutcome expected)
+        [TestCase("night-relay", Judgment.Just, true, DuelOutcome.Win)]
+        [TestCase("night-relay", Judgment.Great, true, DuelOutcome.Win)]
+        [TestCase("night-relay", Judgment.Good, true, DuelOutcome.Lose)]
+        [TestCase("night-relay", Judgment.Great, false, DuelOutcome.Lose)]
+        [TestCase("night-relay", Judgment.Miss, true, DuelOutcome.Lose)]
+        public void DuelIsBalanced(string name, Judgment grade, bool useReflect, DuelOutcome expected)
         {
             Chart chart = Load(name);
             var duel = new DuelState(chart.Rival);
