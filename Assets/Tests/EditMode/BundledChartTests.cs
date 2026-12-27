@@ -54,6 +54,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("night-relay", SharedRelay)]
         [TestCase("night-relay-easy", SharedRelay)]
         [TestCase("night-relay-hard", SharedRelay)]
+        [TestCase("morning-kites", "../morning-kites-music/morning-kites.wav")]
         [TestCase("morning-kites-hard", "../morning-kites-music/morning-kites.wav")]
         public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
         {
@@ -385,6 +386,21 @@ namespace ReflecBeatSimulator.Tests.EditMode
                 Assert.That(Rate(start, 2), Is.LessThan(peak), $"measure {start}");
         }
 
+        /// <summary>The medium chart gets ready for the hard chart: two notes together are only in the last chorus.</summary>
+        [Test]
+        public void MediumMorningKitesKeepsTheHardPartsForTheEnd()
+        {
+            const int lastChorus = 28 * 4 * Constants.Ppq;
+            Note[] notes = Load("morning-kites").Notes.OrderBy(n => n.Tick).ToArray();
+            Note[] before = notes.Where(n => n.Tick < lastChorus).ToArray();
+
+            Assert.That(notes.Any(n => n.IsRival), Is.False);
+            Assert.That(notes.Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
+            Assert.That(notes.GroupBy(n => n.Tick).Count(g => g.Count() == 2), Is.EqualTo(3));
+            for (int i = 1; i < before.Length; i++)
+                Assert.That(before[i].Tick - before[i - 1].Tick, Is.GreaterThanOrEqualTo(Constants.Ppq), $"tick {before[i].Tick}");
+        }
+
         /// <summary>The rival answers in the rests, so no rival note is at the same time as a player note.</summary>
         [Test]
         public void NightRelayTakesTurns()
@@ -448,6 +464,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift-hard")]
         [TestCase("night-relay")]
         [TestCase("night-relay-easy")]
+        [TestCase("morning-kites")]
         [TestCase("morning-kites-hard")]
         public void PlayerNotesAreNotAmbiguous(string name)
         {
@@ -471,6 +488,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("lantern-waltz", "lantern-waltz-hard")]
         [TestCase("night-relay-easy", "night-relay")]
         [TestCase("night-relay", "night-relay-hard")]
+        [TestCase("morning-kites", "morning-kites-hard")]
         public void AHarderVersionOnlyAddsPlayerNotes(string easier, string harder)
         {
             Chart few = Load(easier);
@@ -481,11 +499,11 @@ namespace ReflecBeatSimulator.Tests.EditMode
             Assert.That(few.Meta.AudioFile, Is.EqualTo(many.Meta.AudioFile));
         }
 
-        /// <summary>The hard chart adds the beat for the other hand, so it must be possible with two hands.</summary>
+        /// <summary>The hard chart of these songs adds only the beat for the other hand.</summary>
         [TestCase("signal-drift")]
         [TestCase("lantern-waltz")]
         [TestCase("night-relay")]
-        public void AHardVersionNeedsTwoHandsAtMost(string name)
+        public void AHardVersionAddsOnlyTheBeat(string name)
         {
             string[] full = Load(name).Notes.Select(Key).ToArray();
             Note[] player = Load(name + "-hard").Notes.Where(n => !n.IsRival).ToArray();
@@ -494,7 +512,17 @@ namespace ReflecBeatSimulator.Tests.EditMode
                 Assert.That(added.Type, Is.EqualTo(NoteType.Vertical));
                 Assert.That(added.Tick % Constants.Ppq, Is.Zero, "An added note must be on a beat.");
             }
+        }
 
+        /// <summary>A chart with a beat for the other hand must be possible with two hands.</summary>
+        [TestCase("signal-drift-hard")]
+        [TestCase("lantern-waltz-hard")]
+        [TestCase("night-relay-hard")]
+        [TestCase("morning-kites")]
+        [TestCase("morning-kites-hard")]
+        public void AChartWithABeatNeedsTwoHandsAtMost(string name)
+        {
+            Note[] player = Load(name).Notes.Where(n => !n.IsRival).ToArray();
             bool addsANoteInAHold = false;
             foreach (Note note in player)
             {

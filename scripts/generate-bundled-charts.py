@@ -286,7 +286,10 @@ EASY_MASK = EASY_VERSE * 2 + EASY_BRIDGE * 2 + EASY_BREAK + EASY_CHORUS * 2 + "x
 
 
 def keep_notes(song: Song, mask: str) -> None:
-    """Remove the player notes that a mask does not keep. The mask has one line for each measure from measure 2."""
+    """Remove the player notes that a mask does not keep. The mask has one line for each measure from measure 2.
+
+    An "x" keeps one note, and a "d" keeps two notes together.
+    """
     kept = [note for note in song.notes if note.get("rival")]
     for i, line in enumerate(mask.split()):
         for slot, char in enumerate(line):
@@ -294,6 +297,8 @@ def keep_notes(song: Song, mask: str) -> None:
             at_tick = [note for note in song.notes if note["tick"] == tick and not note.get("rival")]
             if char == "x" and at_tick:
                 kept.append(at_tick[0])  # Two notes together become one.
+            elif char == "d":
+                kept.extend(at_tick)
     song.notes = kept
 
 
@@ -671,6 +676,31 @@ def hard_morning_kites() -> Song:
     return song
 
 
+# The notes of the hard chart that the medium chart keeps. The melody stays, and the other hand
+# plays only between the melody notes. Two notes together and short groups of eighth notes are
+# only in the last chorus.
+KITES_MEDIUM_MASK = """
+x...x.x. x...x... x...x.x. x...x...
+x...x.x. x.x.x... x.x.x.x. x...x...
+x.x.x.x. x.x.x... x.x.x.x. x...x...
+x.x.x.x. x.x.x.x. x.x.x.x. x.x.x...
+x.x.x.x. x.x.x.x. x.x.x.x. x.x.x...
+x....... x...x... x...x... x...x...
+x.x.x.x. x.x.x.x.
+d.x.x.x. x.x.x.x. x.xxx.x. x.x.x.x.
+d.x.x.x. d.x.x.x. x.xxx.x. x.xxx.x.
+x.......
+"""
+
+
+def morning_kites() -> Song:
+    """Make the medium chart of Morning Kites: the hard chart with a much lighter beat."""
+    song = hard_morning_kites()
+    song.title, song.folder, song.difficulty, song.level = "Morning Kites", "morning-kites", "MEDIUM", 4
+    keep_notes(song, KITES_MEDIUM_MASK)
+    return song
+
+
 def write(song: Song) -> None:
     """Write the WAV file and the chart file of a song. Songs that share music write the same WAV file."""
     folder = CHARTS_ROOT / song.folder
@@ -716,4 +746,5 @@ if __name__ == "__main__":
     write(night_relay())
     write(easy_night_relay())
     write(hard_night_relay())
+    write(morning_kites())
     write(hard_morning_kites())
