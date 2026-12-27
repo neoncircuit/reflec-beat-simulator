@@ -701,6 +701,30 @@ def morning_kites() -> Song:
     return song
 
 
+# The notes of the medium chart that the easy chart keeps. Most measures have two notes, and the
+# choruses have one more melody note in some measures.
+KITES_EASY_MASK = """
+x...x... x...x... x...x... x...x...
+x...x... x...x... x...x... x...x...
+x...x... x...x... x...x... x...x...
+x...x.x. x...x... x...x.x. x...x...
+x...x.x. x...x... x...x.x. x...x...
+x....... x....... x...x... x.......
+x...x... x...x...
+x...x.x. x...x... x...x.x. x...x...
+x...x.x. x...x... x...x.x. x...x.x.
+x.......
+"""
+
+
+def easy_morning_kites() -> Song:
+    """Make the easy chart of Morning Kites: the medium chart with fewer notes, and never two together."""
+    song = morning_kites()
+    song.title, song.folder, song.difficulty, song.level = "Morning Kites (Easy)", "morning-kites-easy", "EASY", 2
+    keep_notes(song, KITES_EASY_MASK)
+    return song
+
+
 def write(song: Song) -> None:
     """Write the WAV file and the chart file of a song. Songs that share music write the same WAV file."""
     folder = CHARTS_ROOT / song.folder
@@ -747,4 +771,5 @@ if __name__ == "__main__":
     write(easy_night_relay())
     write(hard_night_relay())
     write(morning_kites())
+    write(easy_morning_kites())
     write(hard_morning_kites())

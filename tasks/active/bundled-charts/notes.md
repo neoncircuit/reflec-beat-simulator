@@ -79,3 +79,6 @@
 - "Morning Kites" (medium) keeps 119 of the 176 notes of the hard chart. The owner asked for it on
   2026-12-27. The other hand plays only between the melody notes. Two notes together and groups of
   eighth notes are only in the last chorus. The level (4) is an estimate.
+- "Morning Kites (Easy)" keeps 75 of the 119 notes of the medium chart. The owner asked for it on
+  2026-12-27. There is one beat or more between two notes, and never two notes together. The
+  level (2) is an estimate.
