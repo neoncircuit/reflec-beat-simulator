@@ -49,7 +49,9 @@ namespace ReflecBeatSimulator.Gameplay
             "night-relay-music/night-relay.wav",
             "night-relay/night-relay.rbchart.json",
             "night-relay-easy/night-relay-easy.rbchart.json",
-            "night-relay-hard/night-relay-hard.rbchart.json"
+            "night-relay-hard/night-relay-hard.rbchart.json",
+            "morning-kites-music/morning-kites.wav",
+            "morning-kites-hard/morning-kites-hard.rbchart.json"
         };
 
         /// <summary>SHA-256 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>

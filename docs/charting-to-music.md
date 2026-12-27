@@ -83,6 +83,7 @@ Count the player notes and divide by the seconds from the first to the last note
 | Our "Night Relay", first chorus | 2.7 |
 | Our "Signal Drift", after the tempo change | 2.9 |
 | Our "Lantern Waltz (Hard)", average | 2.9 |
+| Our "Morning Kites (Hard)", average | 3.0 |
 | Our "Signal Drift (Hard)", average | 3.0 |
 | Our "Night Relay (Hard)", average | 3.6 |
 | Our "Signal Drift (Hard)", chorus | 4.1 |
@@ -200,7 +201,21 @@ chart needs time to start, and a rest before the most difficult part. Use this s
 | Last chorus, first half | 2.8 | 4.2 |
 | Last chorus, second half (the peak, 6 seconds) | 3.0 | 5.1 |
 
-A person has not played it yet. The shape is thus advice, and the level (8) is an estimate.
+"Morning Kites (Hard)" is slower, and it teaches one thing in each part:
+
+| Part | What the player learns | Notes in each second |
+| --- | --- | --- |
+| Intro | The melody alone | 1.4 |
+| Verse, first half | A beat for the other hand, between the melody notes | 2.3 |
+| Verse, second half | Two notes together | 2.9 |
+| Chorus | The melody and the beat, with short groups of eighth notes | 3.5 |
+| Break (the rest) | One hand holds, and the other hand taps | 1.7 |
+| Build | Circles together with the line | 3.5 |
+| Last chorus, first half | More of the beat | 3.9 |
+| Last chorus, second half (the peak, 7 seconds) | All of it | 4.3 |
+
+A person has not played these charts yet. The shape is thus advice, and the levels (8 and 6) are
+estimates.
 
 ## Checklist
 

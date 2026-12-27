@@ -15,7 +15,9 @@ from pathlib import Path
 
 import numpy as np
 
+import morning_kites_music
 import night_relay_music
+from song_sounds import Row, slots_to_next
 
 PPQ = 480
 EIGHTH = PPQ // 2
@@ -510,9 +512,9 @@ B....... ........ ........
 RELAY_MIRROR = range(28, 32)  # The second rise has the positions of the first one in a mirror.
 
 
-def relay_position(midi: int) -> float:
+def melody_position(midi: int, rows: list[Row]) -> float:
     """Return the x position of a melody pitch: low sounds are on the left, and high sounds are on the right."""
-    pitches = sorted({pitch for row in night_relay_music.MELODY for pitch in row if pitch is not None})
+    pitches = sorted({pitch for row in rows for pitch in row if pitch is not None})
     return 0.14 + 0.72 * pitches.index(midi) / (len(pitches) - 1)
 
 
@@ -524,12 +526,13 @@ def night_relay() -> Song:
     song = Song("Night Relay", "night-relay", "MEDIUM", 5, [(0, night_relay_music.BPM)], 2 + len(rows),
                 rival={"accuracy": 0.9, "rivalHp": 690, "playerHp": 620},
                 music="../night-relay-music/night-relay.wav", samples=night_relay_music.render())
-    ending: night_relay_music.Row = [88] + [None] * 7
-    for i, ((player, rival, rival_positions), melody) in enumerate(zip(rows, [*night_relay_music.MELODY, ending], strict=True)):
+    # The last hit is not in the melody rows.
+    melody: list[Row] = [*night_relay_music.MELODY, [88] + [None] * 7]
+    for i, (player, rival, rival_positions) in enumerate(rows):
         for slot in range(8):
             tick = (2 + i) * MEASURE + slot * EIGHTH
             if player[slot] != ".":
-                add_relay_note(song, tick, player[slot], melody, slot, i in RELAY_MIRROR)
+                add_melody_note(song, tick, player[slot], melody, i, i in RELAY_MIRROR)
             if rival[slot] != ".":
                 degree = int(rival_positions[slot])
                 position = {"zone": degree * 3 // 7} if rival[slot] == "o" else {"x": round(0.14 + 0.12 * degree, 2)}
@@ -538,12 +541,16 @@ def night_relay() -> Song:
     return song
 
 
-def add_relay_note(song: Song, tick: int, char: str, melody: night_relay_music.Row, slot: int, mirror: bool) -> None:
-    """Add one player note of Night Relay. The music already has the sound, so this adds only the note."""
+def add_melody_note(song: Song, tick: int, char: str, rows: list[Row], index: int, mirror: bool = False) -> None:
+    """Add one player note at a melody note. The music already has the sound, so this adds only the note.
+
+    The rows are the melody of the full song, and the index is the row of this measure.
+    """
+    melody, slot = rows[index], tick % MEASURE // EIGHTH
     pitch = melody[slot]
     if pitch is None:
         raise ValueError(f"There is no melody note at tick {tick}.")
-    x = relay_position(pitch)
+    x = melody_position(pitch, rows)
     x = round(1.0 - x if mirror else x, 2)
     if char == "d":  # Two taps: the melody, and an accent for the other hand.
         song.notes.append({"tick": tick, "type": "tap", "x": x})
@@ -559,7 +566,7 @@ def add_relay_note(song: Song, tick: int, char: str, melody: night_relay_music.R
         note["x"] = x
     if char == "l":
         # The hold ends half a beat before the next note.
-        note["durationTicks"] = (night_relay_music.slots_to_next(melody, slot) - 1) * EIGHTH
+        note["durationTicks"] = (slots_to_next(melody, slot) - 1) * EIGHTH
     if char == "T":
         note["gold"] = True
     song.notes.append(note)
@@ -603,6 +610,64 @@ def hard_night_relay() -> Song:
     song.title, song.folder, song.difficulty, song.level = "Night Relay (Hard)", "night-relay-hard", "HARD", 8
     song.rival = {"accuracy": 0.9, "rivalHp": 960, "playerHp": 650}
     add_beat(song, RELAY_HARD_BEAT, RELAY_MIRROR)
+    return song
+
+
+# Morning Kites, a song that teaches hard charts. One line for each measure from measure 2: the
+# melody notes, and the beat for the other hand (positions as in HARD_BEAT). The parts teach one
+# thing at a time: the melody alone, a beat between the melody notes, both hands together, a rest
+# with holds, and then a short peak. There is no rival, so that the player can look at the notes.
+KITES_PATTERN = """
+t...t.t. ........
+t...t... ........
+t...t.t. ........
+t...T... ........
+t...t.t. ..5.....
+t.t.t... ......5.
+t...t.t. ..5.....
+l...t... ..1...5.
+t...t.t. 5.5.....
+t.t.T... 1.....1.
+v.v.v.v. 4...2...
+l...T... ..1...1.
+d.t.t.t. ..5...1.
+t.t.t... ..5...5.
+t.ttt.t. 5.....5.
+t.t.T... ..5...5.
+d.t.t.t. ..5...1.
+t.t.t... ..1...5.
+t.ttt.t. 1.....5.
+t.t.T... ..1...1.
+l....... ....5...
+l....... ....1.1.
+l...l... ..5...1.
+l....... ....2.2.
+o.o.o.o. 4...2...
+t.t.t.T. ..1...1.
+d.t.t.t. ..5...1.
+t.t.t... ..5.5.5.
+t.ttt.t. 5...5.5.
+t.t.T... ..5.5.5.
+d.t.t.t. ..5.5.1.
+d.t.t... ..1.1.1.
+t.ttt.t. 1...1.1.
+t.ttT... 2...2.2.
+B....... ........
+"""
+
+
+def hard_morning_kites() -> Song:
+    """Make the hard chart of Morning Kites: the melody in one hand, and the beat in the other hand."""
+    rows = [line.split() for line in KITES_PATTERN.split("\n") if line]
+    song = Song("Morning Kites (Hard)", "morning-kites-hard", "HARD", 6, [(0, morning_kites_music.BPM)], 2 + len(rows),
+                music="../morning-kites-music/morning-kites.wav", samples=morning_kites_music.render())
+    # The last hit is not in the melody rows.
+    melody: list[Row] = [*morning_kites_music.MELODY, [77] + [None] * 7]
+    for i, (player, _) in enumerate(rows):
+        for slot, char in enumerate(player):
+            if char != ".":
+                add_melody_note(song, (2 + i) * MEASURE + slot * EIGHTH, char, melody, i)
+    add_beat(song, " ".join(beat for _, beat in rows))
     return song
 
 
@@ -651,3 +716,4 @@ if __name__ == "__main__":
     write(night_relay())
     write(easy_night_relay())
     write(hard_night_relay())
+    write(hard_morning_kites())
