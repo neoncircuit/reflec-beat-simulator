@@ -54,6 +54,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("night-relay", SharedRelay)]
         [TestCase("night-relay-easy", SharedRelay)]
         [TestCase("night-relay-hard", SharedRelay)]
+        [TestCase("morning-kites-easy", "../morning-kites-music/morning-kites.wav")]
         [TestCase("morning-kites", "../morning-kites-music/morning-kites.wav")]
         [TestCase("morning-kites-hard", "../morning-kites-music/morning-kites.wav")]
         public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
@@ -401,6 +402,20 @@ namespace ReflecBeatSimulator.Tests.EditMode
                 Assert.That(before[i].Tick - before[i - 1].Tick, Is.GreaterThanOrEqualTo(Constants.Ppq), $"tick {before[i].Tick}");
         }
 
+        /// <summary>The easy chart has one note at a time, and all the note types.</summary>
+        [Test]
+        public void EasyMorningKitesHasOneNoteAtATime()
+        {
+            Note[] notes = Load("morning-kites-easy").Notes.OrderBy(n => n.Tick).ToArray();
+
+            Assert.That(notes.Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
+            for (int i = 1; i < notes.Length; i++)
+            {
+                Assert.That(notes[i].Tick - notes[i - 1].Tick, Is.GreaterThanOrEqualTo(Constants.Ppq), $"tick {notes[i].Tick}");
+                Assert.That(notes[i].Tick, Is.GreaterThan(notes[i - 1].EndTick), $"tick {notes[i].Tick}");
+            }
+        }
+
         /// <summary>The rival answers in the rests, so no rival note is at the same time as a player note.</summary>
         [Test]
         public void NightRelayTakesTurns()
@@ -464,6 +479,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift-hard")]
         [TestCase("night-relay")]
         [TestCase("night-relay-easy")]
+        [TestCase("morning-kites-easy")]
         [TestCase("morning-kites")]
         [TestCase("morning-kites-hard")]
         public void PlayerNotesAreNotAmbiguous(string name)
@@ -488,6 +504,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("lantern-waltz", "lantern-waltz-hard")]
         [TestCase("night-relay-easy", "night-relay")]
         [TestCase("night-relay", "night-relay-hard")]
+        [TestCase("morning-kites-easy", "morning-kites")]
         [TestCase("morning-kites", "morning-kites-hard")]
         public void AHarderVersionOnlyAddsPlayerNotes(string easier, string harder)
         {

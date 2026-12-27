@@ -54,6 +54,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("night-relay-easy")]
         [TestCase("night-relay-hard")]
         [TestCase("morning-kites")]
+        [TestCase("morning-kites-easy")]
         [TestCase("morning-kites-hard")]
         public void BundledChartsHaveNoProblems(string name)
         {
