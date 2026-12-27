@@ -54,6 +54,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("night-relay", SharedRelay)]
         [TestCase("night-relay-easy", SharedRelay)]
         [TestCase("night-relay-hard", SharedRelay)]
+        [TestCase("morning-kites-hard", "../morning-kites-music/morning-kites.wav")]
         public void ChartParsesAndAudioIsLongerThanTheNotes(string name, string audioFile)
         {
             Chart chart = Load(name);
@@ -357,6 +358,33 @@ namespace ReflecBeatSimulator.Tests.EditMode
                 Assert.That(Rate(start, 4), Is.LessThan(peak), $"measure {start}");
         }
 
+        /// <summary>The song teaches hard charts: each part adds one thing, and the peak is at the end.</summary>
+        [Test]
+        public void MorningKitesTeachesOneThingAtATime()
+        {
+            const int measure = 4 * Constants.Ppq;
+            Note[] notes = Load("morning-kites-hard").Notes.ToArray();
+            Note[] Part(int start, int measures) => notes.Where(n => n.Tick >= start * measure && n.Tick < (start + measures) * measure).ToArray();
+            double Rate(int start, int measures) => Part(start, measures).Length / (measures * 4 * 60.0 / 138.0);
+            int Pairs(int start, int measures) => Part(start, measures).GroupBy(n => n.Tick).Count(g => g.Count() == 2);
+
+            Assert.That(notes.Any(n => n.IsRival), Is.False);
+            Assert.That(notes.Select(n => n.Type).Distinct(), Is.EquivalentTo(AllTypes));
+
+            // The intro has only the melody. The verse adds the beat, and then two notes together.
+            Assert.That(Part(2, 4).Select(n => n.Type), Is.All.EqualTo(NoteType.Tap));
+            Assert.That(Part(6, 4).Any(n => n.Type == NoteType.Vertical), Is.True);
+            Assert.That(Pairs(2, 8), Is.Zero);
+            Assert.That(Pairs(10, 4), Is.GreaterThan(0));
+
+            double chorus = Rate(14, 8), rest = Rate(22, 4), peak = Rate(32, 4);
+            Assert.That(Rate(2, 4), Is.LessThan(2.0));
+            Assert.That(rest, Is.LessThanOrEqualTo(0.5 * chorus));
+            Assert.That(peak, Is.GreaterThan(chorus).And.LessThan(4.5));
+            for (int start = 2; start < 32; start += 2)
+                Assert.That(Rate(start, 2), Is.LessThan(peak), $"measure {start}");
+        }
+
         /// <summary>The rival answers in the rests, so no rival note is at the same time as a player note.</summary>
         [Test]
         public void NightRelayTakesTurns()
@@ -420,6 +448,7 @@ namespace ReflecBeatSimulator.Tests.EditMode
         [TestCase("signal-drift-hard")]
         [TestCase("night-relay")]
         [TestCase("night-relay-easy")]
+        [TestCase("morning-kites-hard")]
         public void PlayerNotesAreNotAmbiguous(string name)
         {
             Note[] notes = Load(name).Notes.Where(n => !n.IsRival).OrderBy(n => n.TimeSec).ToArray();

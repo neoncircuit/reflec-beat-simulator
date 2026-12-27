@@ -70,3 +70,9 @@
   for it on 2026-12-26. There is one beat or more between two notes, but a beat is only 353 ms at
   170 BPM, so most measures have two notes. HP is 580 (player) and 390 (rival). In a simulation,
   GOOD on each note wins with Just Reflect. The level (3) is an estimate.
+- "Morning Kites" is the fourth song: 138 BPM, F major, and no rival. The owner selected it from two
+  samples on 2026-12-26, listened to the full song, and then asked for the chart. Its purpose is
+  to teach hard charts, so the hard version came first. It has 176 notes, and its level (6) is an
+  estimate.
+- At 138 BPM, eighth notes are 217 ms apart, so groups of eighth notes obey the 200 ms limit.
+- `scripts/song_sounds.py` has the sounds that the scripts for the music share.
