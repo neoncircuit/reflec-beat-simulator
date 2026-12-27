@@ -51,6 +51,7 @@ namespace ReflecBeatSimulator.Gameplay
             "night-relay-easy/night-relay-easy.rbchart.json",
             "night-relay-hard/night-relay-hard.rbchart.json",
             "morning-kites-music/morning-kites.wav",
+            "morning-kites/morning-kites.rbchart.json",
             "morning-kites-hard/morning-kites-hard.rbchart.json"
         };
 

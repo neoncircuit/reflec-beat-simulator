@@ -79,6 +79,7 @@ Count the player notes and divide by the seconds from the first to the last note
 | Our "Night Relay (Easy)" | 1.3 |
 | Our "Signal Drift", before the tempo change | 1.8 |
 | Our "Lantern Waltz" | 2.0 |
+| Our "Morning Kites", average | 2.0 |
 | Our "Night Relay", average | 2.4 |
 | Our "Night Relay", first chorus | 2.7 |
 | Our "Signal Drift", after the tempo change | 2.9 |

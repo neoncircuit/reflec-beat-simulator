@@ -76,3 +76,6 @@
   estimate.
 - At 138 BPM, eighth notes are 217 ms apart, so groups of eighth notes obey the 200 ms limit.
 - `scripts/song_sounds.py` has the sounds that the scripts for the music share.
+- "Morning Kites" (medium) keeps 119 of the 176 notes of the hard chart. The owner asked for it on
+  2026-12-27. The other hand plays only between the melody notes. Two notes together and groups of
+  eighth notes are only in the last chorus. The level (4) is an estimate.
