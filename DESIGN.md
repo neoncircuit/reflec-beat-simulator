@@ -182,6 +182,9 @@ comets-music/comets.ogg
 - A folder cannot have the name of a bundled song or its music.
 - Limits: 300 MB in total, 1000 files, 2 MB for a chart, and 3000 notes in a chart.
 - A song that is on the device already is replaced only if the player agrees.
+- If the notes or the speed of a replaced chart change, its high score is deleted.
+- The player can remove an added song, and then its high score is deleted. The player cannot
+  remove a bundled song.
 
 ---
 

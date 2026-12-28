@@ -72,7 +72,7 @@ namespace ReflecBeatSimulator.Tests
         {
             using SongPack pack = OpenPack("First", "Second");
 
-            _ui.ShowSongs("comets.zip", pack, new SongPackSong[0]);
+            _ui.ShowSongs("comets.zip", pack, new SongPackSong[0], new SongPackSong[0]);
 
             string[] texts = VisibleTexts();
             Assert.That(texts, Does.Contain("Add these songs?").And.Contain("Add 2 songs").And.Contain("Cancel"));
@@ -86,7 +86,7 @@ namespace ReflecBeatSimulator.Tests
         {
             using SongPack pack = OpenPack("First", "Second");
 
-            _ui.ShowSongs("", pack, new[] { pack.Songs[1] });
+            _ui.ShowSongs("", pack, new[] { pack.Songs[1] }, new SongPackSong[0]);
 
             string[] texts = VisibleTexts();
             Assert.That(texts, Does.Contain("Add and replace"));
@@ -97,27 +97,41 @@ namespace ReflecBeatSimulator.Tests
         public void AnErrorAfterAListShowsOnlyTheError()
         {
             using (SongPack pack = OpenPack("First"))
-                _ui.ShowSongs("comets.zip", pack, new SongPackSong[0]);
+                _ui.ShowSongs("comets.zip", pack, new SongPackSong[0], new SongPackSong[0]);
             Assert.That(VisibleTexts(), Does.Contain("Add this song?").And.Contain("Add song"));
 
-            _ui.ShowError("comets.zip", "The file is damaged.");
+            _ui.ShowError("Songs not added", "comets.zip", "The file is damaged.");
             Assert.That(VisibleTexts(), Is.EquivalentTo(new[] { "Songs not added", "From comets.zip", "The file is damaged.", "Close" }));
 
-            _ui.ShowBusy("Adding songs...");
+            _ui.ShowBusy("Add songs", "Adding songs...");
             Assert.That(VisibleTexts(), Is.EquivalentTo(new[] { "Add songs", "Adding songs..." }));
 
             _ui.Hide();
             Assert.That(VisibleTexts(), Is.Empty);
         }
 
-        [TestCase(0, false, "Ready to play")]
-        [TestCase(1, false, "1 place may be hard to play")]
-        [TestCase(3, false, "3 places may be hard to play")]
-        [TestCase(0, true, "Replaces your version")]
-        [TestCase(2, true, "Replaces your version. 2 places may be hard to play")]
-        public void TellsTheStatusOfASong(int problems, bool isReplaced, string expected)
+        [Test]
+        public void AsksBeforeASongIsRemoved()
         {
-            Assert.That(AddSongsUI.StatusOf(problems, isReplaced), Is.EqualTo(expected));
+            using (SongPack pack = OpenPack("First"))
+                _ui.ShowSongs("comets.zip", pack, new SongPackSong[0], new SongPackSong[0]);
+
+            _ui.ShowRemove("Second");
+
+            string[] texts = VisibleTexts();
+            Assert.That(texts, Does.Contain("Remove this song?").And.Contain("Second").And.Contain("Remove").And.Contain("Cancel"));
+            Assert.That(texts, Does.Not.Contain("First"));
+        }
+
+        [TestCase(0, false, false, "Ready to play")]
+        [TestCase(1, false, false, "1 place may be hard to play")]
+        [TestCase(3, false, false, "3 places may be hard to play")]
+        [TestCase(0, true, false, "Replaces your version")]
+        [TestCase(2, true, false, "Replaces your version. 2 places may be hard to play")]
+        [TestCase(0, true, true, "Replaces your version and clears its score")]
+        public void TellsTheStatusOfASong(int problems, bool isReplaced, bool losesScore, string expected)
+        {
+            Assert.That(AddSongsUI.StatusOf(problems, isReplaced, losesScore), Is.EqualTo(expected));
         }
 
         /// <summary>A title comes from another person, so it must not change the look of the menu.</summary>

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace ReflecBeatSimulator.UI
 {
-    /// <summary>The panel that shows the songs of a song file before the game adds them. It also shows errors.</summary>
+    /// <summary>The panel that shows the songs of a song file before the game adds them. It also shows errors, and asks before a song is removed.</summary>
     public sealed class AddSongsUI : MonoBehaviour
     {
         [SerializeField] private GameObject _panel;
@@ -24,16 +24,16 @@ namespace ReflecBeatSimulator.UI
 
         private readonly List<GameObject> _rows = new List<GameObject>();
 
-        /// <summary>Fired when the player closes the panel and adds no songs.</summary>
+        /// <summary>Fired when the player closes the panel and changes nothing.</summary>
         public event Action OnCancel;
 
-        /// <summary>Fired when the player wants to add the songs.</summary>
-        public event Action OnAdd;
+        /// <summary>Fired when the player agrees to add or remove what the panel shows.</summary>
+        public event Action OnConfirm;
 
         private void Awake()
         {
             _cancelButton.onClick.AddListener(() => OnCancel?.Invoke());
-            _addButton.onClick.AddListener(() => OnAdd?.Invoke());
+            _addButton.onClick.AddListener(() => OnConfirm?.Invoke());
         }
 
         private void Update()
@@ -52,33 +52,45 @@ namespace ReflecBeatSimulator.UI
         }
 
         /// <summary>Shows a text without buttons, while the game does something.</summary>
-        public void ShowBusy(string message)
+        /// <param name="title">What the player does.</param>
+        /// <param name="message">What the game does now.</param>
+        public void ShowBusy(string title, string message)
         {
-            Show("Add songs", string.Empty, message, canCancel: false);
+            Show(title, string.Empty, message, canCancel: false);
         }
 
-        /// <summary>Shows why the songs cannot be added.</summary>
+        /// <summary>Shows why the songs cannot be added or removed.</summary>
+        /// <param name="title">What did not work.</param>
         /// <param name="fileName">Name of the file. It can be empty.</param>
         /// <param name="message">The reason, for the player.</param>
-        public void ShowError(string fileName, string message)
+        public void ShowError(string title, string fileName, string message)
         {
-            Show("Songs not added", FromFile(fileName), message, canCancel: true);
+            Show(title, FromFile(fileName), message, canCancel: true);
             _cancelLabel.text = "Close";
+        }
+
+        /// <summary>Asks the player before a song is removed.</summary>
+        /// <param name="songTitle">Title of the song.</param>
+        public void ShowRemove(string songTitle)
+        {
+            Show("Remove this song?", songTitle, "This deletes the song and its high score from this device. To play it again, add its song file again.", canCancel: true);
+            _cancelLabel.text = "Cancel";
+            ShowConfirm("Remove", DefaultVisualTheme.Rival);
         }
 
         /// <summary>Shows the songs of a file, and asks the player.</summary>
         /// <param name="fileName">Name of the file. It can be empty.</param>
         /// <param name="pack">The checked song file.</param>
         /// <param name="replaced">The songs that replace a song on the device.</param>
-        public void ShowSongs(string fileName, SongPack pack, ICollection<SongPackSong> replaced)
+        /// <param name="lostScores">The songs of <paramref name="replaced"/> that have a high score which the game deletes.</param>
+        public void ShowSongs(string fileName, SongPack pack, ICollection<SongPackSong> replaced, ICollection<SongPackSong> lostScores)
         {
             string size = $"{Math.Max(0.1, pack.TotalBytes / (1024.0 * 1024.0)):0.0} MB";
             string from = FromFile(fileName);
             Show(pack.Songs.Count == 1 ? "Add this song?" : "Add these songs?", from.Length > 0 ? $"{from}  -  {size}" : size, string.Empty, canCancel: true);
             _cancelLabel.text = "Cancel";
             _list.gameObject.SetActive(true);
-            _addButton.gameObject.SetActive(true);
-            _addLabel.text = replaced.Count > 0 ? "Add and replace" : pack.Songs.Count == 1 ? "Add song" : $"Add {pack.Songs.Count} songs";
+            ShowConfirm(replaced.Count > 0 ? "Add and replace" : pack.Songs.Count == 1 ? "Add song" : $"Add {pack.Songs.Count} songs", DefaultVisualTheme.Accent);
 
             foreach (SongPackSong song in pack.Songs)
             {
@@ -89,7 +101,7 @@ namespace ReflecBeatSimulator.UI
                 bool isReplaced = replaced.Contains(song);
                 SetText(row, "TitleText", song.Meta.Title);
                 SetText(row, "LevelText", $"Level {song.Meta.Level}");
-                Text status = SetText(row, "StatusText", StatusOf(song.Problems.Count, isReplaced));
+                Text status = SetText(row, "StatusText", StatusOf(song.Problems.Count, isReplaced, lostScores.Contains(song)));
                 status.color = isReplaced || song.Problems.Count > 0 ? DefaultVisualTheme.Accent : DefaultVisualTheme.GradeGreat;
             }
 
@@ -99,13 +111,24 @@ namespace ReflecBeatSimulator.UI
         /// <summary>Returns the text below the title of a song.</summary>
         /// <param name="problems">Number of places that a player possibly cannot play.</param>
         /// <param name="isReplaced">True if the song replaces a song on the device.</param>
-        public static string StatusOf(int problems, bool isReplaced)
+        /// <param name="losesScore">True if the notes changed, so that the game deletes the high score.</param>
+        public static string StatusOf(int problems, bool isReplaced, bool losesScore)
         {
             string places = problems == 1 ? "1 place may be hard to play" : $"{problems} places may be hard to play";
             if (isReplaced)
-                return problems > 0 ? $"Replaces your version. {places}" : "Replaces your version";
+            {
+                string replaces = losesScore ? "Replaces your version and clears its score" : "Replaces your version";
+                return problems > 0 ? $"{replaces}. {places}" : replaces;
+            }
 
             return problems > 0 ? places : "Ready to play";
+        }
+
+        private void ShowConfirm(string label, Color color)
+        {
+            _addLabel.text = label;
+            _addButton.targetGraphic.color = color;
+            _addButton.gameObject.SetActive(true);
         }
 
         private void Show(string title, string file, string message, bool canCancel)

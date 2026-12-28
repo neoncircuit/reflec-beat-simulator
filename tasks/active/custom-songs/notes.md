@@ -10,6 +10,8 @@
 - Part 2: on a phone, "Add songs" and "Calibrate timing" are both above the song list.
 - `SongFilePicker.java` compiles in the Android build, but it was not run on a device yet.
   If Android closes the game while the picker is open, the player must start again.
-- Part 3: a high score belongs to the path of a chart folder. When a song is removed or
-  replaced, decide what happens to its high score.
+- Part 3: a removed song loses its high score. A replaced song loses it only if the notes or
+  the speed changed. A new title, level, or audio offset keeps the high score.
+- A song counts as added if its folder does not have the name of a bundled song. This includes
+  the folders that a person copied to the device by hand.
 - Not in this task: a chart editor on the device, cover pictures, and an online library.

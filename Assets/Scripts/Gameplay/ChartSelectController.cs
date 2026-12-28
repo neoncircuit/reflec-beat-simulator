@@ -12,7 +12,7 @@ namespace ReflecBeatSimulator.Gameplay
     {
         [SerializeField] private ChartSelectUI _ui;
 
-        private readonly List<string> _chartDirectories = new List<string>();
+        private readonly List<SongListEntry> _songs = new List<SongListEntry>();
         private bool _isLoading;
         private CancellationTokenSource _loadCts;
 
@@ -87,17 +87,17 @@ namespace ReflecBeatSimulator.Gameplay
             _ui?.SetTitle("Choose a song");
             _ui?.ClearButtons();
 
-            // The index of a card is also the index of its folder.
-            _chartDirectories.Clear();
+            // The index of a card is also the index of its song.
+            _songs.Clear();
             foreach (SongListEntry song in songs)
             {
-                Debug.Log($"  [{_chartDirectories.Count}] {song.Directory}");
+                Debug.Log($"  [{_songs.Count}] {song.Directory}");
                 string level = song.Level.HasValue ? $"Level {song.Level}" : string.Empty;
-                _ui?.AddButton(song.Title, song.Artist, level, BestText(song), _chartDirectories.Count);
-                _chartDirectories.Add(song.Directory);
+                _ui?.AddButton(song.Title, song.Artist, level, BestText(song), _songs.Count, song.IsAdded);
+                _songs.Add(song);
             }
 
-            if (_chartDirectories.Count == 0)
+            if (_songs.Count == 0)
                 _ui?.AddButton("No charts found", string.Empty, string.Empty, string.Empty, -1);
 
             _ui?.SetInteractable(true);
@@ -109,7 +109,19 @@ namespace ReflecBeatSimulator.Gameplay
         {
             RefreshList();
             if (_ui != null)
-                _ui.SelectAndShow(_chartDirectories.IndexOf(directory));
+                _ui.SelectAndShow(_songs.FindIndex(song => song.Directory == directory));
+        }
+
+        /// <summary>Returns the song of a card.</summary>
+        public SongListEntry GetSong(int index) => _songs[index];
+
+        /// <summary>Reads the list again after the player removed a song, and selects the song that is now in its place.</summary>
+        /// <param name="index">Index of the card that the song had.</param>
+        public void ShowAfterRemoval(int index)
+        {
+            RefreshList();
+            if (_ui != null)
+                _ui.SelectAndShow(System.Math.Min(index, _songs.Count - 1));
         }
 
         /// <summary>Returns the text for the best result of a song. It is empty if the chart cannot be read.</summary>
@@ -124,7 +136,7 @@ namespace ReflecBeatSimulator.Gameplay
 
         private async void OnChartSelected(int index)
         {
-            if (_isLoading || index < 0 || index >= _chartDirectories.Count)
+            if (_isLoading || index < 0 || index >= _songs.Count)
                 return;
 
             _loadCts?.Cancel();
@@ -140,7 +152,7 @@ namespace ReflecBeatSimulator.Gameplay
                 _ui.SetInteractable(false);
             }
 
-            string directory = _chartDirectories[index];
+            string directory = _songs[index].Directory;
             ChartSession.Clear();
 
             try

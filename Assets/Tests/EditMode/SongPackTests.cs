@@ -68,6 +68,98 @@ namespace ReflecBeatSimulator.Tests.EditMode
             pack.Install(_root, replace);
         }
 
+        [TestCase(Note, 1, 0, false)]
+        [TestCase(Note, 5, 30, false)]
+        [TestCase(@"{ ""tick"": 960, ""type"": ""tap"", ""x"": 0.6 }", 1, 0, true)]
+        [TestCase(Note + @", { ""tick"": 1440, ""type"": ""tap"", ""x"": 0.5 }", 1, 0, true)]
+        public void KnowsIfTheNotesOfASongChange(string notes, int level, int offset, bool expected)
+        {
+            Write("song/old-name.rbchart.json", Chart("Old", "a.wav"));
+            string chart = Encoding.UTF8.GetString(Chart("New", "a.wav", level, notes)).Replace(@"""audioOffsetMs"": 0", $@"""audioOffsetMs"": {offset}");
+            MakeZip(("song/a.rbchart.json", Encoding.UTF8.GetBytes(chart)), ("song/a.wav", Wav), ("new/n.rbchart.json", Chart("N", "../song/a.wav")));
+
+            using SongPack pack = SongPack.Open(_zip);
+
+            Assert.That(pack.ChangesNotes(_root, pack.Songs.Single(s => s.Folder == "song")), Is.EqualTo(expected));
+            Assert.That(pack.ChangesNotes(_root, pack.Songs.Single(s => s.Folder == "new")), Is.False, "A new song has no old notes.");
+        }
+
+        [Test]
+        public void RemovesTheMusicWithTheLastSongThatUsesIt()
+        {
+            MakeTwoLevels();
+            Install();
+
+            InstalledSongs.Remove(_root, Path.Combine(_root, "comets"));
+            Assert.That(InstalledFiles(), Is.EqualTo(new[] { "charts/comets-hard/hard.rbchart.json", "charts/comets-music/comets.wav" }));
+
+            InstalledSongs.Remove(_root, Path.Combine(_root, "comets-hard"));
+            Assert.That(Directory.GetFileSystemEntries(_root), Is.Empty);
+        }
+
+        [Test]
+        public void KeepsMusicInTheRemovedFolderThatADifferentSongUses()
+        {
+            Write("song/a.rbchart.json", Chart("A", "a.wav"));
+            Write("song/a.wav", Wav);
+            Write("song/notes.txt", Wav);
+            Write("song-hard/b.rbchart.json", Chart("B", "../song/a.wav"));
+
+            InstalledSongs.Remove(_root, Path.Combine(_root, "song"));
+            Assert.That(InstalledFiles(), Is.EqualTo(new[] { "charts/song-hard/b.rbchart.json", "charts/song/a.wav", "charts/song/notes.txt" }));
+
+            InstalledSongs.Remove(_root, Path.Combine(_root, "song-hard"));
+            Assert.That(InstalledFiles(), Is.EqualTo(new[] { "charts/song/notes.txt" }), "Only the player can delete other files.");
+        }
+
+        [TestCase("../../outside.wav")]
+        [TestCase("../outside.wav")]
+        [TestCase("../lantern-waltz-music/lantern-waltz.wav")]
+        [TestCase("../a/b/deep.wav")]
+        public void RemoveKeepsMusicThatIsNotInAFolderOfThePlayer(string audioFile)
+        {
+            string music = Path.GetFullPath(Path.Combine(_root, "song", audioFile));
+            Directory.CreateDirectory(Path.GetDirectoryName(music));
+            File.WriteAllBytes(music, Wav);
+            Write("song/a.rbchart.json", Chart("A", audioFile));
+
+            InstalledSongs.Remove(_root, Path.Combine(_root, "song"));
+
+            Assert.That(File.Exists(music), Is.True);
+            Assert.That(Directory.Exists(Path.Combine(_root, "song")), Is.False);
+        }
+
+        [Test]
+        public void RemovesASongThatCannotBeRead()
+        {
+            Write("song/a.rbchart.json", Wav);
+            InstalledSongs.Remove(_root, Path.Combine(_root, "song"));
+            Assert.That(Directory.GetFileSystemEntries(_root), Is.Empty);
+        }
+
+        [TestCase("charts/lantern-waltz")]
+        [TestCase("charts/tutorial")]
+        [TestCase("charts")]
+        [TestCase("other/song")]
+        [TestCase("charts/song/inner")]
+        public void DoesNotRemoveOtherFolders(string folder)
+        {
+            string directory = Path.Combine(_temp, folder);
+            Directory.CreateDirectory(directory);
+            File.WriteAllBytes(Path.Combine(directory, "a.rbchart.json"), Chart("A", "a.wav"));
+
+            Assert.Throws<SongPackException>(() => InstalledSongs.Remove(_root, directory));
+            Assert.That(File.Exists(Path.Combine(directory, "a.rbchart.json")), Is.True);
+        }
+
+        [TestCase("tutorial", false)]
+        [TestCase("night-relay-hard", false)]
+        [TestCase("comets", true)]
+        public void KnowsWhichSongsThePlayerAdded(string folder, bool expected)
+        {
+            Assert.That(InstalledSongs.IsAdded(Path.Combine(_root, folder)), Is.EqualTo(expected));
+        }
+
         private void AssertRejected(string message)
         {
             var ex = Assert.Throws<SongPackException>(() => SongPack.Open(_zip).Dispose());

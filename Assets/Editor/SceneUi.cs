@@ -247,6 +247,10 @@ namespace ReflecBeatSimulator.EditorTools
             Toggle syncCheck = ToggleRow(settings, "SyncCheckToggle", "Sync check", 4);
             Button calibrate = TextButton(root, "CalibrateButton", "Calibrate timing", TopRight, new Vector2(-140f, -818f), new Vector2(columnWidth - 88f, 84f), accent: false);
 
+            Button remove = TextButton(root, "RemoveButton", "Remove", TopRight, new Vector2(-140f, -818f), new Vector2(221f, 84f), accent: false);
+            remove.GetComponentInChildren<Text>().color = DefaultVisualTheme.Rival;
+            remove.gameObject.SetActive(false);
+
             Button play = TextButton(root, "PlayButton", "Play", BottomRight, new Vector2(-96f, 72f), new Vector2(columnWidth, 128f), accent: true);
             Text playLabel = play.GetComponentInChildren<Text>();
             playLabel.fontSize = 42;
@@ -255,11 +259,13 @@ namespace ReflecBeatSimulator.EditorTools
             var ui = root.AddComponent<ChartSelectUI>();
             Wire(ui, ("_titleText", title), ("_content", content), ("_chartButtonPrefab", CreateSongCard(cardPrefabPath)), ("_autoplayToggle", autoplay),
                 ("_syncCheckToggle", syncCheck), ("_rivalViewButton", rivalView), ("_rivalViewLabel", rivalView.transform.Find("Value").GetComponent<Text>()),
-                ("_notePathsButton", notePaths), ("_notePathsLabel", notePaths.transform.Find("Value").GetComponent<Text>()), ("_calibrateButton", calibrate), ("_addSongsButton", addSongs), ("_playButton", play), ("_playLabel", playLabel),
+                ("_notePathsButton", notePaths), ("_notePathsLabel", notePaths.transform.Find("Value").GetComponent<Text>()), ("_calibrateButton", calibrate), ("_addSongsButton", addSongs), ("_removeButton", remove), ("_playButton", play), ("_playLabel", playLabel),
                 ("_approachTimeLabel", speedValue), ("_approachTimePrevButton", previous), ("_approachTimeNextButton", next));
 
             var layout = root.AddComponent<ChartSelectLayout>();
-            Wire(layout, ("_title", title.rectTransform), ("_addSongsButton", addSongs.transform), ("_settings", settings.transform), ("_settingsTitle", settingsTitle.rectTransform), ("_calibrateButton", calibrate.transform), ("_playButton", play.transform));
+            Wire(layout, ("_title", title.rectTransform), ("_addSongsButton", addSongs.transform), ("_settings", settings.transform), ("_settingsTitle", settingsTitle.rectTransform), ("_calibrateButton", calibrate.transform),
+                ("_calibrateLabel", calibrate.GetComponentInChildren<Text>()), ("_removeButton", remove.transform), ("_playButton", play.transform));
+            Wire(ui, ("_layout", layout));
             WireList(layout, "_rows", speed.transform, autoplay.transform, rivalView.transform, notePaths.transform, syncCheck.transform);
             return ui;
         }
@@ -317,6 +323,9 @@ namespace ReflecBeatSimulator.EditorTools
 
             FitInside(Label(root, "TitleText", "Title", TopLeft, new Vector2(56f, -38f), new Vector2(760f, 62f), 48, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true), 24);
             FitInside(Label(root, "ArtistText", "Artist", TopLeft, new Vector2(56f, -104f), new Vector2(760f, 44f), 30, TextAnchor.UpperLeft, DefaultVisualTheme.TextMuted), 18);
+            Image tag = Shape(root, "AddedTag", _assets.Rounded, TopLeft, new Vector2(56f, -101f), new Vector2(112f, 42f), DefaultVisualTheme.Divider);
+            Label(tag.gameObject, "Text", "Added", Center, Vector2.zero, new Vector2(112f, 42f), 24, TextAnchor.MiddleCenter, DefaultVisualTheme.GradeGreat, bold: true);
+            tag.gameObject.SetActive(false);
             Label(root, "DifficultyText", "Level 1", TopRight, new Vector2(-48f, -44f), new Vector2(240f, 44f), 34, TextAnchor.UpperRight, DefaultVisualTheme.Accent, bold: true);
             Label(root, "BestText", "Not played", TopRight, new Vector2(-48f, -104f), new Vector2(240f, 44f), 30, TextAnchor.UpperRight, DefaultVisualTheme.TextMuted);
 

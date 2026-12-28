@@ -36,7 +36,7 @@ M8 tasks wait for the owner's PC:
 - [ ] Check of a chart in Chart Preview — `active/chart-check/`. The code is done.
   The owner must try it.
 - [ ] Custom songs — `active/custom-songs/`. The owner approved the plan on
-  2026-12-28. Parts 1 and 2 of 3 are done.
+  2026-12-28. All 3 parts are done. A test on a device is open.
 - [x] Bug sweep — `active/bug-sweep/`. The owner asked for it on 2026-12-24.
 
 The owner accepted Editor playability on 2026-12-23. This opened the M8

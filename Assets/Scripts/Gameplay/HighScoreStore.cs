@@ -82,6 +82,15 @@ namespace ReflecBeatSimulator.Gameplay
             SaveData(data);
         }
 
+        /// <summary>Deletes the best results of these charts.</summary>
+        public static void Remove(IEnumerable<string> chartPaths)
+        {
+            var keys = new HashSet<string>(chartPaths.Select(NormalizePath));
+            HighScoreData data = LoadData();
+            if (data.entries.RemoveAll(e => keys.Contains(NormalizePath(e.chartPath))) > 0)
+                SaveData(data);
+        }
+
         private static bool IsBetterThan(Score score, HighScoreEntry existing)
         {
             if (score.AchievementRate > existing.achievementRate)
