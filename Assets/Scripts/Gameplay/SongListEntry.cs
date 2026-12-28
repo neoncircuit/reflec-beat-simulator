@@ -22,6 +22,9 @@ namespace ReflecBeatSimulator.Gameplay
         /// <summary>Level of the chart, or null if the chart cannot be read.</summary>
         public int? Level { get; private set; }
 
+        /// <summary>True if the player added this song. False for a song of the game.</summary>
+        public bool IsAdded => InstalledSongs.IsAdded(Directory);
+
         /// <summary>
         /// Reads the charts in these folders. The easiest chart is first. Charts with the same level are in the order
         /// of their titles. Charts that cannot be read are last.

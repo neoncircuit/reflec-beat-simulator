@@ -292,6 +292,40 @@ namespace ReflecBeatSimulator.Gameplay
             }
         }
 
+        /// <summary>
+        /// True if the notes or the speed of an installed chart are different in this file, so that its high score is not
+        /// correct after the install. A new title, level, or audio offset does not change the notes.
+        /// </summary>
+        /// <param name="chartsRoot">The folder of the installed charts.</param>
+        /// <param name="song">A song of this file.</param>
+        public bool ChangesNotes(string chartsRoot, SongPackSong song)
+        {
+            string folder = Path.GetDirectoryName(ToFullPath(chartsRoot, song.ChartPath));
+            string installed = Directory.Exists(folder) ? Directory.GetFiles(folder, "*" + ChartSuffix).FirstOrDefault() : null;
+            if (installed == null)
+                return false;
+
+            try
+            {
+                using var reader = new StreamReader(_files[song.ChartPath].Open(), Encoding.UTF8);
+                return NotesOf(reader.ReadToEnd()) != NotesOf(File.ReadAllText(installed));
+            }
+            catch (RbChartException)
+            {
+                return true;
+            }
+        }
+
+        /// <summary>Returns a text that is the same for two charts with the same notes and speed.</summary>
+        private static string NotesOf(string json)
+        {
+            Chart chart = ChartParser.Parse(json);
+            chart.Meta = new ChartMeta { Title = "-", Artist = "-", Charter = "-", AudioFile = "-", Difficulty = "-" };
+            chart.Rival = null;
+            chart.Timing.AudioOffsetMs = 0;
+            return ChartWriter.ToJson(chart);
+        }
+
         private bool Replaces(string chartsRoot, SongPackSong song)
         {
             string chartPath = ToFullPath(chartsRoot, song.ChartPath);
@@ -321,7 +355,7 @@ namespace ReflecBeatSimulator.Gameplay
         }
 
         /// <summary>Returns the full path of the music of an installed chart, or null if the chart cannot be read.</summary>
-        private static string InstalledMusicPath(string chartPath)
+        internal static string InstalledMusicPath(string chartPath)
         {
             try
             {
@@ -429,7 +463,7 @@ namespace ReflecBeatSimulator.Gameplay
 
         private static string ToFullPath(string root, string path) => Path.GetFullPath(Path.Combine(root, path));
 
-        private static bool IsSamePath(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+        internal static bool IsSamePath(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
         private static SongPackException TooLarge() => new SongPackException($"The file is too large. The limit is {MaxTotalBytes / (1024 * 1024)} MB.");
 

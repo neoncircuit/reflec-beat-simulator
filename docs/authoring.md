@@ -56,6 +56,10 @@ The other person copies the file to their device, taps **Add songs** in the song
 selects the file. The game checks the file, shows the songs, and adds them only after a tap on
 the yellow button. If a song is on the device already, the game says so before it replaces it.
 
+A song that the player added has the tag **Added**. To delete it, select it and tap **Remove**.
+Each level of a song is removed separately. The music goes with the last level that uses it.
+If you send a new version with different notes, the high score of the old version is deleted.
+
 Only share music and charts that you have the right to share.
 
 ### What about official Reflec Beat charts?

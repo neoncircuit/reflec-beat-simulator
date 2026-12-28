@@ -22,6 +22,8 @@ namespace ReflecBeatSimulator.UI
         [SerializeField] private Text _notePathsLabel;
         [SerializeField] private Button _calibrateButton;
         [SerializeField] private Button _addSongsButton;
+        [SerializeField] private Button _removeButton;
+        [SerializeField] private ChartSelectLayout _layout;
         [SerializeField] private Button _playButton;
         [SerializeField] private Text _playLabel;
         [SerializeField] private Text _approachTimeLabel;
@@ -32,6 +34,7 @@ namespace ReflecBeatSimulator.UI
 
         private readonly List<GameObject> _buttons = new List<GameObject>();
         private readonly List<string> _titles = new List<string>();
+        private readonly List<bool> _isAdded = new List<bool>();
         private int _approachTimeIndex;
         private int _selected = -1;
         private bool _interactable = true;
@@ -42,6 +45,9 @@ namespace ReflecBeatSimulator.UI
 
         /// <summary>Fired when the player wants to add songs from a file.</summary>
         public event Action OnAddSongs;
+
+        /// <summary>Fired with the index of the selected song when the player wants to remove it.</summary>
+        public event Action<int> OnRemove;
 
         public bool Autoplay => _autoplayToggle != null && _autoplayToggle.isOn;
         public bool SyncCheck => _syncCheckToggle != null && _syncCheckToggle.isOn;
@@ -84,6 +90,9 @@ namespace ReflecBeatSimulator.UI
             if (_addSongsButton != null)
                 _addSongsButton.onClick.AddListener(() => OnAddSongs?.Invoke());
 
+            if (_removeButton != null)
+                _removeButton.onClick.AddListener(() => OnRemove?.Invoke(_selected));
+
             if (_rivalViewButton != null)
                 _rivalViewButton.onClick.AddListener(NextRivalView);
 
@@ -109,6 +118,9 @@ namespace ReflecBeatSimulator.UI
 
             if (_addSongsButton != null)
                 _addSongsButton.onClick.RemoveAllListeners();
+
+            if (_removeButton != null)
+                _removeButton.onClick.RemoveAllListeners();
 
             if (_rivalViewButton != null)
                 _rivalViewButton.onClick.RemoveAllListeners();
@@ -233,11 +245,19 @@ namespace ReflecBeatSimulator.UI
 
             _buttons.Clear();
             _titles.Clear();
+            _isAdded.Clear();
             _selected = -1;
             UpdatePlayButton();
         }
 
-        public void AddButton(string title, string artist, string difficulty, string best, int index)
+        /// <summary>Adds a card to the list.</summary>
+        /// <param name="title">Title of the song.</param>
+        /// <param name="artist">Artist of the song.</param>
+        /// <param name="difficulty">Text for the level.</param>
+        /// <param name="best">Text for the best result.</param>
+        /// <param name="index">Index of the song, or -1 for a card that is not a song.</param>
+        /// <param name="isAdded">True if the player added the song. Then the card has a tag, and the player can remove the song.</param>
+        public void AddButton(string title, string artist, string difficulty, string best, int index, bool isAdded = false)
         {
             if (_content == null)
             {
@@ -268,6 +288,10 @@ namespace ReflecBeatSimulator.UI
 
             _buttons.Add(button);
             _titles.Add(title);
+            _isAdded.Add(isAdded);
+            if (isAdded)
+                ShowAddedTag(button);
+
             if (index >= 0 && _selected < 0)
                 Select(index);
             else
@@ -325,6 +349,29 @@ namespace ReflecBeatSimulator.UI
 
             if (_playLabel != null)
                 _playLabel.text = hasSong ? $"Play {_titles[_selected]}" : "Play";
+
+            if (_removeButton != null)
+                _removeButton.interactable = _interactable;
+
+            if (_layout != null)
+                _layout.ShowRemove(hasSong && _isAdded[_selected]);
+        }
+
+        /// <summary>Shows the tag after the name of the artist. A long name gets smaller.</summary>
+        private static void ShowAddedTag(GameObject card)
+        {
+            const float space = 20f;
+            var tag = card.transform.Find("AddedTag") as RectTransform;
+            var artist = card.transform.Find("ArtistText")?.GetComponent<Text>();
+            if (tag == null || artist == null)
+                return;
+
+            RectTransform area = artist.rectTransform;
+            float left = area.anchoredPosition.x;
+            float width = Mathf.Min(artist.preferredWidth + 2f, area.sizeDelta.x - tag.sizeDelta.x - space);
+            area.sizeDelta = new Vector2(width, area.sizeDelta.y);
+            tag.anchoredPosition = new Vector2(left + width + space, tag.anchoredPosition.y);
+            tag.gameObject.SetActive(true);
         }
 
         private static void ShowSelected(GameObject card, bool selected)

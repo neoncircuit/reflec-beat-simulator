@@ -61,6 +61,29 @@ namespace ReflecBeatSimulator.Tests
             Assert.That(Positions(), Is.EqualTo(before));
         }
 
+        [TestCase(1440f)]
+        [TestCase(1200f)]
+        [TestCase(1080f)]
+        [TestCase(823f)]
+        public void RemoveHasItsOwnPlace(float height)
+        {
+            Show(height);
+            Vector2 addSongs = Area(Find("AddSongsButton")).position;
+            Assert.That(Find("RemoveButton").gameObject.activeSelf, Is.False);
+
+            _layout.ShowRemove(true);
+            _layout.Apply(height);
+
+            RectTransform[] parts = { Find("RemoveButton"), Find("CalibrateButton"), Find("AddSongsButton"), Find("TitleText"), Find("PlayButton"), Find("SongList"), Find("PlaySettings/SyncCheckToggle") };
+            Assert.That(parts[0].gameObject.activeSelf, Is.True);
+            foreach (RectTransform part in parts)
+                AssertInside(Area(_screen), part);
+            foreach (RectTransform part in parts)
+                foreach (RectTransform other in parts.Where(p => p != part))
+                    Assert.That(Area(part).Overlaps(Area(other)), Is.False, $"{part.name} covers {other.name}");
+            Assert.That(Area(Find("AddSongsButton")).position, Is.EqualTo(addSongs));
+        }
+
         [TestCase(1200f)]
         [TestCase(823f)]
         public void TheAddSongsPanelFitsOnTheScreen(float height)

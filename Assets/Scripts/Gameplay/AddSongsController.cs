@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using ReflecBeatSimulator.UI;
@@ -7,7 +8,10 @@ using UnityEngine;
 
 namespace ReflecBeatSimulator.Gameplay
 {
-    /// <summary>Adds songs from a file: opens the file picker, shows the songs, and installs them if the player agrees.</summary>
+    /// <summary>
+    /// Adds songs from a file: opens the file picker, shows the songs, and installs them if the player agrees.
+    /// It also removes a song that the player added.
+    /// </summary>
     public sealed class AddSongsController : MonoBehaviour
     {
         [SerializeField] private ChartSelectUI _menu;
@@ -17,20 +21,24 @@ namespace ReflecBeatSimulator.Gameplay
         private SongFilePicker.PickedFile _file;
         private SongPack _pack;
         private bool _hasReplaced;
+        private List<string> _lostScores = new List<string>();
+        private int _indexToRemove = -1;
         private bool _isBusy;
 
         private void Start()
         {
             _menu.OnAddSongs += OnAddSongs;
+            _menu.OnRemove += OnRemove;
             _ui.OnCancel += Close;
-            _ui.OnAdd += OnAdd;
+            _ui.OnConfirm += OnConfirm;
         }
 
         private void OnDestroy()
         {
             _menu.OnAddSongs -= OnAddSongs;
+            _menu.OnRemove -= OnRemove;
             _ui.OnCancel -= Close;
-            _ui.OnAdd -= OnAdd;
+            _ui.OnConfirm -= OnConfirm;
             if (!_isBusy)
                 CloseFile();
         }
@@ -40,9 +48,9 @@ namespace ReflecBeatSimulator.Gameplay
             if (_isBusy)
                 return;
 
-            await RunAsync(async () =>
+            await RunAsync("Songs not added", async () =>
             {
-                _ui.ShowBusy("Select a song file.");
+                _ui.ShowBusy("Add songs", "Select a song file.");
                 SongFilePicker.PickedFile file = await SongFilePicker.PickAsync();
                 if (file == null)
                     _ui.Hide();
@@ -56,44 +64,83 @@ namespace ReflecBeatSimulator.Gameplay
         {
             CloseFile();
             _file = file;
-            _ui.ShowBusy("Checking the file...");
+            _ui.ShowBusy("Add songs", "Checking the file...");
 
             // The path must be read on the main thread. The check can take some time, so it is on a different thread.
             string root = ChartRepository.ChartsRoot;
-            List<SongPackSong> replaced = await Task.Run(() =>
+            (List<SongPackSong> replaced, List<SongPackSong> changed) = await Task.Run(() =>
             {
                 _pack = SongPack.Open(file.Path);
-                return _pack.FindReplaced(root);
+                List<SongPackSong> found = _pack.FindReplaced(root);
+                return (found, found.Where(song => _pack.ChangesNotes(root, song)).ToList());
             });
+
+            // An old score is not correct for new notes.
+            List<SongPackSong> lost = changed.Where(song => HighScoreStore.LoadBest(Path.Combine(root, song.Folder)) != null).ToList();
+            _lostScores = lost.Select(song => Path.Combine(root, song.Folder)).ToList();
 
             _hasReplaced = replaced.Count > 0;
             if (_ui != null)
-                _ui.ShowSongs(file.Name, _pack, replaced);
+                _ui.ShowSongs(file.Name, _pack, replaced, lost);
         }
 
-        private async void OnAdd()
+        private void OnRemove(int index)
         {
-            if (_isBusy || _pack == null)
+            if (_isBusy)
                 return;
 
-            await RunAsync(async () =>
-            {
-                _ui.ShowBusy("Adding songs...");
-                string root = ChartRepository.ChartsRoot;
-                await Task.Run(() => _pack.Install(root, _hasReplaced));
+            _indexToRemove = index;
+            _ui.ShowRemove(_songList.GetSong(index).Title);
+        }
 
-                string first = _pack.Songs.First().Folder;
-                CloseFile();
-                if (_ui == null)
-                    return;
+        private async void OnConfirm()
+        {
+            if (_isBusy)
+                return;
 
-                _ui.Hide();
-                _songList.ShowNewSong(System.IO.Path.Combine(root, first));
-            });
+            if (_indexToRemove >= 0)
+                await RunAsync("Song not removed", RemoveAsync);
+            else if (_pack != null)
+                await RunAsync("Songs not added", AddAsync);
+        }
+
+        private async Task RemoveAsync()
+        {
+            int index = _indexToRemove;
+            _indexToRemove = -1;
+            string directory = _songList.GetSong(index).Directory;
+            string root = ChartRepository.ChartsRoot;
+            _ui.ShowBusy("Remove song", "Removing the song...");
+            await Task.Run(() => InstalledSongs.Remove(root, directory));
+
+            HighScoreStore.Remove(new[] { directory });
+            if (_ui == null)
+                return;
+
+            _ui.Hide();
+            _songList.ShowAfterRemoval(index);
+        }
+
+        private async Task AddAsync()
+        {
+            _ui.ShowBusy("Add songs", "Adding songs...");
+            string root = ChartRepository.ChartsRoot;
+            await Task.Run(() => _pack.Install(root, _hasReplaced));
+            HighScoreStore.Remove(_lostScores);
+
+            string first = _pack.Songs.First().Folder;
+            CloseFile();
+            if (_ui == null)
+                return;
+
+            _ui.Hide();
+            _songList.ShowNewSong(Path.Combine(root, first));
         }
 
         /// <summary>Runs one step, and shows the error if it fails.</summary>
-        private async Task RunAsync(Func<Task> step)
+        /// <param name="errorTitle">Title of the panel if the step fails.</param>
+        /// <param name="step">The work to do.</param>
+        private async Task RunAsync(string errorTitle, Func<Task> step)
         {
             _isBusy = true;
             try
@@ -108,7 +155,7 @@ namespace ReflecBeatSimulator.Gameplay
                 string name = _file != null ? _file.Name : string.Empty;
                 CloseFile();
                 if (_ui != null)
-                    _ui.ShowError(name, ex is SongPackException ? ex.Message : "Something went wrong. Try again.");
+                    _ui.ShowError(errorTitle, name, ex is SongPackException ? ex.Message : "Something went wrong. Try again.");
             }
             finally
             {
@@ -125,6 +172,7 @@ namespace ReflecBeatSimulator.Gameplay
             if (_isBusy)
                 return;
 
+            _indexToRemove = -1;
             CloseFile();
             _ui.Hide();
         }
