@@ -56,6 +56,18 @@ namespace ReflecBeatSimulator.Gameplay
             "morning-kites-hard/morning-kites-hard.rbchart.json"
         };
 
+        /// <summary>True if a folder in the charts folder is for a bundled song or its music.</summary>
+        public static bool IsBundledFolder(string folder)
+        {
+            foreach (string file in BundledFiles)
+            {
+                if (string.Equals(file.Split('/')[0], folder, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>SHA-256 of each earlier version of a bundled chart. Add the old value here when a bundled chart changes.</summary>
         private static readonly HashSet<string> OldChartHashes = new HashSet<string>
         {

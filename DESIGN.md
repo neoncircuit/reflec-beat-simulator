@@ -165,6 +165,24 @@ public sealed class RivalConfig
 
 On Android, `StreamingAssets` lives inside the APK and **cannot** be read with `System.IO.File` — it requires `UnityWebRequest`. To avoid that entirely, load charts and audio from `Application.persistentDataPath/charts/`, and copy any bundled demo chart there on first launch.
 
+### 3.7 Song file (`*.zip`)
+
+A song file gives one or more songs to another person. It does not change the chart format.
+It is a normal zip file with the same folders as the `charts` folder:
+
+```text
+comets/comets.rbchart.json
+comets-hard/comets-hard.rbchart.json
+comets-music/comets.ogg
+```
+
+- Each chart has its own folder. All the folders can be in one outer folder.
+- The music of each chart must be in the file. It is WAV, OGG, or MP3.
+- The game ignores all other files.
+- A folder cannot have the name of a bundled song or its music.
+- Limits: 300 MB in total, 1000 files, 2 MB for a chart, and 3000 notes in a chart.
+- A song that is on the device already is replaced only if the player agrees.
+
 ---
 
 ## 4. Audio sync architecture (the critical part)
