@@ -86,6 +86,40 @@ namespace ReflecBeatSimulator.EditorTools
             return ui;
         }
 
+        /// <summary>Builds the panel that shows the songs of a file. It covers the song menu and fits on a phone.</summary>
+        internal AddSongsUI CreateAddSongs(GameObject canvas)
+        {
+            const float width = 952f;
+            GameObject root = Stretch(canvas, "AddSongsUI");
+            GameObject panel = Stretch(root, "AddSongsPanel");
+            panel.AddComponent<Image>().color = DefaultVisualTheme.Dimmer;
+            GameObject card = Shape(panel, "Card", _assets.Rounded, Center, Vector2.zero, new Vector2(1080f, 746f), DefaultVisualTheme.Surface).gameObject;
+            Text title = Label(card, "TitleText", "Add songs", TopLeft, new Vector2(64f, -44f), new Vector2(width, 68f), 54, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
+            Text file = Label(card, "FileText", "File", TopLeft, new Vector2(64f, -120f), new Vector2(width, 44f), 30, TextAnchor.UpperLeft, DefaultVisualTheme.TextMuted);
+            FitInside(file, 18);
+            Text message = Label(card, "MessageText", "Message", TopLeft, new Vector2(64f, -190f), new Vector2(width, 372f), 38, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary);
+            FitInside(message, 24);
+
+            GameObject view = Rect(card, "SongsToAdd", TopLeft, new Vector2(64f, -190f), new Vector2(width, 372f));
+            RectTransform content = ScrollView(view, 0f);
+            GameObject row = Rect(content.gameObject, "Row", TopLeft, Vector2.zero, new Vector2(width, 124f));
+            row.AddComponent<LayoutElement>().preferredHeight = 124f;
+            Shape(row, "Divider", null, TopLeft, Vector2.zero, new Vector2(width, 2f), DefaultVisualTheme.Divider);
+            FitInside(Label(row, "TitleText", "Title", TopLeft, new Vector2(0f, -18f), new Vector2(760f, 52f), 40, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true), 22);
+            Label(row, "StatusText", "Ready to play", TopLeft, new Vector2(0f, -72f), new Vector2(760f, 40f), 28, TextAnchor.UpperLeft, DefaultVisualTheme.GradeGreat);
+            Label(row, "LevelText", "Level 1", TopRight, new Vector2(0f, 0f), new Vector2(180f, 124f), 34, TextAnchor.MiddleRight, DefaultVisualTheme.Accent, bold: true);
+            row.SetActive(false);
+
+            Button cancel = TextButton(card, "CancelButton", "Cancel", TopLeft, new Vector2(64f, -594f), new Vector2(416f, 104f), accent: false);
+            Button add = TextButton(card, "AddButton", "Add songs", TopLeft, new Vector2(512f, -594f), new Vector2(504f, 104f), accent: true);
+            panel.SetActive(false);
+
+            var ui = root.AddComponent<AddSongsUI>();
+            Wire(ui, ("_panel", panel), ("_titleText", title), ("_fileText", file), ("_messageText", message), ("_list", view.GetComponent<ScrollRect>()), ("_rowTemplate", row),
+                ("_cancelButton", cancel), ("_cancelLabel", cancel.GetComponentInChildren<Text>(true)), ("_addButton", add), ("_addLabel", add.GetComponentInChildren<Text>(true)));
+            return ui;
+        }
+
         /// <summary>Builds the pause button, the menu, and the count-in. The button is away from the hands of the player.</summary>
         internal PauseUI CreatePause(GameObject canvas)
         {
@@ -101,10 +135,7 @@ namespace ReflecBeatSimulator.EditorTools
             GameObject panel = Shape(menu, "PausePanel", _assets.Rounded, Center, Vector2.zero, new Vector2(744f, 660f), DefaultVisualTheme.Surface).gameObject;
             Label(panel, "TitleText", "Paused", TopLeft, new Vector2(64f, -56f), new Vector2(616f, 80f), 60, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
             Text song = Label(panel, "SongText", "Song", TopLeft, new Vector2(64f, -136f), new Vector2(616f, 48f), 34, TextAnchor.UpperLeft, DefaultVisualTheme.TextMuted);
-            song.resizeTextForBestFit = true;
-            song.resizeTextMinSize = 20;
-            song.resizeTextMaxSize = 34;
-            song.verticalOverflow = VerticalWrapMode.Truncate;
+            FitInside(song, 20);
             Button resume = TextButton(panel, "ResumeButton", "Resume", TopLeft, new Vector2(64f, -236f), new Vector2(616f, 104f), accent: true);
             Button retry = TextButton(panel, "RetryButton", "Retry", TopLeft, new Vector2(64f, -364f), new Vector2(616f, 104f), accent: false);
             Button songList = TextButton(panel, "SongListButton", "Choose a song", TopLeft, new Vector2(64f, -492f), new Vector2(616f, 104f), accent: false);
@@ -196,7 +227,9 @@ namespace ReflecBeatSimulator.EditorTools
         {
             Backdrop(canvas);
             GameObject root = Stretch(canvas, "ChartSelectUI");
-            Text title = Label(root, "TitleText", "Choose a song", TopLeft, new Vector2(96f, -80f), new Vector2(1100f, 80f), 60, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
+            Text title = Label(root, "TitleText", "Choose a song", TopLeft, new Vector2(96f, -80f), new Vector2(746f, 80f), 60, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
+            FitInside(title, 30);
+            Button addSongs = TextButton(root, "AddSongsButton", "+  Add songs", TopRight, new Vector2(-714f, -76f), new Vector2(340f, 92f), accent: false);
 
             RectTransform content = SongList(root);
 
@@ -217,18 +250,16 @@ namespace ReflecBeatSimulator.EditorTools
             Button play = TextButton(root, "PlayButton", "Play", BottomRight, new Vector2(-96f, 72f), new Vector2(columnWidth, 128f), accent: true);
             Text playLabel = play.GetComponentInChildren<Text>();
             playLabel.fontSize = 42;
-            playLabel.resizeTextForBestFit = true;
-            playLabel.resizeTextMinSize = 24;
-            playLabel.resizeTextMaxSize = 42;
+            FitInside(playLabel, 24);
 
             var ui = root.AddComponent<ChartSelectUI>();
             Wire(ui, ("_titleText", title), ("_content", content), ("_chartButtonPrefab", CreateSongCard(cardPrefabPath)), ("_autoplayToggle", autoplay),
                 ("_syncCheckToggle", syncCheck), ("_rivalViewButton", rivalView), ("_rivalViewLabel", rivalView.transform.Find("Value").GetComponent<Text>()),
-                ("_notePathsButton", notePaths), ("_notePathsLabel", notePaths.transform.Find("Value").GetComponent<Text>()), ("_calibrateButton", calibrate), ("_playButton", play), ("_playLabel", playLabel),
+                ("_notePathsButton", notePaths), ("_notePathsLabel", notePaths.transform.Find("Value").GetComponent<Text>()), ("_calibrateButton", calibrate), ("_addSongsButton", addSongs), ("_playButton", play), ("_playLabel", playLabel),
                 ("_approachTimeLabel", speedValue), ("_approachTimePrevButton", previous), ("_approachTimeNextButton", next));
 
             var layout = root.AddComponent<ChartSelectLayout>();
-            Wire(layout, ("_settings", settings.transform), ("_settingsTitle", settingsTitle.rectTransform), ("_calibrateButton", calibrate.transform), ("_playButton", play.transform));
+            Wire(layout, ("_title", title.rectTransform), ("_addSongsButton", addSongs.transform), ("_settings", settings.transform), ("_settingsTitle", settingsTitle.rectTransform), ("_calibrateButton", calibrate.transform), ("_playButton", play.transform));
             WireList(layout, "_rows", speed.transform, autoplay.transform, rivalView.transform, notePaths.transform, syncCheck.transform);
             return ui;
         }
@@ -241,6 +272,12 @@ namespace ReflecBeatSimulator.EditorTools
             var viewRect = (RectTransform)view.transform;
             viewRect.offsetMin = new Vector2(96f, 72f);
             viewRect.offsetMax = new Vector2(-714f, -200f);
+            return ScrollView(view, 28f);
+        }
+
+        /// <summary>Makes a list that scrolls up and down. Returns the parent for the rows.</summary>
+        private static RectTransform ScrollView(GameObject view, float spacing)
+        {
             view.AddComponent<RectMask2D>();
             // An invisible image lets a drag between two cards scroll the list.
             view.AddComponent<Image>().color = Color.clear;
@@ -249,7 +286,7 @@ namespace ReflecBeatSimulator.EditorTools
             content.anchorMax = TopRight;
 
             var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 28f;
+            layout.spacing = spacing;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandHeight = false;
@@ -258,7 +295,7 @@ namespace ReflecBeatSimulator.EditorTools
             var scroll = view.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.viewport = viewRect;
+            scroll.viewport = (RectTransform)view.transform;
             scroll.content = content;
             return content;
         }
@@ -278,8 +315,8 @@ namespace ReflecBeatSimulator.EditorTools
             strip.rectTransform.anchorMin = Vector2.zero;
             strip.gameObject.SetActive(false);
 
-            Label(root, "TitleText", "Title", TopLeft, new Vector2(56f, -38f), new Vector2(760f, 60f), 48, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true);
-            Label(root, "ArtistText", "Artist", TopLeft, new Vector2(56f, -104f), new Vector2(760f, 44f), 30, TextAnchor.UpperLeft, DefaultVisualTheme.TextMuted);
+            FitInside(Label(root, "TitleText", "Title", TopLeft, new Vector2(56f, -38f), new Vector2(760f, 62f), 48, TextAnchor.UpperLeft, DefaultVisualTheme.TextPrimary, bold: true), 24);
+            FitInside(Label(root, "ArtistText", "Artist", TopLeft, new Vector2(56f, -104f), new Vector2(760f, 44f), 30, TextAnchor.UpperLeft, DefaultVisualTheme.TextMuted), 18);
             Label(root, "DifficultyText", "Level 1", TopRight, new Vector2(-48f, -44f), new Vector2(240f, 44f), 34, TextAnchor.UpperRight, DefaultVisualTheme.Accent, bold: true);
             Label(root, "BestText", "Not played", TopRight, new Vector2(-48f, -104f), new Vector2(240f, 44f), 30, TextAnchor.UpperRight, DefaultVisualTheme.TextMuted);
 
@@ -409,7 +446,18 @@ namespace ReflecBeatSimulator.EditorTools
             text.color = color;
             text.raycastTarget = false;
             text.verticalOverflow = VerticalWrapMode.Overflow;
+            // A title can come from another person, so it must not change the look of the text.
+            text.supportRichText = false;
             return text;
+        }
+
+        /// <summary>Makes a long text smaller, and cuts off what does not fit.</summary>
+        private static void FitInside(Text text, int minSize)
+        {
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = minSize;
+            text.resizeTextMaxSize = text.fontSize;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
         private static Image Shape(GameObject parent, string name, Sprite sprite, Vector2 anchor, Vector2 position, Vector2 size, Color color)

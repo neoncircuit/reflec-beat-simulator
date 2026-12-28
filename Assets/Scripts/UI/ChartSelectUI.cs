@@ -21,6 +21,7 @@ namespace ReflecBeatSimulator.UI
         [SerializeField] private Button _notePathsButton;
         [SerializeField] private Text _notePathsLabel;
         [SerializeField] private Button _calibrateButton;
+        [SerializeField] private Button _addSongsButton;
         [SerializeField] private Button _playButton;
         [SerializeField] private Text _playLabel;
         [SerializeField] private Text _approachTimeLabel;
@@ -38,6 +39,9 @@ namespace ReflecBeatSimulator.UI
         /// <summary>Fired with the index of the selected song when the player presses Play.</summary>
         public event Action<int> OnChartSelected;
         public event Action OnCalibrate;
+
+        /// <summary>Fired when the player wants to add songs from a file.</summary>
+        public event Action OnAddSongs;
 
         public bool Autoplay => _autoplayToggle != null && _autoplayToggle.isOn;
         public bool SyncCheck => _syncCheckToggle != null && _syncCheckToggle.isOn;
@@ -77,6 +81,9 @@ namespace ReflecBeatSimulator.UI
             if (_calibrateButton != null)
                 _calibrateButton.onClick.AddListener(() => OnCalibrate?.Invoke());
 
+            if (_addSongsButton != null)
+                _addSongsButton.onClick.AddListener(() => OnAddSongs?.Invoke());
+
             if (_rivalViewButton != null)
                 _rivalViewButton.onClick.AddListener(NextRivalView);
 
@@ -99,6 +106,9 @@ namespace ReflecBeatSimulator.UI
 
             if (_calibrateButton != null)
                 _calibrateButton.onClick.RemoveAllListeners();
+
+            if (_addSongsButton != null)
+                _addSongsButton.onClick.RemoveAllListeners();
 
             if (_rivalViewButton != null)
                 _rivalViewButton.onClick.RemoveAllListeners();
@@ -279,6 +289,28 @@ namespace ReflecBeatSimulator.UI
             UpdatePlayButton();
         }
 
+        /// <summary>Selects a song and scrolls the list to its card.</summary>
+        public void SelectAndShow(int index)
+        {
+            Select(index);
+            if (index >= 0 && index < _buttons.Count)
+                StartCoroutine(ScrollTo((RectTransform)_buttons[index].transform));
+        }
+
+        private IEnumerator ScrollTo(RectTransform card)
+        {
+            // The old cards are in the list until the end of this frame.
+            yield return null;
+            var scroll = _content.GetComponentInParent<ScrollRect>();
+            if (card == null || scroll == null)
+                yield break;
+
+            Canvas.ForceUpdateCanvases();
+            float hidden = Mathf.Max(0f, scroll.content.rect.height - scroll.viewport.rect.height);
+            float center = -card.localPosition.y - card.rect.center.y - scroll.viewport.rect.height / 2f;
+            scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, Mathf.Clamp(center, 0f, hidden));
+        }
+
         private void PlaySelected()
         {
             if (_selected >= 0)
@@ -320,6 +352,8 @@ namespace ReflecBeatSimulator.UI
         {
             _interactable = interactable;
             UpdatePlayButton();
+            if (_addSongsButton != null)
+                _addSongsButton.interactable = interactable;
 
             foreach (GameObject button in _buttons)
             {

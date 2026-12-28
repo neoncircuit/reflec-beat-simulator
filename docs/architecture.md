@@ -193,6 +193,12 @@ Discovers chart folders under `Application.persistentDataPath/charts/` that cont
 
 Opens a zip file with songs from another person, checks it, and installs the songs. The rules of the file are in `DESIGN.md`, section 3.7. It writes only the charts and their music. It writes them to `charts.incoming/` first, so a damaged file or a full disk changes no installed song. It never changes a bundled song, and it does not replace the music that a different song uses. `SongPackExporter.cs` (editor only) makes the file.
 
+### `AddSongsController.cs` + `AddSongsUI.cs` + `SongFilePicker.cs`
+
+The **Add songs** button in the menu. `SongFilePicker` lets the player select a file, `SongPack` checks it, `AddSongsUI` shows the songs or the error, and the controller installs the songs after the player agrees. Then the menu selects the first new song.
+
+On Android, `Assets/Plugins/Android/SongFilePicker.java` opens the file picker of the system and copies the selected file to the cache of the app. The app needs no permission for this. The controller deletes the copy when the panel closes. In the editor, the picker is a normal file window.
+
 ### `SongListEntry.cs`
 
 Reads the title, artist, and level of each chart folder, and puts the easiest song first. Songs with the same level are in the order of their titles. A chart that cannot be read is last, with its folder name.
@@ -201,7 +207,7 @@ Reads the title, artist, and level of each chart folder, and puts the easiest so
 
 Populate the song list with one card per discovered chart, plus the play settings (note speed, autoplay, rival notes, sync check). A tap on a card selects it, and the Play button starts it. Then the controller persists the current options via `SettingsStore`, loads the chart/audio into `ChartSession`, and loads `GameplayScene`. Chart labels include the stored best grade and achievement rate from `HighScoreStore`.
 
-`ChartSelectLayout` changes the menu for short screens, such as a phone in landscape: the settings panel moves up, and **Calibrate timing** moves above the song list. A tablet keeps the layout of the scene.
+`ChartSelectLayout` changes the menu for short screens, such as a phone in landscape: the settings panel moves up, and **Calibrate timing** moves above the song list, next to **Add songs**. A tablet keeps the layout of the scene.
 
 ### `SettingsStore.cs`
 
