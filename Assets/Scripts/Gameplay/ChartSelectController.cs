@@ -36,6 +36,7 @@ namespace ReflecBeatSimulator.Gameplay
             else
             {
                 _ui?.SetTitle("Loading charts...");
+                _ui?.SetInteractable(false);
                 ContentBootstrapper.OnBootstrapComplete += OnBootstrapComplete;
                 ContentBootstrapper.OnBootstrapFailed += OnBootstrapFailed;
             }
@@ -100,6 +101,15 @@ namespace ReflecBeatSimulator.Gameplay
                 _ui?.AddButton("No charts found", string.Empty, string.Empty, string.Empty, -1);
 
             _ui?.SetInteractable(true);
+        }
+
+        /// <summary>Reads the list again after the player added songs, and selects one of them.</summary>
+        /// <param name="directory">Full path of the chart folder to select.</param>
+        public void ShowNewSong(string directory)
+        {
+            RefreshList();
+            if (_ui != null)
+                _ui.SelectAndShow(_chartDirectories.IndexOf(directory));
         }
 
         /// <summary>Returns the text for the best result of a song. It is empty if the chart cannot be read.</summary>

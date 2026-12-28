@@ -428,13 +428,24 @@ namespace ReflecBeatSimulator.EditorTools
             CreateTransitionManager();
             CreateApplicationBootstrapper();
 
-            ChartSelectUI ui = sceneUi.CreateChartSelect(CreateCanvas("Canvas"), $"{PrefabsPath}/ChartButton.prefab");
+            GameObject canvas = CreateCanvas("Canvas");
+            ChartSelectUI ui = sceneUi.CreateChartSelect(canvas, $"{PrefabsPath}/ChartButton.prefab");
+            AddSongsUI addSongsUi = sceneUi.CreateAddSongs(canvas);
 
             var controllerGo = new GameObject("ChartSelectController");
             var controller = controllerGo.AddComponent<ChartSelectController>();
             using (var so = new SerializedObject(controller))
             {
                 so.FindProperty("_ui").objectReferenceValue = ui;
+                so.ApplyModifiedProperties();
+            }
+
+            var addSongs = new GameObject("AddSongsController").AddComponent<AddSongsController>();
+            using (var so = new SerializedObject(addSongs))
+            {
+                so.FindProperty("_menu").objectReferenceValue = ui;
+                so.FindProperty("_ui").objectReferenceValue = addSongsUi;
+                so.FindProperty("_songList").objectReferenceValue = controller;
                 so.ApplyModifiedProperties();
             }
 

@@ -52,8 +52,9 @@ must be in the `charts` folder. When you give the charts to another person, incl
 The result is one zip file. It has the music, and all the charts that use this music. The
 export does the same checks as the game, and tells you if there is an error.
 
-The game cannot open this file from its menu yet. Until then, the other person can unzip it
-in the `charts` folder.
+The other person copies the file to their device, taps **Add songs** in the song menu, and
+selects the file. The game checks the file, shows the songs, and adds them only after a tap on
+the yellow button. If a song is on the device already, the game says so before it replaces it.
 
 Only share music and charts that you have the right to share.
 

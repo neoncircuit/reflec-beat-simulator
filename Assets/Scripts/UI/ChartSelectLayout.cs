@@ -11,6 +11,8 @@ namespace ReflecBeatSimulator.UI
         /// <summary>The tablet layout needs this canvas height.</summary>
         public const float MinTabletHeight = 1160f;
 
+        [SerializeField] private RectTransform _title;
+        [SerializeField] private RectTransform _addSongsButton;
         [SerializeField] private RectTransform _settings;
         [SerializeField] private RectTransform _settingsTitle;
         [Tooltip("The rows of the play settings, from top to bottom.")]
@@ -57,7 +59,9 @@ namespace ReflecBeatSimulator.UI
                 y -= row.sizeDelta.y;
             }
 
-            // Above the song list, at its right edge.
+            // Above the song list: the title, "Add songs", and "Calibrate timing" at the right edge of the list.
+            Place(_title, _title.anchoredPosition, new Vector2(460f, _title.sizeDelta.y));
+            Place(_addSongsButton, new Vector2(-1070f, -76f), new Vector2(270f, 92f));
             Place(_calibrateButton, new Vector2(-714f, -76f), new Vector2(340f, 92f));
             Place(_playButton, new Vector2(_playButton.anchoredPosition.x, 48f), _playButton.sizeDelta);
         }
@@ -67,12 +71,14 @@ namespace ReflecBeatSimulator.UI
             if (_parts != null)
                 return;
 
-            _parts = new RectTransform[_rows.Length + 4];
+            _parts = new RectTransform[_rows.Length + 6];
             _rows.CopyTo(_parts, 0);
             _parts[_rows.Length] = _settings;
             _parts[_rows.Length + 1] = _settingsTitle;
             _parts[_rows.Length + 2] = _calibrateButton;
             _parts[_rows.Length + 3] = _playButton;
+            _parts[_rows.Length + 4] = _title;
+            _parts[_rows.Length + 5] = _addSongsButton;
 
             _tabletPositions = new Vector2[_parts.Length];
             _tabletSizes = new Vector2[_parts.Length];

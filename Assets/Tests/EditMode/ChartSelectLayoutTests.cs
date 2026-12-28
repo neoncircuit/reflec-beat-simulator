@@ -40,7 +40,7 @@ namespace ReflecBeatSimulator.Tests
                 Assert.That(Area(rows[i]).yMax, Is.LessThanOrEqualTo(Area(rows[i - 1]).yMin + 0.5f), rows[i].name);
 
             // On a tablet, the calibrate button is in the settings panel, below the rows.
-            RectTransform[] parts = { rows[rows.Length - 1], Find("CalibrateButton"), Find("PlayButton"), Find("SongList") };
+            RectTransform[] parts = { rows[rows.Length - 1], Find("CalibrateButton"), Find("AddSongsButton"), Find("TitleText"), Find("PlayButton"), Find("SongList") };
             foreach (RectTransform part in parts)
                 AssertInside(screen, part);
             foreach (RectTransform part in parts)
@@ -61,6 +61,16 @@ namespace ReflecBeatSimulator.Tests
             Assert.That(Positions(), Is.EqualTo(before));
         }
 
+        [TestCase(1200f)]
+        [TestCase(823f)]
+        public void TheAddSongsPanelFitsOnTheScreen(float height)
+        {
+            Transform ui = Object.FindObjectOfType<AddSongsUI>().transform;
+            ui.SetParent(_screen, false);
+            Show(height);
+            AssertInside(Area(_screen), (RectTransform)ui.Find("AddSongsPanel/Card"));
+        }
+
         private Vector2[] Positions()
         {
             return _layout.GetComponentsInChildren<RectTransform>(true).SelectMany(r => new[] { r.anchoredPosition, r.sizeDelta }).ToArray();
@@ -79,6 +89,7 @@ namespace ReflecBeatSimulator.Tests
 
         private static void AssertInside(Rect outer, RectTransform part)
         {
+            Assert.That(part, Is.Not.Null);
             Rect area = Area(part);
             Assert.That(area.xMin >= outer.xMin - 0.5f && area.xMax <= outer.xMax + 0.5f && area.yMin >= outer.yMin - 0.5f && area.yMax <= outer.yMax + 0.5f,
                 Is.True, $"{part.name}: {area} is not in {outer}");
