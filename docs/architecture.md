@@ -189,6 +189,10 @@ Runs on first launch (or when its version marker is stale, a file is missing, or
 
 Discovers chart folders under `Application.persistentDataPath/charts/` that contain at least one `*.rbchart.json` file.
 
+### `SongPack.cs`
+
+Opens a zip file with songs from another person, checks it, and installs the songs. The rules of the file are in `DESIGN.md`, section 3.7. It writes only the charts and their music. It writes them to `charts.incoming/` first, so a damaged file or a full disk changes no installed song. It never changes a bundled song, and it does not replace the music that a different song uses. `SongPackExporter.cs` (editor only) makes the file.
+
 ### `SongListEntry.cs`
 
 Reads the title, artist, and level of each chart folder, and puts the easiest song first. Songs with the same level are in the order of their titles. A chart that cannot be read is last, with its folder name.

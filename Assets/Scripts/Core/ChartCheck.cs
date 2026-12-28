@@ -27,6 +27,9 @@ namespace ReflecBeatSimulator.Core
 
         private const double Epsilon = 1e-6;
 
+        /// <summary>The check of touches stops at this number of problems. A bad chart can have millions of them.</summary>
+        private const int MaxTouchProblems = 1000;
+
         /// <summary>Returns all the problems of a chart, in the order of their times.</summary>
         /// <param name="chart">A chart from <see cref="ChartParser"/>, so that the notes have their times.</param>
         public static List<ChartProblem> FindProblems(Chart chart)
@@ -71,6 +74,7 @@ namespace ReflecBeatSimulator.Core
         /// <summary>Finds notes where one touch can hit the wrong note.</summary>
         private static void CheckTouches(List<Note> notes, List<ChartProblem> problems)
         {
+            int limit = problems.Count + MaxTouchProblems;
             for (int i = 0; i < notes.Count; i++)
             {
                 Note first = notes[i];
@@ -79,6 +83,9 @@ namespace ReflecBeatSimulator.Core
 
                 for (int j = i + 1; j < notes.Count && notes[j].TimeSec < Math.Max(holdEnd, nearEnd) - Epsilon; j++)
                 {
+                    if (problems.Count >= limit)
+                        return;
+
                     Note second = notes[j];
                     if (!Judge.CanOneTouchHitBoth(first, second))
                         continue;

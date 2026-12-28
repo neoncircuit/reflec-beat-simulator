@@ -36,6 +36,16 @@ namespace ReflecBeatSimulator.Tests
             Assert.Throws<RbChartException>(() => ChartParser.Parse(MinimalChart(note)));
         }
 
+        [TestCase('[')]
+        [TestCase('{')]
+        public void Parse_VeryDeepJson_Throws(char bracket)
+        {
+            string start = bracket == '[' ? "[" : "{\"a\":";
+            string json = string.Concat(System.Linq.Enumerable.Repeat(start, 200000));
+            var ex = Assert.Throws<RbChartException>(() => ChartParser.Parse(json));
+            Assert.That(ex.Message, Does.Contain("brackets"));
+        }
+
         [Test]
         public void Parse_VersionWithAFraction_Throws()
         {

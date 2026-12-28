@@ -80,6 +80,7 @@ namespace ReflecBeatSimulator.EditorTools
             DrawChartList();
             DrawCheck();
             DrawPreviewControls();
+            DrawExport();
             DrawNewChartSection();
             DrawStatus();
         }
@@ -178,6 +179,27 @@ namespace ReflecBeatSimulator.EditorTools
                     _ = PreviewSelectedAsync();
             }
             EditorGUILayout.EndHorizontal();
+        }
+
+        /// <summary>Makes one file with all the levels of the selected song, to give to other people.</summary>
+        private void DrawExport()
+        {
+            ChartReport report = Selected;
+            using (new EditorGUI.DisabledScope(report?.Chart == null))
+            {
+                if (!GUILayout.Button("Export Song..."))
+                    return;
+            }
+
+            string name = System.IO.Path.GetFileName(report.Directory);
+            string path = EditorUtility.SaveFilePanel("Export Song", "", name, "zip");
+            if (string.IsNullOrEmpty(path))
+                return;
+
+            List<string> titles = SongPackExporter.Export(report.Directory, path, out string error);
+            _statusMessage = titles != null
+                ? $"Exported to {path}: {string.Join(", ", titles)}. Only share music and charts that you have the right to share."
+                : $"Not exported: {error}";
         }
 
         private void DrawNewChartSection()

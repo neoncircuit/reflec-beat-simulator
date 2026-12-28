@@ -44,6 +44,19 @@ In both charts, `audioFile` is `"../my-song-music/my-song.ogg"`. Use `/`, not `\
 charts of "Signal Drift", "Lantern Waltz", "Night Relay", and "Morning Kites" do this. The music
 must be in the `charts` folder. When you give the charts to another person, include the music folder.
 
+### Give a song to other people
+
+1. Open **`Reflec Beat / Chart Preview`**, and select one chart of the song.
+2. Click **Export Song...**, and select where to save the file.
+
+The result is one zip file. It has the music, and all the charts that use this music. The
+export does the same checks as the game, and tells you if there is an error.
+
+The game cannot open this file from its menu yet. Until then, the other person can unzip it
+in the `charts` folder.
+
+Only share music and charts that you have the right to share.
+
 ### What about official Reflec Beat charts?
 
 There is **no** Konami / Reflec Beat Plus chart or audio file you can legally ship or test with in this project. Use:

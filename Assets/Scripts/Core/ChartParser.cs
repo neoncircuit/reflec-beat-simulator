@@ -353,8 +353,12 @@ namespace ReflecBeatSimulator.Core
 
             private sealed class Parser
             {
+                /// <summary>A chart needs four levels. A very deep file would stop the game with a stack overflow.</summary>
+                private const int MaxDepth = 32;
+
                 private readonly string _text;
                 private int _pos;
+                private int _depth;
 
                 public Parser(string text)
                 {
@@ -372,8 +376,8 @@ namespace ReflecBeatSimulator.Core
                     char c = _text[_pos];
                     switch (c)
                     {
-                        case '{': return ParseObject();
-                        case '[': return ParseArray();
+                        case '{': return ParseNested(ParseObject);
+                        case '[': return ParseNested(ParseArray);
                         case '"': return ParseString();
                         case 't':
                         case 'f': return ParseBoolean();
@@ -383,6 +387,16 @@ namespace ReflecBeatSimulator.Core
                                 return ParseNumber();
                             throw new Exception($"Unexpected character '{c}' at position {_pos}.");
                     }
+                }
+
+                private JsonValue ParseNested(Func<JsonValue> parse)
+                {
+                    if (++_depth > MaxDepth)
+                        throw new Exception($"Too many levels of brackets at position {_pos}.");
+
+                    JsonValue value = parse();
+                    _depth--;
+                    return value;
                 }
 
                 private JsonValue ParseObject()
